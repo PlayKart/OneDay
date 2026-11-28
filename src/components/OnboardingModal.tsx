@@ -10,6 +10,7 @@ import { userService } from '../services/userService';
 import { toast } from 'react-hot-toast';
 import { VALID_GENDERS, normalizeGenderValue, countWords, getOnboardingStatus, resolveOnboardingStatus } from '../utils';
 import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../constants/improvementFocus';
+import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { MonolithLogo } from './MonolithLogo';
 
@@ -493,29 +494,17 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
       const cleanOther = hasSomethingElse ? improvementFocusOther.trim() : "";
 
-      const payload = {
-        name: name.trim(),
-        full_name: name.trim(),
+      const payload = buildOnboardingPayload({
+        name,
         dob,
-        date_of_birth: dob,
         age,
         gender: finalGender,
         hobbies,
-        favouriteSports: sports,
         sports,
-        improvement_focus: canonicalImprovementFocus,
-        improvement_focus_other: cleanOther,
-        why_oneday: cleanWhyOneday,
+        improvementFocus: canonicalImprovementFocus,
+        improvementFocusOther: cleanOther,
         whyOneday: cleanWhyOneday,
-        reasonForJoining: cleanWhyOneday,
-        reason: cleanWhyOneday,
-        onboarded: true,
-        hasCompletedOnboarding: true,
-        onboarding_completed: true,
-        onboardingCompleted: true,
-        needsOnboarding: false,
-        needs_onboarding: false,
-      };
+      });
 
       // 1. Submit final onboarding to backend (calls POST /api/onboarding)
       const updatedUser = await userService.updateProfile(payload);

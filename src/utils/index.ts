@@ -109,46 +109,10 @@ function isUserOnboarded(rawUser: any): boolean | undefined {
   return status;
 }
 
-/**
- * Calculates level progression percentage from authoritative XP and Level values.
- * Progress = (currentLevelXP / xpRequiredForNextLevel) * 100
- * Clamped between 0 and 100.
- */
-export function calculateLevelProgress(
-  xp: number | undefined | null,
-  level: number | undefined | null,
-  xpRequiredForNextLevel: number = 100
-): number {
-  const safeXP = typeof xp === "number" && !isNaN(xp) ? Math.max(0, xp) : 0;
-  const safeLevel = typeof level === "number" && !isNaN(level) && level >= 1 ? Math.floor(level) : 1;
-  const safeRequiredXP = typeof xpRequiredForNextLevel === "number" && !isNaN(xpRequiredForNextLevel) && xpRequiredForNextLevel > 0
-    ? xpRequiredForNextLevel
-    : 100;
-
-  // Determine currentLevelXP based on whether XP is cumulative or per-level
-  let currentLevelXP = safeXP;
-  const levelCumulativeBase = (safeLevel - 1) * safeRequiredXP;
-
-  if (safeXP >= levelCumulativeBase) {
-    currentLevelXP = safeXP - levelCumulativeBase;
-    // If XP is higher than one level worth above base (pending level-up threshold), cap within level
-    if (currentLevelXP > safeRequiredXP) {
-      currentLevelXP = currentLevelXP % safeRequiredXP;
-    }
-  } else {
-    // safeXP is stored directly as per-level XP (less than cumulative base)
-    if (currentLevelXP > safeRequiredXP) {
-      currentLevelXP = currentLevelXP % safeRequiredXP;
-    }
-  }
-
-  const progressPercentage = (currentLevelXP / safeRequiredXP) * 100;
-
-  if (isNaN(progressPercentage) || !isFinite(progressPercentage)) {
-    return 0;
-  }
-
-  return Math.min(100, Math.max(0, progressPercentage));
+/** Clamp progression received from the backend without deriving it from XP or level. */
+export function normalizeLevelProgress(progress: number | undefined | null): number {
+  if (typeof progress !== "number" || !Number.isFinite(progress)) return 0;
+  return Math.min(100, Math.max(0, progress));
 }
 
 /**
@@ -253,11 +217,11 @@ export function normalizeUser(u: any, existingUser?: User | null): User {
     finalXp = Math.max(0, (existingUser?.xp ?? 0) - xpDeductedVal);
   }
 
-  const computedLevel = Math.max(1, Math.floor(finalXp / 100) + 1);
-  const finalLevel = typeof levelVal === "number"
-    ? Math.max(levelVal, computedLevel)
-    : (existingUser?.level ? Math.max(existingUser.level, computedLevel) : computedLevel);
-  const calculatedLevelProgress = calculateLevelProgress(finalXp, finalLevel, 100);
+  const fallbackLevel = Math.min(Math.floor(finalXp / 50) + 1, 1000);
+  const finalLevel = typeof levelVal === "number" && levelVal >= 1
+    ? Math.min(Math.floor(levelVal), 1000)
+    : (existingUser?.level ?? fallbackLevel);
+  const finalLevelProgress = normalizeLevelProgress(levelProgressVal ?? existingUser?.levelProgress ?? 0);
 
   return {
     id:
@@ -275,7 +239,7 @@ export function normalizeUser(u: any, existingUser?: User | null): User {
     streak: typeof streakVal === "number" ? streakVal : (existingUser?.streak ?? 0),
     currentStreak: typeof streakVal === "number" ? streakVal : (existingUser?.currentStreak ?? existingUser?.streak ?? 0),
     level: finalLevel,
-    levelProgress: calculatedLevelProgress,
+    levelProgress: finalLevelProgress,
     title: (() => {
       let backendTitle: string | undefined = undefined;
 

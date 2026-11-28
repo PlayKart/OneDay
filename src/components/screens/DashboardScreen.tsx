@@ -10,7 +10,7 @@ import { toast } from "react-hot-toast";
 import { isHabitScheduledForToday, getTodayHabitStats } from "../../lib/habitUtils";
 import { getPersonalizedGreeting } from "../../utils/greetingUtils";
 import { getEquippedTitle } from "../../utils/titleUtils";
-import { calculateLevelProgress } from "../../utils";
+import { normalizeLevelProgress } from "../../utils";
 import { perfLogger } from "../../utils/perfLogger";
 import { useFreezeCountdown } from "../../utils/freezeUtils";
 import { DashboardCampaignBanner } from "../DashboardCampaignBanner";
@@ -94,10 +94,9 @@ export function DashboardScreen() {
 
   const rawXP = typeof activeUser.xp === "number" && !isNaN(activeUser.xp) ? Math.max(0, activeUser.xp) : 0;
   const rawLevel = typeof activeUser.level === "number" && !isNaN(activeUser.level) && activeUser.level >= 1 ? Math.floor(activeUser.level) : 1;
-  const currentLevel = rawLevel >= 1000 ? 1000 : rawLevel;
-  const currentXP = rawLevel >= 1000 ? 49950 : rawXP;
-  const xpRequiredForNextLevel = 100;
-  const progressPercentage = rawLevel >= 1000 ? 100 : calculateLevelProgress(rawXP, rawLevel, xpRequiredForNextLevel);
+  const currentLevel = rawLevel;
+  const currentXP = rawXP;
+  const progressPercentage = normalizeLevelProgress(activeUser.levelProgress);
 
   const equippedTitle = getEquippedTitle(activeUser);
   const isStreakLoading = !user || (typeof activeUser.currentStreak !== "number" && typeof activeUser.streak !== "number");

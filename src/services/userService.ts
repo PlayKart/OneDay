@@ -48,11 +48,9 @@ export const userService = {
     } catch (err: any) {
       console.warn(`[USER SERVICE] Backend getUserProfile failed:`, err?.message || err);
 
-      // If store already has a valid user profile, fallback gracefully to store state
-      if (currentStoreUser && currentStoreUser.onboarded !== undefined) {
-        return currentStoreUser;
-      }
-
+      // A cached profile is not authoritative for initial/session sync. Propagate
+      // the failure so the app cannot mistake stale onboarding flags for a
+      // successful backend load.
       throw err;
     }
   },

@@ -1,5 +1,5 @@
 import { Habit } from "../types";
-import { safeArray, getLocalCalendarDate, getXpForDifficulty, calculateLevelProgress } from "../utils";
+import { safeArray, getLocalCalendarDate, getXpForDifficulty } from "../utils";
 import { auth } from "../lib/firebase";
 import { apiClient } from "../api/client";
 import { useStore } from "../store/useStore";

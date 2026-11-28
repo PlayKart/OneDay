@@ -11,7 +11,7 @@ import { chatService } from '../services/chatService';
 import { userService } from '../services/userService';
 import { syncService } from '../services/syncService';
 import { quoteService } from '../services/quoteService';
-import { safeArray, normalizeCompletedDates, normalizeUser, hasCompletedOnboarding, getOnboardingStatus, calculateLevelProgress, getXpForDifficulty, extractXpAwarded, getLocalCalendarDate, logStreakDebug } from '../utils';
+import { safeArray, normalizeCompletedDates, normalizeUser, hasCompletedOnboarding, getOnboardingStatus, normalizeLevelProgress, getXpForDifficulty, extractXpAwarded, getLocalCalendarDate, logStreakDebug } from '../utils';
 import { isHabitScheduledForToday } from '../lib/habitUtils';
 import { isTitleNew, markTitleAsSeen, getTitleDescription, setEquippedTitle, getEquippedTitle, normalizeTitleUpper } from '../utils/titleUtils';
 import { isUserFrozen, getFreezeUntil, formatFreezeDate } from '../utils/freezeUtils';
@@ -814,13 +814,12 @@ export const useStore = create<StoreState>((set, get) => {
           typeof normalizedUser?.xp === "number" && normalizedUser.xp > 0 ? normalizedUser.xp :
           (prevXp + earnedXp);
 
-        const prevLevel = originalUser?.level ?? 1;
         const backendLevel = typeof root?.level === "number" ? root.level :
           typeof root?.user?.level === "number" ? root.user.level :
           typeof normalizedUser?.level === "number" ? normalizedUser.level :
-          Math.max(prevLevel, Math.floor(backendXp / 100) + 1);
+          Math.min(Math.floor(backendXp / 50) + 1, 1000);
 
-        const backendProgress = calculateLevelProgress(backendXp, backendLevel, 100);
+        const backendProgress = normalizeLevelProgress(root?.levelProgress ?? root?.user?.levelProgress ?? normalizedUser?.levelProgress);
 
         // Check for genuine backend level-up events (Requirements 4, 5, 10, 11)
         const rawBackendLevelEvents =
@@ -1002,9 +1001,9 @@ export const useStore = create<StoreState>((set, get) => {
         const backendLevel = typeof root?.level === "number" ? root.level :
           typeof root?.user?.level === "number" ? root.user.level :
           typeof normalizedUser?.level === "number" ? normalizedUser.level :
-          Math.max(1, Math.floor(backendXp / 100) + 1);
+          Math.min(Math.floor(backendXp / 50) + 1, 1000);
 
-        const backendProgress = calculateLevelProgress(backendXp, backendLevel, 100);
+        const backendProgress = normalizeLevelProgress(root?.levelProgress ?? root?.user?.levelProgress ?? normalizedUser?.levelProgress);
 
         const finalUser: BackendUser | null = originalUser
           ? {

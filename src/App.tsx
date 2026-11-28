@@ -20,6 +20,10 @@ import {
   notifyRouteChange,
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
+import { getLocalCalendarDate } from './utils/streakUtils';
+import { getAuthErrorMessage } from './utils/backendErrors';
+import { signOut } from 'firebase/auth';
+import { auth } from './lib/firebase';
 
 // Lazy loading screen components with resilient retry logic
 const DashboardScreen = lazyWithRetry(() => import('./components/screens/DashboardScreen'), 'DashboardScreen');
@@ -86,36 +90,30 @@ export function getAppState({
 
   const uid = firebaseUser.uid || user?.id || "";
 
-  // 3. Fast-path: Check cached onboarding / intro status so Protocol Alpha appears immediately (~1ms target)
-  const isCachedOnboarded =
-    Boolean(uid) &&
-    (localStorage.getItem(`oneday_onboarded_${uid}`) === "true" ||
-      localStorage.getItem(`oneday_intro_seen_${uid}`) === "true");
-
-  // Check authoritative backend onboarding status
-  const onboardingStatus: OnboardingLogicalStatus = user ? resolveOnboardingStatus(user) : "unknown";
-
-  // 4. Completed onboarding (authoritatively confirmed or cached from previous verified session)
-  if (onboardingStatus === "complete" || (onboardingStatus === "unknown" && isCachedOnboarded)) {
-    if (uid && onboardingStatus === "complete") {
-      try {
-        localStorage.setItem(`oneday_onboarded_${uid}`, "true");
-      } catch (_) {}
-    }
-    return "AUTHENTICATED_READY";
-  }
-
-  // 5. If there is a backend/sync error and status is unknown
-  if (backendError && !profileSynced && onboardingStatus === "unknown") {
+  // A cached profile/intro flag is never authorization to mount the protected
+  // app: a successful backend sync must happen for this authenticated session.
+  if (backendError && !profileSynced) {
     return "AUTHENTICATED_SYNC_ERROR";
   }
 
-  // 6. Explicitly incomplete onboarding (ONLY when status is confirmed incomplete by backend)
-  if (onboardingStatus === "incomplete") {
+  const onboardingStatus: OnboardingLogicalStatus = user ? resolveOnboardingStatus(user) : "unknown";
+  if (profileSynced && onboardingStatus === "complete") {
+    if (uid) {
+      try { localStorage.setItem(`oneday_onboarded_${uid}`, "true"); } catch (_) {}
+    }
+    return uid && !hasSeenAppIntro(uid, user) ? "AUTHENTICATED_INTRO" : "AUTHENTICATED_READY";
+  }
+
+  if (profileSynced && onboardingStatus === "incomplete") {
     return "AUTHENTICATED_ONBOARDING_INCOMPLETE";
   }
 
-  // 7. Unknown onboarding status on first-time load without local cache -> Protocol Alpha loading screen
+  // A completed sync without an onboarding status is a protocol error, not an
+  // endless loading state or permission to show an empty dashboard.
+  if (profileSynced && onboardingStatus === "unknown") {
+    return "AUTHENTICATED_SYNC_ERROR";
+  }
+
   return "AUTHENTICATED_LOADING";
 }
 
@@ -253,11 +251,11 @@ function AppContent() {
   useEffect(() => {
     if (!firebaseUser) return;
 
-    let lastCheckedDate = new Date().toISOString().split("T")[0];
+    let lastCheckedDate = getLocalCalendarDate();
 
     const checkNewDayAndRefresh = () => {
       if (typeof document !== "undefined" && document.hidden) return;
-      const currentDate = new Date().toISOString().split("T")[0];
+      const currentDate = getLocalCalendarDate();
       if (currentDate !== lastCheckedDate) {
         lastCheckedDate = currentDate;
         refreshFromBackend();
@@ -353,21 +351,28 @@ function AppContent() {
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
           <AlertTriangle size={32} />
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">Sync temporarily unavailable</h2>
-        <p className="text-slate-400 text-xs max-w-sm mb-6 leading-relaxed">
-          {backendError || "We couldn't connect to the sync server right now. Your authenticated session is safe."}
+        <h2 className="text-xl font-bold text-white mb-2">We couldn't load your account</h2>
+        <p role="alert" className="text-slate-400 text-sm max-w-sm mb-6 leading-relaxed">
+          {getAuthErrorMessage(backendError)}
         </p>
-        <button
-          onClick={async () => {
-            console.log("[AUTH] Manual retry invoked from sync error screen");
-            useStore.setState({ backendError: null, loading: false });
-            await refreshFromBackend();
-          }}
-          className="flex items-center gap-2 bg-white text-black text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl hover:bg-slate-200 transition-all cursor-pointer shadow-lg shadow-white/5"
-        >
-          <RefreshCw size={14} />
-          <span>Retry Sync</span>
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            onClick={async () => {
+              useStore.setState({ backendError: null, loading: true, profileSynced: false });
+              await refreshFromBackend();
+            }}
+            className="flex items-center justify-center gap-2 bg-white text-black text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl hover:bg-slate-200 transition-all cursor-pointer shadow-lg shadow-white/5"
+          >
+            <RefreshCw size={14} />
+            <span>Retry</span>
+          </button>
+          <button
+            onClick={() => { void signOut(auth); }}
+            className="flex items-center justify-center gap-2 bg-white/5 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl border border-white/10 hover:bg-white/10 transition-all cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     );
   }
@@ -383,12 +388,13 @@ function AppContent() {
         buttonText="Retry Sync"
         onRetry={async () => {
           console.log("[SYNC] Retrying sync from loading screen...");
-          useStore.setState({ backendError: null, loading: false });
+          useStore.setState({ backendError: null, loading: false, profileSynced: false });
           await refreshFromBackend();
         }}
+        onSignOut={() => { void signOut(auth); }}
         onAction={async () => {
           console.log("[AUTH] Manual retry invoked from loading screen");
-          useStore.setState({ backendError: null, loading: false });
+          useStore.setState({ backendError: null, loading: false, profileSynced: false });
           await refreshFromBackend();
         }}
       />
