@@ -21,7 +21,8 @@ import {
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
 import { getLocalCalendarDate } from './utils/streakUtils';
-import { getAuthErrorMessage } from './utils/backendErrors';
+import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
+import { ONEDAY_CONTACT } from './constants';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
 
@@ -52,13 +53,6 @@ export type AppState =
   | "AUTHENTICATED_ONBOARDING_INCOMPLETE"
   | "AUTHENTICATED_INTRO"
   | "AUTHENTICATED_READY";
-
-function hasSeenAppIntro(userId: string, u: any): boolean {
-  if (!userId) return false;
-  if (localStorage.getItem(`oneday_intro_seen_${userId}`) === "true") return true;
-  if (u?.hasSeenAppIntroduction === true || u?.hasSeenAppIntroduction === "true") return true;
-  return false;
-}
 
 /**
  * Authoritative Pure Selector for deterministic App State transitions
@@ -101,7 +95,7 @@ export function getAppState({
     if (uid) {
       try { localStorage.setItem(`oneday_onboarded_${uid}`, "true"); } catch (_) {}
     }
-    return uid && !hasSeenAppIntro(uid, user) ? "AUTHENTICATED_INTRO" : "AUTHENTICATED_READY";
+    return "AUTHENTICATED_READY";
   }
 
   if (profileSynced && onboardingStatus === "incomplete") {
@@ -346,12 +340,15 @@ function AppContent() {
 
   // ── BRANCH 3: AUTHENTICATED_SYNC_ERROR -> Sync Error Screen ───────────────
   if (appState === "AUTHENTICATED_SYNC_ERROR") {
+    const needsAccountReview = isIdentityReviewCode(backendError);
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center font-sans p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
           <AlertTriangle size={32} />
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">We couldn't load your account</h2>
+        <h2 className="text-xl font-bold text-white mb-2">
+          {needsAccountReview ? "This account needs review" : "We couldn't load your account"}
+        </h2>
         <p role="alert" className="text-slate-400 text-sm max-w-sm mb-6 leading-relaxed">
           {getAuthErrorMessage(backendError)}
         </p>
@@ -372,6 +369,12 @@ function AppContent() {
           >
             Sign out
           </button>
+          <a
+            href={ONEDAY_CONTACT.emailMailto}
+            className="flex items-center justify-center gap-2 bg-white/5 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl border border-white/10 hover:bg-white/10 transition-all cursor-pointer"
+          >
+            Contact support
+          </a>
         </div>
       </div>
     );
@@ -383,7 +386,7 @@ function AppContent() {
       <OnboardingTransition
         variant="protocol"
         status={backendError ? "error" : "syncing"}
-        errorMessage={backendError}
+        errorMessage={backendError ? getAuthErrorMessage(backendError) : null}
         persistent={true}
         buttonText="Retry Sync"
         onRetry={async () => {

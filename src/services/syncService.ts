@@ -10,6 +10,7 @@ import { normalizeUser, safeArray, getLocalCalendarDate } from "../utils";
 import { perfLogger } from "../utils/perfLogger";
 import { isSignupRequiredConflict, signupRequiredAccount } from "./authSignupService";
 import { getBackendErrorCode } from "../utils/backendErrors";
+import { resolveSyncFailureState } from "../utils/syncFailure";
 
 import {
   OFFLINE_QUEUE_LEGACY_KEY,
@@ -298,15 +299,22 @@ class SyncService {
           this.setStatus("error", "Sync temporarily unavailable");
         }
 
-        // Keep local user profile if available, do NOT crash app
-        const code = getBackendErrorCode(err);
-        const message = code
-          ? `${code}: ${err?.message || "Account sync was not completed."}`
-          : (err?.message || "Sync temporarily unavailable. Check your connection and retry.");
+        // Never let a stale failure from an account that has since signed out or
+        // switched poison the next account's state.
+        const currentFbUser = auth.currentUser || useStore.getState().firebaseUser;
+        if (!currentFbUser || currentFbUser.uid !== activeFbUser.uid) {
+          throw err;
+        }
+
+        // A sync failure after this session already synced successfully keeps the
+        // app mounted; only the non-blocking sync status reports the problem.
+        const failureState = resolveSyncFailureState({
+          alreadySynced: useStore.getState().profileSynced,
+          code: getBackendErrorCode(err),
+        });
         useStore.setState({
           loading: false,
-          profileSynced: false,
-          backendError: message,
+          ...failureState,
         });
 
         throw err;

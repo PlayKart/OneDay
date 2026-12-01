@@ -11,6 +11,7 @@ import { toast } from 'react-hot-toast';
 import { VALID_GENDERS, normalizeGenderValue, countWords, getOnboardingStatus, resolveOnboardingStatus } from '../utils';
 import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../constants/improvementFocus';
 import { buildOnboardingPayload } from '../utils/onboardingPayload';
+import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { MonolithLogo } from './MonolithLogo';
 
@@ -351,8 +352,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       case 3:
         return VALID_GENDERS.includes(gender as any);
       case 4:
-        // Optional step
-        return true;
+        // Optional step, but the backend rejects exactly one selection
+        return getHobbiesValidationError(hobbies) === null;
       case 5:
         // Optional step but has a limit
         return sports.length <= 5;
@@ -416,6 +417,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         }
       }
       if (step === 3) toast.error("Please select a gender option.");
+      if (step === 4) {
+        const hobbiesError = getHobbiesValidationError(hobbies);
+        if (hobbiesError) toast.error(hobbiesError);
+      }
       if (step === 5) toast.error("Maximum 5 favorite sports allowed.");
       if (step === 6) {
         const hasSomethingElse = improvementFocus.includes("something_else") || improvementFocus.includes("other");
@@ -575,6 +580,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     if (hobbies.includes(hobby)) {
       setHobbies(hobbies.filter(h => h !== hobby));
     } else {
+      if (hobbies.length >= MAX_HOBBIES) {
+        toast.error("Select up to 10 hobbies.");
+        return;
+      }
       setHobbies([...hobbies, hobby]);
     }
   };
@@ -816,8 +825,13 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   <div className="space-y-2">
                     <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Interests</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">What fuels your mind?</h2>
-                    <p className="text-slate-400 text-xs">Select hobbies that reflect your lifestyle ({hobbies.length} selected).</p>
+                    <p className="text-slate-400 text-xs">Select 2–10 hobbies that reflect your lifestyle, or skip this step ({hobbies.length} selected).</p>
                     <p className="text-[11px] text-slate-500 mt-1 font-medium italic">You can always add these later from Settings.</p>
+                    {getHobbiesValidationError(hobbies) && (
+                      <p role="alert" className="text-[11px] font-semibold text-rose-400">
+                        {getHobbiesValidationError(hobbies)}
+                      </p>
+                    )}
                   </div>
 
                   <div className="relative">
@@ -842,10 +856,14 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <button
                       type="button"
                       onClick={() => {
-                        if (customHobbyInput.trim() && !hobbies.includes(customHobbyInput.trim())) {
-                          setHobbies([...hobbies, customHobbyInput.trim()]);
-                          setCustomHobbyInput("");
+                        const trimmed = customHobbyInput.trim();
+                        if (!trimmed || hobbies.includes(trimmed)) return;
+                        if (hobbies.length >= MAX_HOBBIES) {
+                          toast.error("Select up to 10 hobbies.");
+                          return;
                         }
+                        setHobbies([...hobbies, trimmed]);
+                        setCustomHobbyInput("");
                       }}
                       className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all"
                     >

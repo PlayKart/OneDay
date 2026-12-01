@@ -100,7 +100,7 @@ interface StoreState {
   fetchPendingLevelUpEvents: () => Promise<void>;
   enqueueLevelUpEvents: (events: LevelUpEvent[]) => void;
   acknowledgeActiveLevelUpEvent: () => Promise<boolean>;
-  refreshFromBackend: () => Promise<void>;
+  refreshFromBackend: () => Promise<boolean>;
 
   addHabit: (habitData: Partial<Habit>) => Promise<void>;
   editHabit: (habitId: string, habitData: Partial<Habit>) => Promise<Habit>;
@@ -497,7 +497,7 @@ export const useStore = create<StoreState>((set, get) => {
 
       if (!activeFbUser) {
         set({ loading: false, profileSynced: false });
-        return;
+        return false;
       }
 
       lastTabRefreshAt = Date.now();
@@ -507,8 +507,11 @@ export const useStore = create<StoreState>((set, get) => {
         await syncService.syncUserData(false);
         get().fetchSessions().catch(() => {});
         get().fetchPendingLevelUpEvents().catch(() => {});
+        return true;
       } catch (err: any) {
         if (IS_DEV) console.error("[SYNC ERROR] refreshFromBackend failed:", err?.message || err);
+        set({ loading: false });
+        return false;
       }
     },
 

@@ -22,8 +22,8 @@ export function SyncStatusBadge({ className = "", showAlways = false }: SyncStat
 
   const { status, pendingCount } = syncState;
 
-  // Don't show anything if idle or success unless showAlways is true
-  if (!showAlways && status === 'idle') {
+  // Only surface actionable status by default; idle/success stay quiet.
+  if (!showAlways && (status === 'idle' || status === 'success')) {
     return null;
   }
 

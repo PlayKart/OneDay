@@ -343,6 +343,7 @@ describe("Security Remediation Verification Suite", () => {
         firebaseUser: { uid: "u-cooldown" } as any,
         refreshFromBackend: async () => {
           refreshCount += 1;
+          return true;
         },
       });
 
