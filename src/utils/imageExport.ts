@@ -1,4 +1,6 @@
 import { toCanvas } from "html-to-image";
+import { getShareFormatSpec } from "./shareCard";
+import type { ShareFormatId } from "./shareCard";
 
 export interface ImageDiagnosticResult {
   blobType: string;
@@ -14,11 +16,33 @@ export interface ImageDiagnosticResult {
   isMagicBytesValid: boolean;
   canShareFiles: boolean;
   decodable: boolean;
+  expectedWidth?: number;
+  expectedHeight?: number;
   error?: string;
 }
 
-export const EXPORT_WIDTH = 3840;
-export const EXPORT_HEIGHT = 4800;
+/** The card is laid out at 1080px wide and exported at 3× (3240px wide). */
+export const EXPORT_PIXEL_RATIO = 3;
+
+export interface ExportDimensions {
+  width: number;
+  height: number;
+}
+
+/** Exact exported pixel size for a card format, e.g. post → 3240 × 4050. */
+export function getExportDimensions(
+  format: ShareFormatId,
+  pixelRatio: number = EXPORT_PIXEL_RATIO
+): ExportDimensions {
+  const spec = getShareFormatSpec(format);
+  return { width: spec.width * pixelRatio, height: spec.height * pixelRatio };
+}
+
+export interface RenderedShareCard {
+  blob: Blob;
+  width: number;
+  height: number;
+}
 
 /**
  * Reads first 4 bytes of a blob to check image magic bytes
@@ -39,18 +63,19 @@ export async function detectMagicBytes(blob: Blob): Promise<{ hex: string; forma
     }
 
     return { hex, format };
-  } catch (err) {
+  } catch {
     return { hex: "READ_ERROR", format: "UNKNOWN" };
   }
 }
 
 /**
- * Diagnostic validation for exported files (checks magic bytes, actual pixel dimensions, decodability, canShare)
+ * Diagnostic validation for exported files (magic bytes, real pixel dimensions,
+ * decodability and Web Share support).
  */
 export async function diagnoseExportFile(
   file: File,
-  expectedWidth: number = EXPORT_WIDTH,
-  expectedHeight: number = EXPORT_HEIGHT
+  expectedWidth: number,
+  expectedHeight: number
 ): Promise<ImageDiagnosticResult> {
   const magic = await detectMagicBytes(file);
   const isMagicBytesValid =
@@ -82,7 +107,7 @@ export async function diagnoseExportFile(
     decodable = true;
   } catch (e: any) {
     decodable = false;
-    errorMsg = e.message || String(e);
+    errorMsg = e?.message || String(e);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -91,14 +116,14 @@ export async function diagnoseExportFile(
   if (typeof navigator !== "undefined" && navigator.canShare) {
     try {
       canShareFiles = navigator.canShare({ files: [file] });
-    } catch (_) {
+    } catch {
       canShareFiles = false;
     }
   }
 
   const aspectRatio = height > 0 ? (width / height).toFixed(2) : "0";
 
-  const result: ImageDiagnosticResult = {
+  return {
     blobType: file.type,
     fileType: file.type,
     filename: file.name,
@@ -112,43 +137,37 @@ export async function diagnoseExportFile(
     isMagicBytesValid,
     canShareFiles,
     decodable,
+    expectedWidth,
+    expectedHeight,
     error: errorMsg,
   };
-
-  console.log("==========================================");
-  console.log("[ONEDAY EXPORT DIAGNOSTICS]", result);
-  console.log("==========================================");
-
-  return result;
 }
 
 /**
- * Generates a high-resolution 3840 x 4800 canvas and Blob directly from a DOM node.
- * Uses html-to-image toCanvas with pixelRatio 4 on unscaled 960x1200 node,
- * then invokes native canvas.toBlob() to output binary Blob without base64 overhead.
+ * Renders the unscaled card node at native 1080px layout to a 3× PNG/JPEG blob.
+ * `format` selects the canvas size (1080×1350 post or 1080×1920 story).
  */
-export async function renderHighResCardBlob(
+export async function renderShareCardBlob(
   node: HTMLElement,
-  format: "image/png" | "image/jpeg",
+  format: ShareFormatId,
+  mime: "image/png" | "image/jpeg",
   quality: number = 0.95
-): Promise<Blob> {
-  // 1. Await font loading
+): Promise<RenderedShareCard> {
   if (typeof document !== "undefined" && document.fonts?.ready) {
     try {
       await document.fonts.ready;
-    } catch (e) {
-      console.warn("Fonts ready check warning:", e);
+    } catch (err) {
+      console.warn("[imageExport] Font readiness check failed:", err);
     }
   }
 
-  // Small delay for DOM and fonts to settle in offscreen container
+  // Let the offscreen node settle before rasterising.
   await new Promise((r) => setTimeout(r, 100));
 
-  // 2. Render to HTML5 Canvas at 3840x4800 (pixelRatio: 4 on 960x1200)
+  const target = getExportDimensions(format);
+
   const canvas = await toCanvas(node, {
-    pixelRatio: 4,
-    width: EXPORT_WIDTH,
-    height: EXPORT_HEIGHT,
+    pixelRatio: EXPORT_PIXEL_RATIO,
     cacheBust: true,
     style: {
       transform: "none",
@@ -156,34 +175,31 @@ export async function renderHighResCardBlob(
     },
   });
 
-  // Ensure canvas dimensions are exactly 3840 x 4800
-  let targetCanvas = canvas;
-  if (canvas.width !== EXPORT_WIDTH || canvas.height !== EXPORT_HEIGHT) {
-    console.warn(`Adjusting canvas dimensions: ${canvas.width}x${canvas.height} -> ${EXPORT_WIDTH}x${EXPORT_HEIGHT}`);
-    const rescaledCanvas = document.createElement("canvas");
-    rescaledCanvas.width = EXPORT_WIDTH;
-    rescaledCanvas.height = EXPORT_HEIGHT;
-    const ctx = rescaledCanvas.getContext("2d");
+  // Guarantee the exported file is exactly the requested size.
+  let finalCanvas = canvas;
+  if (canvas.width !== target.width || canvas.height !== target.height) {
+    const resized = document.createElement("canvas");
+    resized.width = target.width;
+    resized.height = target.height;
+    const ctx = resized.getContext("2d");
     if (ctx) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(canvas, 0, 0, EXPORT_WIDTH, EXPORT_HEIGHT);
-      targetCanvas = rescaledCanvas;
+      ctx.drawImage(canvas, 0, 0, target.width, target.height);
+      finalCanvas = resized;
     }
   }
 
-  // 3. Convert HTML5 Canvas directly to Blob using native browser canvas.toBlob
-  return new Promise<Blob>((resolve, reject) => {
-    targetCanvas.toBlob(
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    finalCanvas.toBlob(
       (b) => {
-        if (b && b.size > 0) {
-          resolve(b);
-        } else {
-          reject(new Error("Canvas toBlob returned an empty blob."));
-        }
+        if (b && b.size > 0) resolve(b);
+        else reject(new Error("Canvas toBlob returned an empty blob."));
       },
-      format,
+      mime,
       quality
     );
   });
+
+  return { blob, width: target.width, height: target.height };
 }
