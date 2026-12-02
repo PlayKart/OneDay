@@ -29,6 +29,7 @@ export interface OnboardingTransitionProps {
   persistent?: boolean;
   buttonText?: string;
   onAction?: () => void;
+  onSignOut?: () => void;
   timeoutMs?: number;
 }
 
@@ -43,6 +44,7 @@ export function OnboardingTransition({
   persistent = false,
   buttonText,
   onAction,
+  onSignOut,
   timeoutMs = 15000,
 }: OnboardingTransitionProps) {
   const [internalProgress, setInternalProgress] = useState(0);
@@ -386,6 +388,14 @@ export function OnboardingTransition({
           >
             <span>{buttonText || "Enter Dashboard"}</span>
             <ArrowRight size={16} />
+          </button>
+        )}
+        {currentStatus === "error" && onSignOut && (
+          <button
+            onClick={onSignOut}
+            className="mt-3 w-full py-3 bg-white/5 text-slate-300 border border-white/10 font-bold rounded-2xl hover:bg-white/10 transition-all cursor-pointer text-xs uppercase tracking-widest"
+          >
+            Sign out
           </button>
         )}
       </motion.div>

@@ -223,11 +223,15 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       localStorage.setItem("oneday_policy_accepted_v1", "true");
 
       useStore.getState().setFirebaseUser(fbUser);
-      await useStore.getState().refreshFromBackend();
+      // Only celebrate once the account data actually loaded; the app state
+      // handles a failed first sync with the blocking error screen.
+      const synced = await useStore.getState().refreshFromBackend();
 
-      setShowAuthModal(false);
-      onLoginSuccess?.();
-      toast.success("Welcome to OneDay");
+      if (synced) {
+        setShowAuthModal(false);
+        onLoginSuccess?.();
+        toast.success("Welcome to OneDay");
+      }
     } catch (error: any) {
       console.error("[AUTH Error] Google login failed:", error);
       if (error.code === "auth/unauthorized-domain") {
@@ -262,11 +266,13 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       localStorage.setItem("oneday_policy_accepted_v1", "true");
 
       useStore.getState().setFirebaseUser(fbUser);
-      await useStore.getState().refreshFromBackend();
+      const synced = await useStore.getState().refreshFromBackend();
 
-      setShowAuthModal(false);
-      onLoginSuccess?.();
-      toast.success("Welcome, Guest");
+      if (synced) {
+        setShowAuthModal(false);
+        onLoginSuccess?.();
+        toast.success("Welcome, Guest");
+      }
     } catch (error: any) {
       console.error("[Auth Error] Guest login failed:", error);
       toast.error(error.message || "Guest login failed.");

@@ -6,7 +6,7 @@ import { Flame, Award, CheckCircle2, Circle, User, Sparkles, ChevronRight, Activ
 import { useStore } from "../../../store/useStore";
 import { getTodayHabitStats } from "../../../lib/habitUtils";
 import { CoachActionType } from "./types";
-import { calculateLevelProgress } from "../../../utils";
+import { normalizeLevelProgress } from "../../../utils";
 import { CoachProfileEditorSheet } from "./CoachProfileEditorSheet";
 
 interface CoachQueryCardProps {
@@ -29,7 +29,7 @@ export const CoachQueryCard: React.FC<CoachQueryCardProps> = ({
   const currentStreak = user?.streak || user?.currentStreak || 0;
   const level = user?.level || 1;
   const xp = user?.xp || 0;
-  const progressPercent = calculateLevelProgress(xp, level);
+  const progressPercent = normalizeLevelProgress(user?.levelProgress);
 
   // 1. GET_HABITS
   if (actionType === "GET_HABITS") {

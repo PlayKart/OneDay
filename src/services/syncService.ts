@@ -8,6 +8,9 @@ import { useStore } from "../store/useStore";
 import { User, Habit } from "../types";
 import { normalizeUser, safeArray, getLocalCalendarDate } from "../utils";
 import { perfLogger } from "../utils/perfLogger";
+import { isSignupRequiredConflict, signupRequiredAccount } from "./authSignupService";
+import { getBackendErrorCode } from "../utils/backendErrors";
+import { resolveSyncFailureState } from "../utils/syncFailure";
 
 import {
   OFFLINE_QUEUE_LEGACY_KEY,
@@ -216,11 +219,23 @@ class SyncService {
     const promise = (async () => {
       try {
         // apiClient already handles bounded idempotent GET retries; avoid stacked retries here
-        const data = await this.executeWithRetry(
+        const fetchDashboard = () => this.executeWithRetry(
           () => dashboardService.fetchDashboardData(),
           "fetchDashboardData",
           1
         );
+        let data;
+        try {
+          data = await fetchDashboard();
+        } catch (error: any) {
+          // This is the sole automatic account-creation path: only an explicit
+          // 409 SIGNUP_REQUIRED response may trigger it. Identity conflicts,
+          // network failures and server errors are surfaced without signup.
+          if (!isSignupRequiredConflict(error)) throw error;
+          await signupRequiredAccount(activeFbUser.uid, () => activeFbUser.getIdToken());
+          // Re-run the full authoritative dashboard sync after account creation.
+          data = await fetchDashboard();
+        }
 
         if (typeof import.meta !== "undefined" && (import.meta as any).env?.DEV) {
           console.log(`[DATA SOURCE] Authoritative state loaded from backend:`, {
@@ -237,7 +252,7 @@ class SyncService {
         const finalXp = typeof fetchedUser?.xp === "number" && !isNaN(fetchedUser.xp) ? fetchedUser.xp : 0;
         const finalLevel = typeof fetchedUser?.level === "number" && !isNaN(fetchedUser.level) && fetchedUser.level >= 1
           ? fetchedUser.level
-          : Math.max(1, Math.floor(finalXp / 100) + 1);
+          : Math.min(Math.floor(finalXp / 50) + 1, 1000);
 
         const todayStr = getLocalCalendarDate();
         const incomingHabits = safeArray<Habit>(data?.habits);
@@ -284,12 +299,22 @@ class SyncService {
           this.setStatus("error", "Sync temporarily unavailable");
         }
 
-        // Keep local user profile if available, do NOT crash app
-        const existingUser = useStore.getState().user;
+        // Never let a stale failure from an account that has since signed out or
+        // switched poison the next account's state.
+        const currentFbUser = auth.currentUser || useStore.getState().firebaseUser;
+        if (!currentFbUser || currentFbUser.uid !== activeFbUser.uid) {
+          throw err;
+        }
+
+        // A sync failure after this session already synced successfully keeps the
+        // app mounted; only the non-blocking sync status reports the problem.
+        const failureState = resolveSyncFailureState({
+          alreadySynced: useStore.getState().profileSynced,
+          code: getBackendErrorCode(err),
+        });
         useStore.setState({
           loading: false,
-          profileSynced: Boolean(existingUser),
-          backendError: existingUser ? null : "Sync temporarily unavailable",
+          ...failureState,
         });
 
         throw err;

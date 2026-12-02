@@ -121,6 +121,7 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retryCount?: number;
       _authRetry?: boolean;
+      _skipAuthRetry?: boolean;
     };
 
     if (!originalRequest) {
@@ -136,7 +137,7 @@ apiClient.interceptors.response.use(
       responseData?.error === "Cannot read properties of undefined (reading 'length')" ||
       responseData?.message === "Cannot read properties of undefined (reading 'length')";
 
-    if (isBackendAuthError && !originalRequest._authRetry) {
+    if (isBackendAuthError && !originalRequest._authRetry && !originalRequest._skipAuthRetry) {
       originalRequest._authRetry = true;
       const user = auth.currentUser;
       if (user) {
