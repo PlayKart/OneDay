@@ -1,242 +1,328 @@
 import React from "react";
+import { Flame } from "lucide-react";
 import { MonolithLogo } from "./MonolithLogo";
-import { 
-  getSanitizedDisplayName, 
-  formatDeterministicHabitSentence 
-} from "../utils/habitWording";
-import { Check } from "lucide-react";
+import { getHabitColorTheme, getHabitIconComponent } from "../lib/habitIcons";
+import {
+  SHARE_CTA,
+  SHARE_DOMAIN_LABEL,
+  buildLast7Days,
+  getFirstName,
+  getMilestoneCopy,
+  getShareFormatSpec,
+  getStreakFontSize,
+  shouldShowDotGrid,
+} from "../utils/shareCard";
+import type { ShareFormatId, ShareTemplateId } from "../utils/shareCard";
+import { SHARE_QR_PATH, SHARE_QR_SIZE } from "../utils/shareQr";
 
-export type ShareTemplateId = "signature" | "monochrome" | "editorial";
-export type ShareFormatId = "portrait_4_5" | "5:4" | "story" | "post";
+export type { ShareFormatId, ShareTemplateId } from "../utils/shareCard";
 
 export interface ShareCardProps {
   template?: ShareTemplateId;
   format?: ShareFormatId;
+  /** Authoritative streak from the backend. Never recalculated on the card. */
   authoritativeStreak: number;
-  userName: string;
+  userName?: string;
   userEmail?: string;
   habitName?: string;
-  activityPhrase?: string;
-  habitSentence?: string;
+  habitIcon?: string;
+  habitColor?: string;
+  completedDates?: string[];
+  completedToday?: boolean;
   className?: string;
   cardRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export const SHARE_CARD_WIDTH = 960;
-export const SHARE_CARD_HEIGHT = 1200;
-export const SHARE_CARD_ASPECT_RATIO = "4 / 5";
+export const SHARE_CARD_WIDTH = 1080;
+export const SHARE_CARD_HEIGHT = 1350;
+
+interface ShareCardTheme {
+  background: string;
+  accent: string;
+  surface: string;
+  surfaceBorder: string;
+  muted: string;
+  frame: string;
+  glow: string | null;
+}
+
+const THEMES: Record<ShareTemplateId, ShareCardTheme> = {
+  signature: {
+    background: "#050505",
+    accent: "#F7B733",
+    surface: "rgba(255,255,255,0.06)",
+    surfaceBorder: "rgba(255,255,255,0.12)",
+    muted: "rgba(255,255,255,0.66)",
+    frame: "rgba(255,255,255,0.10)",
+    glow: "radial-gradient(closest-side, rgba(247,183,51,0.20), rgba(247,183,51,0) 70%)",
+  },
+  monochrome: {
+    background: "#000000",
+    accent: "#FFFFFF",
+    surface: "rgba(255,255,255,0.07)",
+    surfaceBorder: "rgba(255,255,255,0.22)",
+    muted: "rgba(255,255,255,0.62)",
+    frame: "rgba(255,255,255,0.22)",
+    glow: null,
+  },
+  editorial: {
+    background: "#0A0A0A",
+    accent: "#F7B733",
+    surface: "rgba(255,255,255,0.05)",
+    surfaceBorder: "rgba(247,183,51,0.28)",
+    muted: "rgba(255,255,255,0.62)",
+    frame: "rgba(247,183,51,0.32)",
+    glow: "radial-gradient(closest-side, rgba(247,183,51,0.14), rgba(247,183,51,0) 72%)",
+  },
+};
+
+function QrCode({ size }: { size: number }) {
+  return (
+    <div
+      className="shrink-0 bg-white"
+      style={{
+        width: size,
+        height: size,
+        padding: Math.round(size * 0.09),
+        borderRadius: Math.round(size * 0.1),
+      }}
+      data-testid="share-qr"
+    >
+      <svg
+        viewBox={`0 0 ${SHARE_QR_SIZE} ${SHARE_QR_SIZE}`}
+        width="100%"
+        height="100%"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        <path d={SHARE_QR_PATH} fill="#000000" />
+      </svg>
+    </div>
+  );
+}
 
 export function ShareCard({
   template = "signature",
+  format = "post",
   authoritativeStreak,
   userName,
   userEmail,
   habitName = "",
-  activityPhrase,
-  habitSentence,
+  habitIcon,
+  habitColor,
+  completedDates,
+  completedToday,
   className = "",
   cardRef,
 }: ShareCardProps) {
-  // Authoritative dimensions: exactly 960 × 1200 px (4:5 portrait aspect ratio)
-  const width = SHARE_CARD_WIDTH;
-  const height = SHARE_CARD_HEIGHT;
+  const spec = getShareFormatSpec(format);
+  const L = spec.layout;
+  const theme = THEMES[template] ?? THEMES.signature;
 
-  // 1. Authoritative User Display Name: e.g. "HARSHA"
-  const sanitizedUserName = getSanitizedDisplayName(userName, userEmail);
+  const numericStreak = Number(authoritativeStreak);
+  const streak = Number.isFinite(numericStreak) ? Math.max(0, Math.floor(numericStreak)) : 0;
 
-  // 2. Deterministic or Custom Habit Sentence
-  const resolvedHabitName = habitName || activityPhrase || "Daily Routine";
-  const resolvedSentence = (habitSentence && habitSentence.trim())
-    ? habitSentence.trim()
-    : formatDeterministicHabitSentence(resolvedHabitName, authoritativeStreak, sanitizedUserName);
+  const firstName = getFirstName(userName, userEmail);
+  const milestone = getMilestoneCopy(streak);
+  const cells = buildLast7Days({ completedDates, completedToday });
+  const showDots = shouldShowDotGrid(streak);
 
-  // 3. Dynamic Typography Sizing based on streak digit count for portrait 960x1200
-  const streakNumSizeClass = authoritativeStreak >= 1000
-    ? "text-[180px]"
-    : authoritativeStreak >= 100
-    ? "text-[220px]"
-    : "text-[280px]";
+  const resolvedHabitName = (habitName || "").trim();
+  const HabitIcon = getHabitIconComponent(habitIcon, resolvedHabitName);
+  const habitTheme = getHabitColorTheme(habitColor, resolvedHabitName);
 
-  // Sentence sizing adjusted for portrait canvas
-  const sentenceLength = resolvedSentence.length;
-  const sentenceSizeClass = sentenceLength > 55
-    ? "text-[32px] leading-[1.25]"
-    : sentenceLength > 35
-    ? "text-[36px] leading-[1.22]"
-    : "text-[40px] leading-[1.20]";
-
-  // 4. Template Theme Configurations
-  const isMonochrome = template === "monochrome";
-  const isEditorial = template === "editorial";
-  const isSignature = !isMonochrome && !isEditorial;
+  const streakFontSize = getStreakFontSize(streak, L.streak);
 
   return (
     <div
       ref={cardRef}
       id="oneday-share-card"
       data-testid="oneday-share-card"
-      className={`relative bg-[#050505] text-white flex flex-col justify-between overflow-hidden select-none font-sans box-border px-[56px] py-[68px] ${className}`}
+      data-format={spec.id}
+      className={`relative flex flex-col overflow-hidden select-none font-sans box-border ${className}`}
       style={{
-        width,
-        height,
-        aspectRatio: SHARE_CARD_ASPECT_RATIO,
+        width: spec.width,
+        height: spec.height,
+        backgroundColor: theme.background,
       }}
     >
-      {/* Visual Ambiance / Premium Accents */}
-      {isSignature && (
-        <>
-          {/* Subtle warm amber radial glow behind streak hero */}
-          <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[680px] h-[680px] bg-amber-500/[0.12] rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute bottom-[-80px] right-[-80px] w-[400px] h-[400px] bg-amber-500/[0.06] rounded-full blur-[120px] pointer-events-none" />
-          {/* Hairline outer boundary */}
-          <div className="absolute inset-[20px] border border-white/10 rounded-[36px] pointer-events-none" />
-        </>
-      )}
+      {/* Frame + warm signature glow. Kept behind all content. */}
+      <div
+        className="absolute pointer-events-none rounded-full"
+        style={{ display: theme.glow ? "block" : "none", inset: 0, background: theme.glow ?? undefined }}
+      />
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          inset: 28,
+          borderRadius: 48,
+          border: `1px solid ${theme.frame}`,
+        }}
+      />
 
-      {isMonochrome && (
-        <>
-          <div className="absolute inset-[20px] border border-white/20 rounded-[36px] pointer-events-none" />
-        </>
-      )}
-
-      {isEditorial && (
-        <>
-          <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] bg-amber-500/[0.09] rounded-full blur-[130px] pointer-events-none" />
-          <div className="absolute inset-[20px] border border-[#FBBC05]/25 rounded-[36px] pointer-events-none" />
-        </>
-      )}
-
-      {/* =========================================================================
-          TOP SECTION
-          Left: OneDay logo + brand name + "BUILD YOUR SYSTEM"
-          Right: Authenticated user display name capsule with verified checkmark
-          ========================================================================= */}
-      <header className="relative z-10 flex items-center justify-between w-full">
-        {/* Left: Brand Identity + Descriptor */}
-        <div className="flex items-center gap-3.5">
-          <MonolithLogo size={52} aria-hidden="true" />
-          <div className="flex flex-col text-left">
-            <span className="text-[30px] font-black tracking-wider text-white uppercase font-display leading-none">
-              ONEDAY
-            </span>
-            <span className="text-[11px] font-mono font-bold tracking-[0.24em] text-[#FBBC05] uppercase mt-1">
-              BUILD YOUR SYSTEM
+      <div
+        className="relative z-10 flex flex-1 flex-col justify-between"
+        style={{ padding: `${L.padY}px ${L.padX}px` }}
+      >
+        {/* TOP: logo + wordmark, first name */}
+        <header className="flex w-full items-center justify-between">
+          <div className="flex items-center" style={{ gap: 18 }}>
+            <MonolithLogo size={L.logo} aria-hidden="true" />
+            <span
+              className="font-display font-black tracking-tight text-white"
+              style={{ fontSize: L.wordmark, letterSpacing: "-0.02em" }}
+            >
+              OneDay
             </span>
           </div>
-        </div>
 
-        {/* Right: Authenticated User Display Name Capsule */}
-        <div
-          className={`flex items-center gap-3 px-5 py-2.5 rounded-full backdrop-blur-md shadow-lg transition-all ${
-            isSignature
-              ? "bg-white/[0.08] border border-white/15"
-              : isMonochrome
-              ? "bg-white/10 border border-white/25"
-              : "bg-white/[0.06] border border-amber-500/30"
-          }`}
-        >
-          <span className="font-mono text-lg font-black tracking-wider text-white uppercase">
-            {sanitizedUserName}
-          </span>
+          {firstName ? (
+            <span
+              className="font-mono font-bold uppercase text-white"
+              style={{ fontSize: L.firstName, letterSpacing: "0.16em", opacity: 0.62 }}
+            >
+              {firstName}
+            </span>
+          ) : null}
+        </header>
+
+        {/* HERO: flame, streak number, "day streak" */}
+        <main className="flex flex-1 flex-col items-center justify-center text-center">
+          <Flame
+            size={L.flame}
+            strokeWidth={1.6}
+            fill="currentColor"
+            className="shrink-0"
+            style={{ color: theme.accent }}
+            aria-hidden="true"
+          />
           <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-              isSignature
-                ? "bg-amber-400 text-black"
-                : isMonochrome
-                ? "bg-white text-black"
-                : "bg-amber-400 text-black"
-            }`}
+            className="font-display font-black tabular-nums"
+            data-testid="share-streak-number"
+            style={{
+              fontSize: streakFontSize,
+              lineHeight: 0.86,
+              letterSpacing: "-0.05em",
+              color: theme.accent,
+              marginTop: Math.round(L.flame * 0.06),
+            }}
           >
-            <Check size={14} strokeWidth={3.5} />
-          </div>
-        </div>
-      </header>
-
-      {/* =========================================================================
-          MAIN SECTION (Center Portrait Focal Area)
-          1. "MY PROGRESS" achievement label
-          2. Flame icon + Massive numerical streak value
-          3. "DAY STREAK" uppercase label
-          4. Habit Name badge
-          5. Habit-specific achievement sentence
-          ========================================================================= */}
-      <main className="relative z-10 my-auto flex flex-col items-center justify-center text-center w-full px-4 py-6">
-        {/* 1. Achievement Heading Label */}
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.05] border border-white/10 mb-4">
-          <span className="w-2 h-2 rounded-full bg-[#FBBC05] animate-pulse" />
-          <span className="text-xs font-mono font-extrabold uppercase tracking-[0.28em] text-[#FBBC05]">
-            MY PROGRESS
-          </span>
-        </div>
-
-        {/* 2. Hero Streak Group (Flame + Massive Number) */}
-        <div className="flex flex-col items-center justify-center mb-2">
-          <div className="text-7xl leading-none select-none filter drop-shadow-lg mb-2">
-            🔥
+            {streak}
           </div>
           <div
-            className={`${streakNumSizeClass} font-black tracking-tighter leading-none tabular-nums font-display text-white select-none ${
-              isSignature
-                ? "drop-shadow-[0_20px_45px_rgba(251,188,5,0.22)]"
-                : isEditorial
-                ? "drop-shadow-[0_20px_40px_rgba(251,188,5,0.18)]"
-                : "drop-shadow-[0_20px_40px_rgba(255,255,255,0.12)]"
-            }`}
+            className="font-display font-bold text-white"
+            style={{ fontSize: L.streakLabel, letterSpacing: "-0.02em", lineHeight: 1.05 }}
           >
-            {authoritativeStreak}
+            day streak
           </div>
-        </div>
 
-        {/* 3. Streak Label: DAY STREAK */}
-        <div className="mb-6">
-          <span className="text-2xl font-mono font-black uppercase tracking-[0.32em] text-neutral-300 drop-shadow-sm">
-            DAY STREAK
-          </span>
-        </div>
+          {resolvedHabitName ? (
+            <div
+              className="inline-flex items-center"
+              style={{
+                marginTop: Math.round(L.milestone * 0.7),
+                gap: Math.round(L.chip * 0.4),
+                padding: `${Math.round(L.chip * 0.34)}px ${Math.round(L.chip * 0.7)}px`,
+                borderRadius: 999,
+                backgroundColor: theme.surface,
+                border: `1px solid ${theme.surfaceBorder}`,
+                maxWidth: spec.width - L.padX * 3,
+              }}
+            >
+              {/* Habit colour lives on the icon only. */}
+              <HabitIcon size={Math.round(L.chip * 1.15)} className={habitTheme.text} aria-hidden="true" />
+              <span
+                className="truncate font-mono font-bold uppercase text-white"
+                style={{ fontSize: L.chip, letterSpacing: "0.1em" }}
+              >
+                {resolvedHabitName}
+              </span>
+            </div>
+          ) : null}
+        </main>
 
-        {/* 4. Habit Name Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 mb-4 shadow-inner max-w-[700px] truncate">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#FBBC05] shrink-0">
-            HABIT:
-          </span>
-          <span className="text-sm font-mono font-extrabold text-white uppercase tracking-wider truncate">
-            {resolvedHabitName}
-          </span>
-        </div>
-
-        {/* 5. Habit Achievement Sentence */}
-        <div className="max-w-[800px] px-4">
+        {/* BOTTOM BLOCK: milestone, 7-day dots, call to action */}
+        <div className="flex w-full flex-col" style={{ gap: Math.round(L.padY * 0.55) }}>
+        <section className="flex w-full flex-col items-center text-center">
           <p
-            className={`${sentenceSizeClass} font-bold tracking-tight text-white/95 font-sans drop-shadow-md break-words`}
+            className={`font-bold ${template === "editorial" ? "font-serif italic" : "font-sans"}`}
+            data-testid="share-milestone"
+            style={{
+              fontSize: L.milestone,
+              lineHeight: 1.2,
+              color: "rgba(255,255,255,0.94)",
+              letterSpacing: "-0.01em",
+              maxWidth: spec.width - L.padX * 2,
+            }}
           >
-            {resolvedSentence}
+            {milestone}
           </p>
-        </div>
-      </main>
 
-      {/* =========================================================================
-          BOTTOM SECTION
-          Left: #ShareYourStreak in white
-          Right: OneDay branding and website (OneDay · oneday.app)
-          ========================================================================= */}
-      <footer className="relative z-10 flex items-center justify-between w-full pt-2">
-        {/* Bottom Left: Official Hashtag in White */}
-        <div className="flex items-center">
-          <span className="text-2xl font-mono font-black tracking-wide text-white select-none">
-            #ShareYourStreak
-          </span>
-        </div>
+          {showDots ? (
+            <div
+              className="flex items-center justify-center"
+              data-testid="share-dot-row"
+              style={{ marginTop: Math.round(L.milestone * 0.9), gap: L.dotGap }}
+            >
+              {cells.map((cell) => (
+                <div
+                  key={cell.date}
+                  data-testid={`share-dot-${cell.date}`}
+                  data-done={cell.done ? "true" : "false"}
+                  data-today={cell.isToday ? "true" : "false"}
+                  title={cell.date}
+                  className="relative flex items-center justify-center"
+                  style={{ width: L.dot, height: L.dot }}
+                >
+                  {cell.isToday ? (
+                    <span
+                      className="absolute rounded-full border-2 border-white/55"
+                      style={{ inset: -Math.round(L.dot * 0.16) }}
+                    />
+                  ) : null}
+                  <span
+                    className="rounded-full"
+                    style={{
+                      width: L.dot,
+                      height: L.dot,
+                      backgroundColor: cell.done ? theme.accent : "transparent",
+                      border: cell.done ? "none" : "2px solid rgba(255,255,255,0.26)",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
 
-        {/* Bottom Right: OneDay Branding and Website */}
-        <div className="flex items-center gap-2.5 opacity-90">
-          <MonolithLogo size={26} />
-          <div className="flex items-center gap-2 font-mono text-sm font-bold text-neutral-300">
-            <span className="text-white font-black uppercase tracking-wider">OneDay</span>
-            <span className="text-neutral-500 font-normal">·</span>
-            <span className="text-neutral-400 tracking-wide lowercase">oneday.app</span>
+        {/* BOTTOM: call to action + QR */}
+        <footer className="flex w-full items-end justify-between" style={{ gap: Math.round(L.padX * 0.5) }}>
+          <div className="min-w-0">
+            <div
+              className="font-display font-black text-white"
+              data-testid="share-cta"
+              style={{ fontSize: L.cta, lineHeight: 1.05, letterSpacing: "-0.03em" }}
+            >
+              {SHARE_CTA}
+            </div>
+            <div
+              className="font-mono font-medium"
+              data-testid="share-url"
+              style={{
+                fontSize: L.url,
+                marginTop: Math.round(L.url * 0.4),
+                color: theme.muted,
+                letterSpacing: "0.01em",
+              }}
+            >
+              {SHARE_DOMAIN_LABEL}
+            </div>
           </div>
+
+          <QrCode size={L.qr} />
+        </footer>
         </div>
-      </footer>
+      </div>
     </div>
   );
 }
