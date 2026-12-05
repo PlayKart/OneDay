@@ -20,6 +20,8 @@ import {
   notifyRouteChange,
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
+import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
+import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
 import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
 import { ONEDAY_CONTACT } from './constants';
@@ -142,6 +144,10 @@ function AppContent() {
   // Current pathname (kept in state so 404 detection re-renders on navigation)
   const [currentPath, setCurrentPath] = useState<string>(() => getCurrentPath());
 
+  // The parent portal owns /parent/* and must render regardless of the child's
+  // authentication or sync state.
+  const isParentRoute = isParentPath(currentPath);
+
   useEffect(() => {
     const syncPath = () => setCurrentPath(getCurrentPath());
     window.addEventListener('popstate', syncPath);
@@ -178,6 +184,8 @@ function AppContent() {
 
   // URL History Synchronization (telemetry logs gated to DEV)
   useEffect(() => {
+    if (isParentRoute) return;
+
     if (isDev) {
       const onboardingLogical: OnboardingLogicalStatus = user ? resolveOnboardingStatus(user) : "unknown";
       console.log(`[ONBOARDING STATUS] resolved = ${onboardingLogical} | state = ${appState}`);
@@ -276,6 +284,8 @@ function AppContent() {
   // Document title, meta description and robots directives.
   // Public pages stay indexable; every authenticated screen is noindex.
   useEffect(() => {
+    if (isParentRoute) return; // ParentPortal sets its own private page meta.
+
     const appStateGroup: "UNAUTHENTICATED" | "READY" | "OTHER" =
       appState === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : appState === "AUTHENTICATED_READY" ? "READY" : "OTHER";
 
@@ -296,6 +306,11 @@ function AppContent() {
 
     applyPageMeta(resolvePageMeta(currentPath, appStateGroup, activeTab, { unknownRoute }));
   }, [currentPath, appState, activeTab, firebaseUser]);
+
+  // ── PARENT PORTAL: /parent/* renders outside the child application ───────
+  if (isParentRoute) {
+    return <ParentPortal />;
+  }
 
   // ── BRANCH 1: INITIALIZING -> Splash Screen ──────────────────────────────
   if (appState === "INITIALIZING") {
@@ -495,7 +510,10 @@ function AppContent() {
   }
 
   // ── BRANCH 7: AUTHENTICATED_READY -> Main Protected App ──────────────────
+  // The parental consent gate wraps the protected app: a child session only
+  // mounts these screens when the backend reports access is allowed.
   return (
+    <ParentalAccessGate>
     <div className="min-h-screen relative overflow-hidden bg-[#050505]">
       <Toaster 
         position="top-center" 
@@ -540,6 +558,7 @@ function AppContent() {
         <ShareStreakModal isOpen={isShareStreakOpen} onClose={closeShareStreakModal} preselectedHabitId={shareStreakHabitId} />
       </div>
     </div>
+    </ParentalAccessGate>
   );
 }
 

@@ -1,0 +1,545 @@
+// src/utils/parentConsent.ts
+//
+// Pure helpers for the parental consent system.
+//
+// Everything here is deterministic and free of React, network or browser
+// imports so it can be unit-tested directly with `tsx --test`. The rules mirror
+// the product requirement, but the backend always remains authoritative: the
+// frontend never grants access from its own age maths or its own consent state.
+
+import type {
+  AgeBand,
+  ConsentInvitation,
+  ConsentRecord,
+  ConsentStatus,
+  DeletionRequest,
+  ParentAccountOverview,
+  ParentProgressSummary,
+  ParentalAccess,
+  ParentalConsentSnapshot,
+  VerificationStatus,
+} from "../types/parental";
+import {
+  ADULT_AGE,
+  MAX_SUPPORTED_AGE,
+  MINIMUM_AGE,
+  RESEND_WINDOW_HOURS,
+  RESEND_LIMIT_PER_WINDOW,
+} from "../constants/parental";
+
+export interface ParsedDob {
+  year: number;
+  month: number; // 1-12
+  day: number;
+}
+
+/** Parse `YYYY-MM-DD`, `YYYY/MM/DD`, `MM/DD/YYYY` or an ISO string. */
+export function parseDob(dob: string | null | undefined): ParsedDob | null {
+  if (!dob || typeof dob !== "string") return null;
+  const trimmed = dob.trim();
+  if (!trimmed) return null;
+
+  const fromParts = (y: string, m: string, d: string): ParsedDob | null => {
+    const year = Number(y);
+    const month = Number(m);
+    const day = Number(d);
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    if (year < 1900 || year > 3000) return null;
+    // Reject impossible calendar dates such as 2015-02-30.
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    if (
+      probe.getUTCFullYear() !== year ||
+      probe.getUTCMonth() !== month - 1 ||
+      probe.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return { year, month, day };
+  };
+
+  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(trimmed)) {
+    const [y, m, d] = trimmed.slice(0, 10).split("-");
+    return fromParts(y, m, d);
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmed)) {
+    const [m, d, y] = trimmed.split("/");
+    return fromParts(y, m, d);
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return { year: parsed.getUTCFullYear(), month: parsed.getUTCMonth() + 1, day: parsed.getUTCDate() };
+}
+
+/** Calendar-accurate age, counting a birthday only once it has occurred. */
+export function calculateAge(dob: string | null | undefined, now: Date = new Date()): number | null {
+  const parsed = parseDob(dob);
+  if (!parsed) return null;
+
+  let age = now.getFullYear() - parsed.year;
+  const monthDelta = now.getMonth() + 1 - parsed.month;
+  if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < parsed.day)) {
+    age -= 1;
+  }
+  if (age < 0 || age > 130) return null;
+  return age;
+}
+
+/** Map a numeric age onto the product's age bands. Exactly 10 is allowed. */
+export function getAgeBand(age: number | null | undefined): AgeBand {
+  if (typeof age !== "number" || !Number.isFinite(age)) return "unknown";
+  if (age < MINIMUM_AGE) return "under_10";
+  if (age < ADULT_AGE) return "minor";
+  return "adult";
+}
+
+/**
+ * Local validation for the DOB field. Returns a user-facing message or null.
+ * This is input validation only — it never decides account permissions.
+ */
+export function getDobValidationError(
+  dob: string | null | undefined,
+  now: Date = new Date()
+): string | null {
+  if (!dob) return null;
+  const age = calculateAge(dob, now);
+  if (age === null) return "Enter a valid date of birth.";
+  if (age < MINIMUM_AGE) {
+    return `OneDay is for ages ${MINIMUM_AGE} and older. Ask a parent or guardian for help if this looks wrong.`;
+  }
+  if (age > MAX_SUPPORTED_AGE) {
+    return `Enter a date of birth for someone younger than ${MAX_SUPPORTED_AGE} years.`;
+  }
+  return null;
+}
+
+/** True when the DOB is complete and inside the supported range. */
+export function isDobAccepted(dob: string | null | undefined, now: Date = new Date()): boolean {
+  if (!dob) return false;
+  return getDobValidationError(dob, now) === null;
+}
+
+/**
+ * Mask an email for display. Fully masked values coming back from the backend
+ * are kept as-is; a raw address is never rendered in full.
+ */
+export function maskEmail(email: string | null | undefined): string {
+  if (!email || typeof email !== "string") return "";
+  const trimmed = email.trim();
+  if (!trimmed) return "";
+  if (trimmed.includes("*")) return trimmed;
+
+  const at = trimmed.lastIndexOf("@");
+  if (at <= 0 || at === trimmed.length - 1) return "•••";
+
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  const domainName = dot > 0 ? domain.slice(0, dot) : domain;
+  const tld = dot > 0 ? domain.slice(dot + 1) : "";
+
+  const maskedLocal =
+    local.length <= 2 ? `${local[0] ?? ""}***` : `${local[0]}${"*".repeat(3)}${local[local.length - 1]}`;
+  const maskedDomain = domainName ? `${domainName[0]}${"*".repeat(3)}` : "***";
+
+  return tld ? `${maskedLocal}@${maskedDomain}.${tld}` : `${maskedLocal}@${maskedDomain}`;
+}
+
+const CONSENT_STATUSES: ConsentStatus[] = [
+  "not_required",
+  "pending",
+  "approved",
+  "declined",
+  "withdrawn",
+  "expired",
+  "missing_dob",
+  "ineligible",
+  "unknown",
+];
+
+const VERIFICATION_STATUSES: VerificationStatus[] = [
+  "not_started",
+  "pending",
+  "verified",
+  "failed",
+  "unavailable",
+];
+
+function pick<T>(source: any, keys: string[]): T | undefined {
+  if (!source || typeof source !== "object") return undefined;
+  for (const key of keys) {
+    const value = source[key];
+    if (value !== undefined && value !== null) return value as T;
+  }
+  return undefined;
+}
+
+function normalizeConsentStatus(raw: unknown): ConsentStatus {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (value === "not_required" || value === "notrequired" || value === "adult") return "not_required";
+  if (value === "pending_consent" || value === "awaiting_guardian") return "pending";
+  if ((CONSENT_STATUSES as string[]).includes(value)) return value as ConsentStatus;
+  return "unknown";
+}
+
+function normalizeVerification(raw: unknown): VerificationStatus {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if ((VERIFICATION_STATUSES as string[]).includes(value)) return value as VerificationStatus;
+  if (value === "approved") return "verified";
+  if (value === "rejected" || value === "error") return "failed";
+  return "not_started";
+}
+
+export function normalizeInvitation(raw: any): ConsentInvitation | null {
+  if (!raw || typeof raw !== "object") return null;
+  const id = pick<string>(raw, ["id", "invitationId", "invitation_id"]);
+  if (!id) return null;
+
+  const email = pick<string>(raw, [
+    "parentEmailMasked",
+    "parent_email_masked",
+    "parentEmail",
+    "parent_email",
+    "email",
+  ]);
+  const statusRaw = pick<string>(raw, ["status", "invitationStatus", "invitation_status"]);
+  const allowedStatuses = ["pending", "approved", "declined", "expired", "revoked"];
+  const status = allowedStatuses.includes(String(statusRaw || "").toLowerCase())
+    ? (String(statusRaw).toLowerCase() as ConsentInvitation["status"])
+    : "pending";
+
+  const asNumber = (value: unknown, fallback = 0) =>
+    typeof value === "number" && Number.isFinite(value) ? value : fallback;
+
+  const sendCount = asNumber(pick<number>(raw, ["sendCount", "send_count", "sentCount"]), 1);
+  const resendCount = asNumber(pick<number>(raw, ["resendCount", "resend_count"]), Math.max(0, sendCount - 1));
+  const explicitRemaining = pick<number>(raw, ["resendRemaining", "resend_remaining"]);
+  const resendRemaining = asNumber(
+    explicitRemaining,
+    Math.max(0, RESEND_LIMIT_PER_WINDOW - resendCount)
+  );
+
+  return {
+    id,
+    parentEmailMasked: maskEmail(email || ""),
+    status,
+    expiresAt: pick<string>(raw, ["expiresAt", "expires_at"]) || null,
+    lastSentAt: pick<string>(raw, ["lastSentAt", "last_sent_at", "sentAt", "sent_at"]) || null,
+    sendCount,
+    resendCount,
+    resendRemaining: Math.max(0, Math.min(RESEND_LIMIT_PER_WINDOW, resendRemaining)),
+    nextResendAt: pick<string>(raw, ["nextResendAt", "next_resend_at"]) || null,
+  };
+}
+
+export function normalizeConsentRecord(raw: any): ConsentRecord | null {
+  if (!raw || typeof raw !== "object") return null;
+  const version = pick<string>(raw, ["version", "consentVersion", "consent_version"]) || null;
+  const anyValue = Boolean(
+    version ||
+      pick(raw, ["approvedAt", "approved_at"]) ||
+      pick(raw, ["declinedAt", "declined_at"]) ||
+      pick(raw, ["withdrawnAt", "withdrawn_at"])
+  );
+  if (!anyValue) return null;
+
+  return {
+    version,
+    approvedAt: pick<string>(raw, ["approvedAt", "approved_at"]) || null,
+    declinedAt: pick<string>(raw, ["declinedAt", "declined_at"]) || null,
+    withdrawnAt: pick<string>(raw, ["withdrawnAt", "withdrawn_at"]) || null,
+    verificationStatus: normalizeVerification(
+      pick(raw, ["verificationStatus", "verification_status"])
+    ),
+  };
+}
+
+export function normalizeProgress(raw: any): ParentProgressSummary | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === "boolean") {
+    return raw ? emptyProgress(true) : null;
+  }
+  if (typeof raw !== "object") return null;
+
+  const enabledRaw = pick<boolean>(raw, ["enabled", "isEnabled", "is_enabled", "visible"]);
+  const enabled = enabledRaw !== false;
+  if (!enabled) return emptyProgress(false);
+
+  const num = (keys: string[]): number | null => {
+    const value = pick<number>(raw, keys);
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  };
+
+  return {
+    enabled: true,
+    totalHabits: num(["totalHabits", "total_habits"]),
+    currentStreak: num(["currentStreak", "current_streak", "streak"]),
+    longestStreak: num(["longestStreak", "longest_streak"]),
+    completionsLast7Days: num(["completionsLast7Days", "completions_last_7_days"]),
+    activeDaysLast30Days: num(["activeDaysLast30Days", "active_days_last_30_days"]),
+    lastActiveDate: pick<string>(raw, ["lastActiveDate", "last_active_date"]) || null,
+  };
+}
+
+function emptyProgress(enabled: boolean): ParentProgressSummary {
+  return {
+    enabled,
+    totalHabits: null,
+    currentStreak: null,
+    longestStreak: null,
+    completionsLast7Days: null,
+    activeDaysLast30Days: null,
+    lastActiveDate: null,
+  };
+}
+
+export function normalizeAccount(raw: any): ParentAccountOverview | null {
+  if (!raw || typeof raw !== "object") return null;
+  const childId = pick<string>(raw, ["childId", "child_id", "id", "userId", "user_id"]);
+  if (!childId) return null;
+  const statusRaw = String(
+    pick<string>(raw, ["accountStatus", "account_status", "status"]) || "unknown"
+  ).toLowerCase();
+  const allowed = ["active", "restricted", "deletion_pending", "deleted"];
+  return {
+    childId,
+    displayName: pick<string>(raw, ["displayName", "display_name", "name", "firstName"]) || "Your child",
+    accountStatus: (allowed.includes(statusRaw) ? statusRaw : "unknown") as ParentAccountOverview["accountStatus"],
+    consentStatus: normalizeConsentStatus(
+      pick(raw, ["consentStatus", "consent_status"]) ?? pick(raw, ["status"])
+    ),
+    createdAt: pick<string>(raw, ["createdAt", "created_at"]) || null,
+  };
+}
+
+export function normalizeDeletionRequest(raw: any): DeletionRequest | null {
+  if (!raw || typeof raw !== "object") return null;
+  const statusRaw = String(pick<string>(raw, ["status"]) || "").toLowerCase();
+  if (!["requested", "processing", "completed", "failed"].includes(statusRaw)) return null;
+  return {
+    id: String(pick<string>(raw, ["id", "requestId", "request_id"]) || "deletion"),
+    status: statusRaw as DeletionRequest["status"],
+    requestedAt: pick<string>(raw, ["requestedAt", "requested_at"]) || null,
+    completedAt: pick<string>(raw, ["completedAt", "completed_at"]) || null,
+    errorMessage: pick<string>(raw, ["errorMessage", "error_message"]) || null,
+  };
+}
+
+/**
+ * Normalize the backend status payload. Accepts both camelCase (the API client
+ * already converts keys) and snake_case, plus a `{ data: ... }` envelope.
+ */
+export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const source = raw.parental || raw.data?.parental || raw.data || raw;
+
+  const ageBandRaw = String(
+    pick<string>(source, ["ageBand", "age_band", "ageClassification", "age_classification"]) || "unknown"
+  ).toLowerCase();
+  const ageBand: AgeBand =
+    ageBandRaw === "under_10" || ageBandRaw === "ineligible"
+      ? "under_10"
+      : ageBandRaw === "minor" || ageBandRaw === "child" || ageBandRaw === "teen"
+      ? "minor"
+      : ageBandRaw === "adult"
+      ? "adult"
+      : "unknown";
+
+  const isMinorRaw = pick<boolean>(source, ["isMinor", "is_minor"]);
+  const status = normalizeConsentStatus(pick(source, ["status", "consentStatus", "consent_status"]));
+  const consentRequiredRaw = pick<boolean>(source, ["consentRequired", "consent_required"]);
+
+  const featuresRaw = pick<Record<string, boolean>>(source, ["features", "permissions", "allowedFeatures"]);
+  const features: Record<string, boolean> = {};
+  if (featuresRaw && typeof featuresRaw === "object") {
+    for (const [key, value] of Object.entries(featuresRaw)) {
+      if (typeof value === "boolean") features[key] = value;
+    }
+  }
+
+  return {
+    status,
+    ageBand,
+    isMinor: typeof isMinorRaw === "boolean" ? isMinorRaw : ageBand === "minor",
+    consentRequired:
+      typeof consentRequiredRaw === "boolean"
+        ? consentRequiredRaw
+        : status === "pending" || status === "declined" || status === "withdrawn" || status === "expired",
+    features,
+    invitation: normalizeInvitation(pick(source, ["invitation", "parentInvitation", "parent_invitation"])),
+    consent: normalizeConsentRecord(pick(source, ["consent", "consentRecord", "consent_record"])),
+    account: normalizeAccount(pick(source, ["account", "child", "accountOverview"])),
+    progress: normalizeProgress(pick(source, ["progress", "progressSummary"])),
+    deletion: normalizeDeletionRequest(pick(source, ["deletion", "deletionRequest", "deletion_request"])),
+  };
+}
+
+/**
+ * Decide what a signed-in child session is allowed to see.
+ *
+ * The decision is a lookup over the backend-reported status only. If no snapshot
+ * is available the answer is "unavailable", never "allow".
+ */
+export function resolveParentalAccess(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): ParentalAccess {
+  if (!snapshot) return "unavailable";
+  switch (snapshot.status) {
+    case "not_required":
+    case "approved":
+      return "allow";
+    case "pending":
+    case "expired":
+      return "pending";
+    case "declined":
+    case "withdrawn":
+      return "declined";
+    case "missing_dob":
+      return "missing_dob";
+    case "ineligible":
+      return "ineligible";
+    default:
+      // An explicit backend "unknown" means the account cannot be classified yet.
+      return snapshot.ageBand === "under_10" ? "ineligible" : "unavailable";
+  }
+}
+
+/** True when the backend permits a named feature for this account. */
+export function isFeatureAllowed(
+  snapshot: ParentalConsentSnapshot | null | undefined,
+  feature: string
+): boolean {
+  if (!snapshot) return true; // no parental gate in play
+  if (resolveParentalAccess(snapshot) !== "allow") return false;
+  if (Object.keys(snapshot.features).length === 0) return true;
+  return snapshot.features[feature] !== false;
+}
+
+/** True when the invitation is past its expiry timestamp. */
+export function isInvitationExpired(
+  invitation: Pick<ConsentInvitation, "expiresAt" | "status"> | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!invitation) return false;
+  if (invitation.status === "expired") return true;
+  if (!invitation.expiresAt) return false;
+  const expiry = new Date(invitation.expiresAt).getTime();
+  if (Number.isNaN(expiry)) return false;
+  return expiry <= now.getTime();
+}
+
+export interface ResendAvailability {
+  allowed: boolean;
+  remaining: number;
+  nextAvailableAt: string | null;
+  reason: string | null;
+}
+
+/**
+ * Resend availability, using only backend-reported counters.
+ *
+ * The frontend enforces the rolling 24h limit for display and to avoid pointless
+ * requests, but the backend is the real limiter: if it rejects a resend the UI
+ * shows its message and re-reads the counters.
+ */
+export function getResendAvailability(
+  invitation: ConsentInvitation | null | undefined,
+  now: Date = new Date()
+): ResendAvailability {
+  if (!invitation) {
+    return { allowed: false, remaining: 0, nextAvailableAt: null, reason: "No invitation has been sent yet." };
+  }
+
+  const remaining = Math.max(0, Math.min(RESEND_LIMIT_PER_WINDOW, invitation.resendRemaining));
+
+  if (invitation.status === "approved") {
+    return { allowed: false, remaining, nextAvailableAt: null, reason: "Consent is already approved." };
+  }
+  if (invitation.status === "declined") {
+    return { allowed: false, remaining, nextAvailableAt: null, reason: "Consent was declined." };
+  }
+  if (invitation.status === "revoked") {
+    return { allowed: false, remaining, nextAvailableAt: null, reason: "This invitation was revoked." };
+  }
+
+  const nextAt = invitation.nextResendAt ? new Date(invitation.nextResendAt) : null;
+  if (nextAt && !Number.isNaN(nextAt.getTime()) && nextAt.getTime() > now.getTime()) {
+    return {
+      allowed: false,
+      remaining,
+      nextAvailableAt: invitation.nextResendAt,
+      reason: "A resend is available again shortly.",
+    };
+  }
+
+  if (remaining <= 0) {
+    return {
+      allowed: false,
+      remaining: 0,
+      nextAvailableAt: invitation.nextResendAt,
+      reason: `You have used all ${RESEND_LIMIT_PER_WINDOW} invitations in the last ${RESEND_WINDOW_HOURS} hours.`,
+    };
+  }
+
+  return { allowed: true, remaining, nextAvailableAt: null, reason: null };
+}
+
+/** The progress rows the dashboard may render. Null values are simply omitted. */
+export function getProgressRows(progress: ParentProgressSummary | null | undefined): Array<{
+  key: string;
+  label: string;
+  value: string;
+}> {
+  if (!progress || !progress.enabled) return [];
+
+  const rows: Array<{ key: string; label: string; value: string }> = [];
+  const add = (key: string, label: string, value: number | null, suffix = "") => {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      rows.push({ key, label, value: `${value}${suffix}` });
+    }
+  };
+
+  add("totalHabits", "Active habits", progress.totalHabits);
+  add("currentStreak", "Current streak", progress.currentStreak, " days");
+  add("longestStreak", "Longest streak", progress.longestStreak, " days");
+  add("completionsLast7Days", "Check-ins, last 7 days", progress.completionsLast7Days);
+  add("activeDaysLast30Days", "Active days, last 30", progress.activeDaysLast30Days);
+
+  return rows;
+}
+
+/** Human-readable timestamp, or a dash when the backend sent nothing. */
+export function formatTimestamp(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Short "3 hours left" style copy for an invitation expiry. */
+export function describeExpiry(expiresAt: string | null | undefined, now: Date = new Date()): string {
+  if (!expiresAt) return "Expiry not reported";
+  const target = new Date(expiresAt).getTime();
+  if (Number.isNaN(target)) return "Expiry not reported";
+  const diff = target - now.getTime();
+  if (diff <= 0) return "Expired";
+  const hours = Math.floor(diff / 3_600_000);
+  if (hours >= 1) return `${hours} hour${hours === 1 ? "" : "s"} left`;
+  const minutes = Math.max(1, Math.floor(diff / 60_000));
+  return `${minutes} minute${minutes === 1 ? "" : "s"} left`;
+}
+
+/** True when a resend would be allowed right now. */
+export function canResend(
+  invitation: ConsentInvitation | null | undefined,
+  now: Date = new Date()
+): boolean {
+  return getResendAvailability(invitation, now).allowed;
+}

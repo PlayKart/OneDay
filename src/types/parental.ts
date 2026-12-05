@@ -1,0 +1,138 @@
+// src/types/parental.ts
+//
+// Contract types for the OneDay parental consent system.
+//
+// Every field in here is populated from a backend response. The frontend does
+// not derive consent, age classification or eligibility on its own: the backend
+// is authoritative for all three, and these types only describe what it sends.
+
+/** Age classification reported by the backend. */
+export type AgeBand = "under_10" | "minor" | "adult" | "unknown";
+
+/** Consent lifecycle for a child account. */
+export type ConsentStatus =
+  | "not_required" // adult account, no consent needed
+  | "pending" // invitation sent, waiting for guardian
+  | "approved" // guardian approved
+  | "declined" // guardian declined
+  | "withdrawn" // guardian approved, then withdrew
+  | "expired" // invitation expired without a decision
+  | "missing_dob" // backend cannot classify age until DOB is confirmed
+  | "ineligible" // backend reports the account is below the minimum age
+  | "unknown";
+
+export type InvitationStatus = "pending" | "approved" | "declined" | "expired" | "revoked";
+
+export type ParentRelationship = "parent" | "legal_guardian" | "authorised_guardian";
+
+export type VerificationStatus =
+  | "not_started"
+  | "pending"
+  | "verified"
+  | "failed"
+  | "unavailable";
+
+export interface ConsentInvitation {
+  id: string;
+  /** Guardian email as sent by the backend, already masked. */
+  parentEmailMasked: string;
+  status: InvitationStatus;
+  expiresAt: string | null;
+  lastSentAt: string | null;
+  /** Total invitations sent, including the initial one. */
+  sendCount: number;
+  /** Resends already used inside the current rolling 24h window. */
+  resendCount: number;
+  /** Resends still available inside the current rolling 24h window. */
+  resendRemaining: number;
+  /** Timestamp from which another resend is permitted, as reported by the backend. */
+  nextResendAt: string | null;
+}
+
+export interface ConsentRecord {
+  version: string | null;
+  approvedAt: string | null;
+  declinedAt: string | null;
+  withdrawnAt: string | null;
+  verificationStatus: VerificationStatus;
+}
+
+/** Aggregate, backend-allowlisted progress. Never contains private content. */
+export interface ParentProgressSummary {
+  enabled: boolean;
+  totalHabits: number | null;
+  currentStreak: number | null;
+  longestStreak: number | null;
+  completionsLast7Days: number | null;
+  activeDaysLast30Days: number | null;
+  lastActiveDate: string | null;
+}
+
+export interface ParentAccountOverview {
+  childId: string;
+  displayName: string;
+  accountStatus: "active" | "restricted" | "deletion_pending" | "deleted" | "unknown";
+  consentStatus: ConsentStatus;
+  createdAt: string | null;
+}
+
+export interface DeletionRequest {
+  id: string;
+  status: "requested" | "processing" | "completed" | "failed";
+  requestedAt: string | null;
+  completedAt: string | null;
+  errorMessage?: string | null;
+}
+
+export interface ParentalConsentSnapshot {
+  status: ConsentStatus;
+  ageBand: AgeBand;
+  isMinor: boolean;
+  consentRequired: boolean;
+  /** Feature keys the backend currently permits for this account. */
+  features: Record<string, boolean>;
+  invitation: ConsentInvitation | null;
+  consent: ConsentRecord | null;
+  account: ParentAccountOverview | null;
+  progress: ParentProgressSummary | null;
+  deletion: DeletionRequest | null;
+}
+
+/** Decision the child session resolves to, derived only from the backend snapshot. */
+export type ParentalAccess =
+  | "allow"
+  | "pending"
+  | "declined"
+  | "missing_dob"
+  | "ineligible"
+  | "unavailable";
+
+export interface ParentChildSummary extends ParentAccountOverview {
+  progress: ParentProgressSummary | null;
+  deletion: DeletionRequest | null;
+  consent: ConsentRecord | null;
+}
+
+export interface ParentSession {
+  parentId: string;
+  email: string;
+  /** ISO timestamp reported by the backend; never computed locally. */
+  expiresAt: string | null;
+  verifiedAt: string | null;
+}
+
+export interface ParentInvitationDetail {
+  invitationId: string;
+  child: ParentAccountOverview;
+  consentVersion: string;
+  verificationStatus: VerificationStatus;
+  actionable: boolean;
+  expiresAt: string | null;
+  alreadyDecided: boolean;
+}
+
+export interface ConsentRequestInput {
+  guardianName: string;
+  guardianEmail: string;
+  relationship: ParentRelationship;
+}

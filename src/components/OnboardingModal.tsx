@@ -14,6 +14,8 @@ import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { MonolithLogo } from './MonolithLogo';
+import { ParentalConsentGate } from './parental/ParentalConsentGate';
+import { ADULT_AGE, MAX_SUPPORTED_AGE, MINIMUM_AGE } from '../constants/parental';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -191,6 +193,11 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       ""
     );
   });
+  // Parental consent gate (10–17): shown after a valid DOB and before step 3.
+  // It never changes the seven-step numbering; the step counter stays on 2.
+  const [consentGateOpen, setConsentGateOpen] = useState(false);
+  const [consentApproved, setConsentApproved] = useState(false);
+
   const [isCompletedState, setIsCompletedState] = useState(false);
   const [transitionStatus, setTransitionStatus] = useState<TransitionStatus>("syncing");
   const [transitionError, setTransitionError] = useState<string | null>(null);
@@ -331,11 +338,13 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     if (age === null) {
       return "Please enter a date of birth for someone older than 10 years.";
     }
-    if (age < 10) {
-      return "Please enter a date of birth for someone older than 10 years.";
+    if (age < MINIMUM_AGE) {
+      return `OneDay is for ages ${MINIMUM_AGE} and older. Exactly ${MINIMUM_AGE} is allowed.`;
     }
-    if (age > 70) {
-      return "Please enter a date of birth for someone younger than 70 years.";
+    // The backend supports ages up to 100 and stays authoritative; this bound
+    // only rejects obvious typos instead of rejecting valid adults.
+    if (age > MAX_SUPPORTED_AGE) {
+      return `Please enter a date of birth for someone younger than ${MAX_SUPPORTED_AGE} years.`;
     }
     return null;
   }, [dob, age]);
@@ -348,7 +357,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       case 1:
         return name.trim().length >= 2;
       case 2:
-        return Boolean(dob && age !== null && age >= 10 && age <= 70);
+        return Boolean(dob && age !== null && age >= MINIMUM_AGE && age <= MAX_SUPPORTED_AGE);
       case 3:
         return VALID_GENDERS.includes(gender as any);
       case 4:
@@ -408,10 +417,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       if (step === 2) {
         if (!dob) {
           toast.error("Please select a date of birth.");
-        } else if (age === null || age < 10) {
-          toast.error("Please enter a date of birth for someone older than 10 years.");
-        } else if (age > 70) {
-          toast.error("Please enter a date of birth for someone younger than 70 years.");
+        } else if (age === null || age < MINIMUM_AGE) {
+          toast.error(`OneDay is for ages ${MINIMUM_AGE} and older.`);
+        } else if (age > MAX_SUPPORTED_AGE) {
+          toast.error(`Please enter a date of birth for someone younger than ${MAX_SUPPORTED_AGE} years.`);
         } else {
           toast.error("Please enter a valid date of birth.");
         }
@@ -445,6 +454,21 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     }
 
     setImprovementValidationError(null);
+
+    // Parental consent gate: a signed-in minor (10–17) cannot leave the DOB step
+    // until the guardian's decision is settled. The local age only decides when
+    // to *ask*; the backend still decides the account's actual permissions.
+    if (
+      step === 2 &&
+      age !== null &&
+      age >= MINIMUM_AGE &&
+      age < ADULT_AGE &&
+      !consentApproved &&
+      !isEditing
+    ) {
+      setConsentGateOpen(true);
+      return;
+    }
 
     if (step < totalSteps) {
       updateAndSaveStep(step + 1);
@@ -614,6 +638,20 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         transition={{ type: "spring", damping: 30, stiffness: 350 }}
         className="relative w-full max-w-xl bg-[#0d0d0d] border border-white/10 rounded-3xl p-8 shadow-[0_0_100px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col min-h-[580px]"
       >
+        {/* Parental consent gate (10–17) — overlays the step, no renumbering */}
+        {consentGateOpen && !isCompletedState && (
+          <ParentalConsentGate
+            age={age}
+            dob={dob}
+            onBack={() => setConsentGateOpen(false)}
+            onApproved={() => {
+              setConsentApproved(true);
+              setConsentGateOpen(false);
+              updateAndSaveStep(3);
+            }}
+          />
+        )}
+
         {/* Top Header / Progress */}
         {!isCompletedState && (
           <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/5">
