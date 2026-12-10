@@ -372,6 +372,7 @@ describe("Child parental consent · nested consent unwrap", () => {
     assert.equal(snapshot!.accessStatus, "restricted");
     assert.equal(snapshot!.ageBand, "minor");
     assert.equal(snapshot!.emailDelivery?.sent, true);
+    assert.equal(snapshot!.responseStatus, "success");
     assert.equal((snapshot!.guardian as any)?.fullName, "Pat Parent");
     assert.equal((snapshot!.guardian as any)?.email, "pat@example.com");
   });
@@ -393,6 +394,7 @@ describe("Child parental consent · nested consent unwrap", () => {
     assert.equal(snapshot!.status, "pending");
     assert.equal(snapshot!.consentStatus, "pending");
     assert.equal(snapshot!.emailDelivery?.sent, false);
+    assert.equal(snapshot!.responseStatus, "partial");
   });
 
   it("still handles the legacy flat shape", () => {
@@ -485,6 +487,7 @@ describe("Child parental consent · endpoint responses", () => {
     });
     assert.equal(snapshot.statusCode, 201);
     assert.equal(snapshot.emailDelivery?.sent, true);
+    assert.equal(snapshot.responseStatus, "success");
     assert.equal(snapshot.nextStep, "await_guardian");
   });
 
@@ -515,6 +518,8 @@ describe("Child parental consent · endpoint responses", () => {
     assert.equal(snapshot.statusCode, 202);
     assert.equal(snapshot.emailDelivery?.sent, false);
     assert.equal(snapshot.status, "pending");
+    assert.equal(snapshot.consentStatus, "pending");
+    assert.equal(snapshot.responseStatus, "partial");
   });
 
   it("resendInvitation handles a 200 success", async () => {
@@ -563,5 +568,8 @@ describe("Child parental consent · endpoint responses", () => {
     const snapshot = await parentalApi.resendInvitation();
     assert.equal(snapshot.statusCode, 202);
     assert.equal(snapshot.emailDelivery?.sent, false);
+    assert.equal(snapshot.status, "pending");
+    assert.equal(snapshot.consentStatus, "pending");
+    assert.equal(snapshot.responseStatus, "partial");
   });
 });

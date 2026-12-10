@@ -104,6 +104,11 @@ export interface ParentalConsentSnapshot {
   emailDelivery?: { sent: boolean; [key: string]: unknown } | null;
   /** HTTP status captured for request/resend responses. */
   statusCode?: number;
+  /**
+   * Backend-reported outcome of the request/resend call ("success" or "partial"),
+   * kept separate from the consent lifecycle status.
+   */
+  responseStatus?: "success" | "partial" | string;
   /** Feature keys the backend currently permits for this account. */
   features: Record<string, boolean>;
   invitation: ConsentInvitation | null;

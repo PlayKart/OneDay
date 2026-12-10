@@ -92,6 +92,14 @@ export const parentalApi = {
     if (payload?.accessStatus || payload?.access_status) {
       snapshot.accessStatus = payload.accessStatus || payload.access_status;
     }
+    const outerResponseStatus =
+      payload?.responseStatus || payload?.response_status || payload?.status;
+    if (
+      typeof outerResponseStatus === "string" &&
+      (outerResponseStatus === "success" || outerResponseStatus === "partial")
+    ) {
+      snapshot.responseStatus = outerResponseStatus;
+    }
     return snapshot;
   },
 
@@ -116,6 +124,14 @@ export const parentalApi = {
     if (payload?.nextStep) snapshot.nextStep = payload.nextStep;
     if (payload?.accessStatus || payload?.access_status) {
       snapshot.accessStatus = payload.accessStatus || payload.access_status;
+    }
+    const outerResponseStatus2 =
+      payload?.responseStatus || payload?.response_status || payload?.status;
+    if (
+      typeof outerResponseStatus2 === "string" &&
+      (outerResponseStatus2 === "success" || outerResponseStatus2 === "partial")
+    ) {
+      snapshot.responseStatus = outerResponseStatus2;
     }
     return snapshot;
   },

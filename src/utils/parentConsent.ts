@@ -549,6 +549,23 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
   const emailDeliveryRaw =
     pick<any>(outer, ["emailDelivery", "email_delivery"]) ??
     pick<any>(source, ["emailDelivery", "email_delivery"]);
+
+  // The outer response outcome ("success"/"partial") is separate from the
+  // consent lifecycle status, which lives in the nested consent object.
+  const explicitResponseStatus = pick<string>(outer, ["responseStatus", "response_status"]);
+  let responseStatus: string | undefined;
+  if (explicitResponseStatus) {
+    responseStatus = String(explicitResponseStatus).trim();
+  } else if (consentContainer) {
+    const s = pick<string>(outer, ["status"]);
+    if (typeof s === "string" && s.trim()) responseStatus = s.trim();
+  } else {
+    const s = pick<string>(outer, ["status"]);
+    if (typeof s === "string") {
+      const lowered = s.trim().toLowerCase();
+      if (lowered === "success" || lowered === "partial") responseStatus = s.trim();
+    }
+  }
   const emailDelivery =
     emailDeliveryRaw && typeof emailDeliveryRaw === "object"
       ? { sent: emailDeliveryRaw.sent === true, ...emailDeliveryRaw }
@@ -624,6 +641,7 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     nextStep,
     accessStatus,
     emailDelivery,
+    responseStatus,
   };
 }
 
