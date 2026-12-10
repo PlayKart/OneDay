@@ -30,8 +30,10 @@ export interface ParentSessionHook {
   status: ParentSessionStatus;
   session: ParentSession | null;
   error: string | null;
-  /** Where a freshly exchanged session should land. */
-  next: "dashboard" | "consent" | null;
+  /** Where a freshly exchanged token should land. */
+  next: "dashboard" | "consent" | "login" | null;
+  /** Guardian email reported by the invitation exchange, for sign-in prefill. */
+  suggestedEmail: string | null;
   clearError: () => void;
   signIn: (email: string) => Promise<{ sent: boolean; message?: string }>;
   logout: () => Promise<void>;
@@ -72,7 +74,8 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
   const [status, setStatus] = useState<ParentSessionStatus>("checking");
   const [session, setSession] = useState<ParentSession | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [next, setNext] = useState<"dashboard" | "consent" | null>(null);
+  const [next, setNext] = useState<"dashboard" | "consent" | "login" | null>(null);
+  const [suggestedEmail, setSuggestedEmail] = useState<string | null>(null);
   const bootstrapped = useRef(false);
   const invitationRef = useRef(invitation);
   invitationRef.current = invitation;
@@ -101,21 +104,45 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
       }
       markParentTokenUsed(token);
 
-      const exchange = invitationRef.current
-        ? parentApi.exchangeInvitationToken(token)
-        : parentApi.exchangeLoginToken(token);
+      if (invitationRef.current) {
+        // Invitation exchange does not create a session: it only proves the
+        // invitation is valid and answers `nextStep: sign_in`. The guardian then
+        // signs in through the separate passwordless login flow.
+        withTimeout(parentApi.exchangeInvitationToken(token), TOKEN_EXCHANGE_TIMEOUT_MS)
+          .then((result) => {
+            if (result === "timeout") {
+              setError("That invitation took too long to confirm. Request a new one.");
+              setStatus("anonymous");
+              return;
+            }
+            setSuggestedEmail(result.email);
+            setSession(null);
+            setStatus("anonymous");
+            setNext("login");
+          })
+          .catch((err: ParentApiError) => {
+            setError(err?.message || "That invitation link is no longer valid. Ask for a new one.");
+            setStatus("anonymous");
+          });
+        return;
+      }
 
-      withTimeout(exchange, TOKEN_EXCHANGE_TIMEOUT_MS)
+      withTimeout(parentApi.exchangeLoginToken(token), TOKEN_EXCHANGE_TIMEOUT_MS)
         .then((result) => {
           if (result === "timeout") {
             setError("That sign-in link took too long to confirm. Request a new one.");
             setStatus("anonymous");
             return;
           }
-          // The backend endpoint decides the destination: an invitation exchange
-          // always lands on the consent screen, a login exchange on the dashboard.
-          setNext(invitationRef.current ? "consent" : "dashboard");
-          adopt(result);
+          if (!result.session) {
+            setError("That sign-in link is no longer valid. Request a new one.");
+            setStatus("anonymous");
+            return;
+          }
+          // Only a login exchange creates a session. The backend may ask for the
+          // consent screen next; otherwise the guardian lands on the dashboard.
+          setNext(result.nextStep === "consent" ? "consent" : "dashboard");
+          adopt(result.session);
         })
         .catch((err: ParentApiError) => {
           setError(err?.message || "That sign-in link is no longer valid. Request a new one.");
@@ -159,6 +186,7 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
     }
     setSession(null);
     setNext(null);
+    setSuggestedEmail(null);
     setError(null);
     setStatus("anonymous");
   }, []);
@@ -179,6 +207,7 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
     session,
     error,
     next,
+    suggestedEmail,
     clearError: () => setError(null),
     signIn,
     logout,

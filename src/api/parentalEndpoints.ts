@@ -2,15 +2,10 @@
 //
 // The single source of truth for every parental URL the frontend calls.
 //
-// These paths are the backend's published parental routes. The frontend must not
-// add, rename or guess a route: if a screen needs data the backend does not
-// expose, the screen adapts (or reports that the data is missing) instead of
-// calling an invented endpoint.
-//
-// Backend source code was not available in this workspace and the deployed API
-// answers every unauthenticated request with the same 401 before routing, so the
-// mounted paths below come from the backend route list supplied with the task.
-// Fields that could not be confirmed are listed in PARENT_CONTRACT_UNKNOWNS.
+// The parent portal paths are the backend contract confirmed by the backend
+// developer. The frontend must not add, rename or guess a route: if a screen
+// needs data the backend does not expose, the screen adapts (or reports that
+// the data is missing) instead of calling an invented endpoint.
 
 /** Child endpoints. Called with the existing Firebase bearer-token client. */
 export const CHILD_PARENTAL_PATHS = {
@@ -24,6 +19,7 @@ export const PARENT_PORTAL_PATHS = {
   invitationExchange: "/api/parent-portal/invitation/exchange",
   loginRequest: "/api/parent-portal/login/request",
   loginExchange: "/api/parent-portal/login/exchange",
+  csrf: "/api/parent-portal/csrf",
   me: "/api/parent-portal/me",
   children: "/api/parent-portal/children",
   approve: "/api/parent-portal/consent/approve",
@@ -59,6 +55,7 @@ export const IMPLEMENTED_BACKEND_PATHS: string[] = [
   PARENT_PORTAL_PATHS.invitationExchange,
   PARENT_PORTAL_PATHS.loginRequest,
   PARENT_PORTAL_PATHS.loginExchange,
+  PARENT_PORTAL_PATHS.csrf,
   PARENT_PORTAL_PATHS.me,
   PARENT_PORTAL_PATHS.children,
   "/api/parent-portal/children/:childId/summary",
@@ -81,18 +78,11 @@ export function toPathShape(url: string): string {
 }
 
 /**
- * Contract details the backend did not make available. Each one is handled
- * defensively in the client (both cases are accepted, or the value is read from
- * another route) so the frontend never invents data — but they should be
- * confirmed with the backend team.
+ * Contract details on the child-facing side that the backend still has to
+ * confirm. The parent portal contract itself is confirmed and is not listed
+ * here.
  */
 export const PARENT_CONTRACT_UNKNOWNS = [
   "Exact JSON request body field names for /api/parental-consent/request (guardian name, email, relationship).",
   "Exact JSON response body of GET /api/parental-consent/status (status, age band, invitation counters, feature allowlist).",
-  "Where the invitation id for /consent/approve and /consent/decline comes from.",
-  "The CSRF header name and token endpoint. The deployed API's CORS allow-list (checked 2026-12-10) has no CSRF header and its /api-docs route list has no CSRF route, so the client reads the token from the double-submit cookie or a rotated response field.",
-  "Whether /api/parent-portal/* is deployed at all. Every /api/* route, including a non-existent one, answers 401 UNAUTHORIZED_NO_TOKEN before routing, and the public route list documents only the core app routes.",
-  "The parent session cookie name and SameSite policy.",
-  "The field names of POST /api/parent-portal/login/request and the two token exchanges.",
-  "Whether /consent/approve and /consent/decline expect childId, consentVersion, noticeHash, reviewed, explicitApproval and progressAccess; the client sends all of them when the backend reports the values.",
 ] as const;

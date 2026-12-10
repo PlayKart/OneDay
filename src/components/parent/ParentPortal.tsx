@@ -92,9 +92,8 @@ export function ParentPortal() {
   // The consent screen is reached from an invitation link, so its fragment token
   // is exchanged through the invitation endpoint; every other page uses the
   // login exchange.
-  const { status, session, error, next, signIn, logout, refreshSession } = useParentSession({
-    invitation: route === "consent",
-  });
+  const { status, session, error, next, suggestedEmail, signIn, logout, refreshSession } =
+    useParentSession({ invitation: route === "consent" });
   const [sessionExpired, setSessionExpired] = useState(false);
   const [childId] = useState<string | null>(() => readChildIdFromQuery());
   const csrfRefreshDone = useRef(false);
@@ -110,9 +109,16 @@ export function ParentPortal() {
     robots.setAttribute("content", "noindex, nofollow");
   }, []);
 
-  // The backend decides where a freshly exchanged session should land.
+  // An invitation exchange only validates the invitation and sends the guardian
+  // to sign in. A login exchange creates the session and decides the landing
+  // screen (consent when the backend asks for a decision, else dashboard).
   useEffect(() => {
-    if (status !== "authenticated" || !next) return;
+    if (!next) return;
+    if (next === "login") {
+      if (status === "anonymous") navigate(PARENT_ROUTE_PATHS.login);
+      return;
+    }
+    if (status !== "authenticated") return;
     navigate(next === "consent" ? PARENT_ROUTE_PATHS.consent : PARENT_ROUTE_PATHS.dashboard);
   }, [status, next, navigate]);
 
@@ -193,6 +199,7 @@ export function ParentPortal() {
     return (
       <ParentLoginScreen
         onSendLink={signIn}
+        initialEmail={suggestedEmail}
         error={sessionExpired ? "Your parent session expired. Request a new sign-in link." : error}
         expired={status === "expired" || sessionExpired}
       />

@@ -17,12 +17,14 @@ export function ParentLoginScreen({
   onSendLink,
   error,
   expired,
+  initialEmail,
 }: {
   onSendLink: (email: string) => Promise<{ sent: boolean; message?: string }>;
   error?: string | null;
   expired?: boolean;
+  initialEmail?: string | null;
 }) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail || "");
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);

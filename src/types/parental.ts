@@ -111,22 +111,34 @@ export interface ParentChildSummary extends ParentAccountOverview {
   noticeHash?: string | null;
 }
 
-/**
- * The guardian's explicit decision. Every value is either typed by the guardian
- * or reported by the backend; nothing here is inferred on the client.
- */
-export interface ParentConsentDecision {
+/** Input for POST /api/parent-portal/consent/approve. */
+export interface ParentApprovalInput {
   childId: string;
-  decision: "approve" | "decline";
-  invitationId?: string | null;
+  /** Reported by the backend; an approval without it is refused. */
   consentVersion?: string | null;
+  /** Reported by the backend; an approval without it is refused. */
   noticeHash?: string | null;
-  /** Guardian read the consent notice. */
-  reviewed: true;
-  /** True only for an approval; a decline is never an approval. */
-  explicitApproval: boolean;
-  /** Guardian allowed the aggregate progress summary. Defaults to false. */
-  progressAccess: boolean;
+  /** Guardian allowed the aggregate progress summary. Optional. */
+  progressAccess?: boolean;
+}
+
+/** Input for POST /api/parent-portal/consent/decline. */
+export interface ParentDeclineInput {
+  childId: string;
+  reason?: string | null;
+}
+
+/** Response of POST /api/parent-portal/invitation/exchange. No session. */
+export interface ParentInvitationExchange {
+  /** The backend reports "sign_in" for a fresh invitation. */
+  nextStep: string | null;
+  email: string | null;
+}
+
+/** Response of POST /api/parent-portal/login/exchange. */
+export interface ParentLoginExchange {
+  session: ParentSession | null;
+  nextStep: string | null;
 }
 
 export interface ParentSession {

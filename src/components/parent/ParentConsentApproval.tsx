@@ -20,7 +20,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, BadgeCheck, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
-import { parentApi } from "../../api/parentClient";
+import { MISSING_CONSENT_DETAILS_COPY, hasConsentDetails, parentApi } from "../../api/parentClient";
 import type { ParentChildSummary } from "../../types/parental";
 import { formatTimestamp } from "../../utils/parentConsent";
 import { CONSENT_NOTICE_SECTIONS } from "../../constants/parental";
@@ -88,21 +88,30 @@ export function ParentConsentApproval({
   const decide = async (decision: "approve" | "decline") => {
     if (!child) return;
 
-    setSubmitting(decision);
     setActionError(null);
+
+    // The version and hash must come from the backend. If either is missing, the
+    // screen explains the problem and sends nothing — no invented values.
+    const consentVersion = child.consent?.version ?? null;
+    const noticeHash = child.noticeHash ?? child.consent?.noticeHash ?? null;
+    if (decision === "approve" && !hasConsentDetails({ consentVersion, noticeHash })) {
+      setActionError(MISSING_CONSENT_DETAILS_COPY);
+      return;
+    }
+
+    setSubmitting(decision);
     try {
-      // Every field is either typed by the guardian or reported by the backend.
-      // `reviewed`, `explicitApproval` and `progressAccess` are the guardian's
-      // deliberate statement, not a client-side inference.
-      const input = {
-        childId: child.childId,
-        invitationId: child.invitationId ?? null,
-        consentVersion: child.consent?.version ?? null,
-        noticeHash: child.noticeHash ?? child.consent?.noticeHash ?? null,
-        progressAccess,
-      };
-      if (decision === "approve") await parentApi.approveConsent(input);
-      else await parentApi.declineConsent(input);
+      if (decision === "approve") {
+        await parentApi.approveConsent({
+          childId: child.childId,
+          consentVersion,
+          noticeHash,
+          progressAccess,
+        });
+      } else {
+        // A decline is not an approval payload: only the child is required.
+        await parentApi.declineConsent({ childId: child.childId });
+      }
 
       // Confirm from the backend before showing anything as decided.
       const fresh = await parentApi.getChildSummary(child.childId, child);

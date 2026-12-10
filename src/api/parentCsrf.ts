@@ -2,22 +2,23 @@
 //
 // CSRF protection for the parent portal.
 //
-// The parent portal authenticates with an HttpOnly session cookie, so every
-// state-changing request needs a CSRF token as well. This module reads that
-// token through the standard double-submit mechanism and mirrors a token the
-// backend hands back in a response body or header.
+// The parent portal authenticates with the HttpOnly `oneday_parent_session`
+// cookie, so every authenticated state-changing request also needs the
+// backend's CSRF token in the exact header it validates:
+//   x-parent-csrf-token
 //
-// The token source and header name are configuration, not guesses:
-//   VITE_PARENT_CSRF_HEADER  exact header name the backend validates
-//   VITE_PARENT_CSRF_COOKIE  comma-separated cookie names to look for
+// Token sources, as confirmed by the backend developer:
+//   1. the `csrfToken` field of the parent login exchange response;
+//   2. GET /api/parent-portal/csrf after a page reload.
 //
-// Nothing here invents a token endpoint: if the backend sends no token, no
-// header is added, the request is still sent, and the backend's CSRF rejection
-// (403/419) is surfaced to the guardian as a clear message. Protection is never
-// switched off on the client.
+// The token lives in module memory only. It is never read from a cookie (the
+// session cookie is HttpOnly and JavaScript must not touch it) and never written
+// to localStorage, sessionStorage or any persisted store.
+//
+// A POST is never sent without the header: a missing token raises an error
+// before any network request leaves the browser. Protection is never disabled.
 
-const DEFAULT_CSRF_HEADER = "X-CSRF-Token";
-const DEFAULT_CSRF_COOKIES = "csrf_token,csrfToken,XSRF-TOKEN,__Host-csrf,__Host-csrf-token";
+const DEFAULT_CSRF_HEADER = "x-parent-csrf-token";
 
 function readEnv(key: string): string {
   const env =
@@ -31,16 +32,24 @@ function readEnv(key: string): string {
 /** Exact header name the backend expects. */
 export const CSRF_HEADER_NAME = readEnv("VITE_PARENT_CSRF_HEADER") || DEFAULT_CSRF_HEADER;
 
-/** Cookie names that may hold the double-submit token, in priority order. */
-export const CSRF_COOKIE_NAMES: string[] = (
-  readEnv("VITE_PARENT_CSRF_COOKIE") || DEFAULT_CSRF_COOKIES
-)
-  .split(",")
-  .map((name) => name.trim())
-  .filter(Boolean);
+/** The backend endpoint that issues a new CSRF token. */
+export const CSRF_ENDPOINT = "/api/parent-portal/csrf";
 
 export const CSRF_ERROR_COPY =
   "Your security check expired. Reload the page and try again.";
+
+export const CSRF_MISSING_COPY =
+  "Your security check is missing. Reload the page to continue.";
+
+/** Raised before a write is sent when the backend has issued no token yet. */
+export class ParentCsrfTokenMissingError extends Error {
+  readonly code = "CSRF_TOKEN_MISSING";
+  readonly isCsrfFailure = true;
+  constructor() {
+    super(CSRF_MISSING_COPY);
+    this.name = "ParentCsrfTokenMissingError";
+  }
+}
 
 const SAFE_METHODS = new Set(["get", "head", "options"]);
 
@@ -49,39 +58,7 @@ export function isStateChangingMethod(method: string | undefined | null): boolea
   return !SAFE_METHODS.has(String(method || "get").toLowerCase());
 }
 
-/** Read one cookie value from a `document.cookie`-style string. */
-export function parseCookieValue(cookie: string, name: string): string | null {
-  if (!cookie || !name) return null;
-  for (const part of cookie.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq <= 0) continue;
-    if (part.slice(0, eq).trim() !== name) continue;
-    let value = part.slice(eq + 1).trim();
-    // A quoted cookie value is still the same value.
-    if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
-      value = value.slice(1, -1);
-    }
-    try {
-      value = decodeURIComponent(value);
-    } catch {
-      // keep the raw value when it is not valid percent-encoding
-    }
-    return value || null;
-  }
-  return null;
-}
-
-/** The double-submit token from a readable cookie, if the backend set one. */
-export function readCsrfCookieToken(cookie: string): string | null {
-  for (const name of CSRF_COOKIE_NAMES) {
-    const value = parseCookieValue(cookie, name);
-    if (value) return value;
-  }
-  return null;
-}
-
-// The token lives in module memory only. It is never written to localStorage,
-// sessionStorage or any persisted store, so it cannot leak across sessions.
+// The token lives in module memory only.
 let memoryToken: string | null = null;
 
 export function setParentCsrfToken(token: unknown): void {
@@ -94,27 +71,26 @@ export function clearParentCsrfToken(): void {
   memoryToken = null;
 }
 
-/** Token to send: the newest one the backend issued, else the cookie token. */
-export function getParentCsrfToken(cookie?: string): string | null {
-  if (memoryToken) return memoryToken;
-  return readCsrfCookieToken(cookie ?? "");
+/** The newest token the backend issued, or null when there is none. */
+export function getParentCsrfToken(): string | null {
+  return memoryToken;
 }
 
-/** Pull a rotated CSRF token out of a JSON payload or a response header. */
+/** Pull a CSRF token out of a JSON payload or the CSRF response header. */
 export function extractCsrfToken(payload: any, headers?: Record<string, any>): string | null {
   const fromHeaders =
-    headers?.["x-csrf-token"] ?? headers?.["X-CSRF-Token"] ?? headers?.["x-xsrf-token"];
+    headers?.[CSRF_HEADER_NAME] ??
+    headers?.[CSRF_HEADER_NAME.toLowerCase()] ??
+    headers?.["x-parent-csrf-token"] ??
+    headers?.["x-csrf-token"];
   if (typeof fromHeaders === "string" && fromHeaders.trim()) return fromHeaders.trim();
 
   const sources = [payload, payload?.data, payload?.data?.data];
   for (const source of sources) {
     if (!source || typeof source !== "object") continue;
-    for (const key of ["csrfToken", "csrf_token", "csrf", "X-CSRF-Token", "xsrfToken"]) {
+    for (const key of ["csrfToken", "csrf_token", "X-Parent-Csrf-Token"]) {
       const value = (source as any)[key];
       if (typeof value === "string" && value.trim()) return value.trim();
-      if (value && typeof value === "object" && typeof value.token === "string" && value.token.trim()) {
-        return value.token.trim();
-      }
     }
   }
   return null;
@@ -122,22 +98,19 @@ export function extractCsrfToken(payload: any, headers?: Record<string, any>): s
 
 /**
  * True when a response is a CSRF rejection rather than a plain authorisation
- * failure. 419 is the conventional CSRF status; 403 counts only when the error
- * code or message names CSRF, so a real permission error is not mislabelled.
+ * failure. The backend uses 403 PARENT_CSRF_INVALID; 419 is accepted as the
+ * conventional CSRF status. A plain 403 is not mislabelled.
  */
 export function isCsrfFailure(status?: number, code?: string, message?: string): boolean {
   if (status === 419) return true;
   if (status !== 403) return false;
   const detail = `${code || ""} ${message || ""}`;
-  return /csrf|xsrf|security[ _-]?token|invalid[ _-]?token/i.test(detail);
+  return /csrf|xsrf|security[ _-]?token/i.test(detail);
 }
 
-/** Headers to add to one request. Empty when no token is known. */
-export function csrfHeaders(
-  method: string | undefined | null,
-  cookie?: string
-): Record<string, string> {
+/** Headers to add to one request. Empty for safe methods. */
+export function csrfHeaders(method: string | undefined | null): Record<string, string> {
   if (!isStateChangingMethod(method)) return {};
-  const token = getParentCsrfToken(cookie);
+  const token = getParentCsrfToken();
   return token ? { [CSRF_HEADER_NAME]: token } : {};
 }
