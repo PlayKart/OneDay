@@ -156,5 +156,10 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   FORBIDDEN: "This account is not authorised to view that child.",
   LOGIN_LINK_EXPIRED: "That sign-in link has expired. Request a new one.",
   LOGIN_LINK_USED: "That sign-in link has already been used. Request a new one.",
+  INVITATION_INVALID: "That invitation link is not valid. Ask your child to send a new one.",
+  CSRF_TOKEN_INVALID: "Your security check expired. Reload the page and try again.",
+  CSRF_TOKEN_MISSING: "Your security check expired. Reload the page and try again.",
+  PARENT_PROGRESS_SUMMARY_DISABLED:
+    "Progress sharing is turned off for this account right now.",
   RATE_LIMITED: "Too many attempts. Please wait a moment and try again.",
 };

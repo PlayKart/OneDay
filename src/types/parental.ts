@@ -44,6 +44,8 @@ export interface ConsentInvitation {
 
 export interface ConsentRecord {
   version: string | null;
+  /** Hash of the notice text the guardian reviewed, as reported by the backend. */
+  noticeHash?: string | null;
   approvedAt: string | null;
   declinedAt: string | null;
   withdrawnAt: string | null;
@@ -105,6 +107,26 @@ export interface ParentChildSummary extends ParentAccountOverview {
   consent: ConsentRecord | null;
   /** Only present when the backend includes it in the child payload. */
   invitationId?: string | null;
+  /** Hash of the consent notice the backend wants echoed back on a decision. */
+  noticeHash?: string | null;
+}
+
+/**
+ * The guardian's explicit decision. Every value is either typed by the guardian
+ * or reported by the backend; nothing here is inferred on the client.
+ */
+export interface ParentConsentDecision {
+  childId: string;
+  decision: "approve" | "decline";
+  invitationId?: string | null;
+  consentVersion?: string | null;
+  noticeHash?: string | null;
+  /** Guardian read the consent notice. */
+  reviewed: true;
+  /** True only for an approval; a decline is never an approval. */
+  explicitApproval: boolean;
+  /** Guardian allowed the aggregate progress summary. Defaults to false. */
+  progressAccess: boolean;
 }
 
 export interface ParentSession {

@@ -5,12 +5,17 @@
 // The parent portal must work without the child's Firebase session, so this
 // client never imports `lib/firebase` and never attaches a bearer token. It
 // authenticates with the HttpOnly parent session cookie (`withCredentials`).
+// The child's Firebase session is never reused here.
 //
-// CSRF: the backend's CORS allow-list (`Content-Type`, `Authorization`,
-// `X-Requested-With`, `x-local-date`, …) does not include a custom CSRF header,
-// so this client sends none. The session cookie is the only credential, and the
-// backend must enforce its own CSRF policy. No token, session id or secret is
-// persisted in localStorage, sessionStorage or Zustand.
+// CSRF: cookie authentication needs request forgery protection. This client
+// reads the backend's CSRF token through the standard double-submit cookie (or
+// a token the backend rotates back in a response body/header) and sends it in
+// the exact header named by `VITE_PARENT_CSRF_HEADER`. See `parentCsrf.ts`.
+// When the backend rejects the token, the request fails with a clear message
+// and the portal re-reads its session; protection is never disabled.
+//
+// No token, session id or secret is persisted in localStorage, sessionStorage
+// or Zustand.
 
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { BACKEND_URL } from "../constants";
@@ -19,6 +24,7 @@ import { keysToCamel } from "../utils/camelCase";
 import type {
   DeletionRequest,
   ParentChildSummary,
+  ParentConsentDecision,
   ParentSession,
 } from "../types/parental";
 import {
@@ -26,6 +32,14 @@ import {
   normalizeChildSummary,
   normalizeParentSession,
 } from "../utils/parentConsent";
+import {
+  CSRF_ERROR_COPY,
+  clearParentCsrfToken,
+  csrfHeaders,
+  extractCsrfToken,
+  isCsrfFailure,
+  setParentCsrfToken,
+} from "./parentCsrf";
 import {
   PARENT_PORTAL_PATHS,
   childSummaryPath,
@@ -37,6 +51,9 @@ import {
 /** Fired when the backend reports the guardian session is gone or expired. */
 export const PARENT_SESSION_EXPIRED_EVENT = "oneday:parent-session-expired";
 
+/** Fired when the backend rejects the CSRF token. */
+export const PARENT_CSRF_FAILED_EVENT = "oneday:parent-csrf-failed";
+
 export interface ParentApiError extends Error {
   status?: number;
   code?: string;
@@ -46,6 +63,7 @@ export interface ParentApiError extends Error {
   isConflict?: boolean;
   isValidationError?: boolean;
   isServerUnavailable?: boolean;
+  isCsrfFailure?: boolean;
 }
 
 const SAFE_METHODS = new Set(["get", "head", "options"]);
@@ -82,12 +100,22 @@ export function unwrapPayload(payload: any): any {
   return payload;
 }
 
+function browserCookie(): string {
+  return typeof document !== "undefined" ? document.cookie : "";
+}
+
 parentClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const method = (config.method || "get").toLowerCase();
   if (!SAFE_METHODS.has(method)) {
     // Some backends expect this header from browser clients. It is in the API's
     // CORS allow-list, so it never triggers a preflight failure.
     config.headers["X-Requested-With"] = "XMLHttpRequest";
+    // CSRF token for cookie-authenticated writes. Empty when the backend has
+    // not issued one yet; the request then relies on SameSite cookies and the
+    // backend's own rejection, never on a disabled check.
+    for (const [name, value] of Object.entries(csrfHeaders(method, browserCookie()))) {
+      config.headers[name] = value;
+    }
   }
   return config;
 });
@@ -108,8 +136,11 @@ function toParentApiError(error: AxiosError): ParentApiError {
     (typeof data?.detail === "string" && data.detail.trim()) ||
     "";
 
+  const csrf = isCsrfFailure(status, code, serverMessage);
+
   let friendly = connectionCopy(error);
-  if (code && CONSENT_ERROR_COPY[code]) friendly = CONSENT_ERROR_COPY[code];
+  if (csrf) friendly = CSRF_ERROR_COPY;
+  else if (code && CONSENT_ERROR_COPY[code]) friendly = CONSENT_ERROR_COPY[code];
   else if (status === 429) friendly = CONSENT_ERROR_COPY.RATE_LIMITED;
   else if (status === 404 || status === 501)
     friendly = "That parental feature isn't available on the server right now.";
@@ -124,6 +155,7 @@ function toParentApiError(error: AxiosError): ParentApiError {
   err.status = status;
   err.code = code;
   err.isNetworkError = !error.response;
+  err.isCsrfFailure = csrf;
   err.isSessionExpired = status === 401;
   err.isRateLimited = status === 429;
   err.isConflict = status === 409 || status === 423;
@@ -139,6 +171,10 @@ function connectionCopy(error: AxiosError): string {
 
 parentClient.interceptors.response.use(
   (response) => {
+    const headers = (response.headers || {}) as Record<string, any>;
+    const rotated = extractCsrfToken(response.data, headers);
+    if (rotated) setParentCsrfToken(rotated);
+
     if (response.data) {
       response.data = keysToCamel(response.data);
     }
@@ -147,7 +183,15 @@ parentClient.interceptors.response.use(
   (error: AxiosError) => {
     const normalized = toParentApiError(error);
     const url = `${(error.config as any)?.url || ""}`;
-    if (
+
+    if (normalized.isCsrfFailure) {
+      // The token is stale. Drop it so the next request picks up a fresh one
+      // from the cookie, and let the portal re-read its session.
+      clearParentCsrfToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(PARENT_CSRF_FAILED_EVENT));
+      }
+    } else if (
       normalized.isSessionExpired &&
       typeof window !== "undefined" &&
       ![...SESSION_EVENT_EXEMPT].some((path) => url.endsWith(path))
@@ -160,23 +204,37 @@ parentClient.interceptors.response.use(
   }
 );
 
-export interface ParentApprovalInput {
-  childId: string;
-  invitationId?: string | null;
-  consentVersion?: string | null;
-  decision: "approve" | "decline";
-}
-
-function decisionBody(input: ParentApprovalInput) {
+/**
+ * Request body for a guardian decision.
+ *
+ * It carries everything the backend needs to record a defensible approval:
+ * which child, which consent version and notice hash the guardian reviewed, and
+ * two explicit booleans proving the review and the approval were deliberate.
+ * Values come from the backend; a value it did not send is left out rather than
+ * invented.
+ */
+export function decisionBody(
+  input: ParentApprovalInput & { decision: "approve" | "decline" }
+): Record<string, unknown> {
   const body: Record<string, unknown> = {
     childId: input.childId,
     decision: input.decision,
-    confirmedByGuardian: true,
+    reviewed: true,
+    explicitApproval: input.decision === "approve",
+    progressAccess: input.progressAccess === true,
   };
   if (input.invitationId) body.invitationId = input.invitationId;
   if (input.consentVersion) body.consentVersion = input.consentVersion;
+  if (input.noticeHash) body.noticeHash = input.noticeHash;
   return body;
 }
+
+/** What a screen supplies: the flags are set by `decisionBody`, not by callers. */
+export type ParentApprovalInput = Omit<
+  ParentConsentDecision,
+  "decision" | "reviewed" | "explicitApproval"
+>;
+
 
 export const parentApi = {
   /** POST /api/parent-portal/login/request — passwordless login email. */
@@ -237,7 +295,7 @@ export const parentApi = {
   },
 
   /** POST /api/parent-portal/consent/approve — the backend re-checks everything. */
-  async approveConsent(input: Omit<ParentApprovalInput, "decision">): Promise<void> {
+  async approveConsent(input: ParentApprovalInput): Promise<void> {
     await parentClient.post(
       PARENT_PORTAL_PATHS.approve,
       decisionBody({ ...input, decision: "approve" })
@@ -245,7 +303,7 @@ export const parentApi = {
   },
 
   /** POST /api/parent-portal/consent/decline — the decision is recorded, not inferred. */
-  async declineConsent(input: Omit<ParentApprovalInput, "decision">): Promise<void> {
+  async declineConsent(input: ParentApprovalInput): Promise<void> {
     await parentClient.post(
       PARENT_PORTAL_PATHS.decline,
       decisionBody({ ...input, decision: "decline" })

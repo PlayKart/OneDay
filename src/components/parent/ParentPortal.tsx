@@ -5,44 +5,56 @@
 //
 // This portal is rendered outside the child application shell and never reads or
 // writes the child's Firebase session, Zustand user, or onboarding state.
+//
+// Unknown `/parent/*` URLs render a not-found page. They no longer fall back to
+// the dashboard, so a mistyped or stale link cannot look like a real guardian
+// screen.
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useParentSession } from "../../hooks/useParentSession";
-import { PARENT_SESSION_EXPIRED_EVENT } from "../../api/parentClient";
+import { PARENT_CSRF_FAILED_EVENT, PARENT_SESSION_EXPIRED_EVENT } from "../../api/parentClient";
 import { ParentLoginScreen } from "./ParentLoginScreen";
 import { ParentConsentApproval } from "./ParentConsentApproval";
 import { ParentDashboard } from "./ParentDashboard";
+import { ParentNotFound } from "./ParentNotFound";
 import { ParentShell } from "./ParentShell";
 import { Button } from "../ui/Button";
 import { ROUTE_CHANGE_EVENT, notifyRouteChange } from "../../utils/routes";
+import {
+  PARENT_ROUTE_PATHS,
+  isParentPath,
+  resolveParentPath,
+  type ParentRouteResolution,
+} from "../../utils/parentRoutes";
 
-export const PARENT_ROUTES = {
-  login: "/parent/login",
-  consent: "/parent/consent",
-  dashboard: "/parent/dashboard",
-} as const;
+export const PARENT_ROUTES = PARENT_ROUTE_PATHS;
 
-/** True for every path owned by the parent portal. */
-export function isParentPath(pathname: string | null | undefined): boolean {
-  if (!pathname) return false;
-  const clean = pathname.split("?")[0].split("#")[0].replace(/\/+$/, "");
-  return clean === "/parent" || clean.startsWith("/parent/");
-}
+// Kept as a re-export for the application shell, which uses it to skip the
+// child-app 404 and title handling.
+export { isParentPath };
 
-function currentParentPath(): string {
-  if (typeof window === "undefined") return PARENT_ROUTES.login;
-  const clean = window.location.pathname.split("?")[0].split("#")[0].replace(/\/+$/, "");
-  if (clean === PARENT_ROUTES.consent || clean === PARENT_ROUTES.dashboard) return clean;
-  if (clean === PARENT_ROUTES.login) return clean;
-  return PARENT_ROUTES.dashboard;
+/** Resolve the current URL, rewriting the bare `/parent` entry point. */
+function readPath(): ParentRouteResolution {
+  if (typeof window === "undefined") return resolveParentPath(PARENT_ROUTE_PATHS.login);
+  const resolution = resolveParentPath(window.location.pathname);
+  if (resolution.redirectTo && resolution.redirectTo !== window.location.pathname) {
+    try {
+      window.history.replaceState({}, "", resolution.redirectTo);
+    } catch {
+      // A locked-down browser can refuse replaceState; the resolved route is
+      // still correct for this render.
+    }
+    return resolveParentPath(resolution.redirectTo);
+  }
+  return resolution;
 }
 
 function usePortalPath() {
-  const [path, setPath] = useState<string>(() => currentParentPath());
+  const [resolution, setResolution] = useState<ParentRouteResolution>(() => readPath());
 
   useEffect(() => {
-    const sync = () => setPath(currentParentPath());
+    const sync = () => setResolution(readPath());
     window.addEventListener("popstate", sync);
     window.addEventListener(ROUTE_CHANGE_EVENT, sync);
     return () => {
@@ -56,10 +68,10 @@ function usePortalPath() {
       window.history.pushState({}, "", next);
       notifyRouteChange();
     }
-    setPath(next);
+    setResolution(resolveParentPath(next));
   }, []);
 
-  return { path, navigate };
+  return { resolution, navigate };
 }
 
 /** `?child=<id>` selects the account on the consent screen. */
@@ -74,15 +86,18 @@ function readChildIdFromQuery(): string | null {
 }
 
 export function ParentPortal() {
-  const { path, navigate } = usePortalPath();
+  const { resolution, navigate } = usePortalPath();
+  const route = resolution.route;
+
   // The consent screen is reached from an invitation link, so its fragment token
   // is exchanged through the invitation endpoint; every other page uses the
   // login exchange.
-  const { status, session, error, next, signIn, logout } = useParentSession({
-    invitation: path === PARENT_ROUTES.consent,
+  const { status, session, error, next, signIn, logout, refreshSession } = useParentSession({
+    invitation: route === "consent",
   });
   const [sessionExpired, setSessionExpired] = useState(false);
   const [childId] = useState<string | null>(() => readChildIdFromQuery());
+  const csrfRefreshDone = useRef(false);
 
   useEffect(() => {
     document.title = "Parent portal — OneDay";
@@ -98,22 +113,38 @@ export function ParentPortal() {
   // The backend decides where a freshly exchanged session should land.
   useEffect(() => {
     if (status !== "authenticated" || !next) return;
-    navigate(next === "consent" ? PARENT_ROUTES.consent : PARENT_ROUTES.dashboard);
+    navigate(next === "consent" ? PARENT_ROUTE_PATHS.consent : PARENT_ROUTE_PATHS.dashboard);
   }, [status, next, navigate]);
 
   const handleLogout = useCallback(() => {
-    void logout().then(() => navigate(PARENT_ROUTES.login));
+    void logout().then(() => navigate(PARENT_ROUTE_PATHS.login));
   }, [logout, navigate]);
 
   // A 401 from any parent request means the cookie session is gone or expired.
   useEffect(() => {
     const onExpired = () => {
       setSessionExpired(true);
-      void logout().then(() => navigate(PARENT_ROUTES.login));
+      void logout().then(() => navigate(PARENT_ROUTE_PATHS.login));
     };
     window.addEventListener(PARENT_SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(PARENT_SESSION_EXPIRED_EVENT, onExpired);
   }, [logout, navigate]);
+
+  // A rejected CSRF token is recoverable: re-read the session, which returns a
+  // fresh token in its body or cookie. One retry only, so a broken backend
+  // cannot loop.
+  useEffect(() => {
+    const onCsrfFailed = () => {
+      if (csrfRefreshDone.current) return;
+      csrfRefreshDone.current = true;
+      void refreshSession();
+      window.setTimeout(() => {
+        csrfRefreshDone.current = false;
+      }, 5000);
+    };
+    window.addEventListener(PARENT_CSRF_FAILED_EVENT, onCsrfFailed);
+    return () => window.removeEventListener(PARENT_CSRF_FAILED_EVENT, onCsrfFailed);
+  }, [refreshSession]);
 
   if (status === "checking") {
     return (
@@ -126,8 +157,19 @@ export function ParentPortal() {
     );
   }
 
+  if (route === "not_found") {
+    return (
+      <ParentNotFound
+        path={resolution.canonicalPath}
+        onNavigate={navigate}
+        email={session?.email}
+        onLogout={session ? handleLogout : undefined}
+      />
+    );
+  }
+
   if (status !== "authenticated" || !session) {
-    if (path === PARENT_ROUTES.consent) {
+    if (route === "consent") {
       return (
         <ParentShell
           title="Guardian sign-in required"
@@ -140,7 +182,7 @@ export function ParentPortal() {
               opened this page directly, request a new link — links expire after 24 hours and work
               once.
             </p>
-            <Button size="lg" fullWidth onClick={() => navigate(PARENT_ROUTES.login)}>
+            <Button size="lg" fullWidth onClick={() => navigate(PARENT_ROUTE_PATHS.login)}>
               Go to guardian sign-in
             </Button>
           </div>
@@ -157,12 +199,12 @@ export function ParentPortal() {
     );
   }
 
-  if (path === PARENT_ROUTES.consent) {
+  if (route === "consent") {
     return (
       <ParentConsentApproval
         email={session.email}
         childId={childId}
-        onDone={() => navigate(PARENT_ROUTES.dashboard)}
+        onDone={() => navigate(PARENT_ROUTE_PATHS.dashboard)}
         onLogout={handleLogout}
       />
     );

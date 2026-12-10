@@ -31,7 +31,11 @@ import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
 import { parentApi } from "../../api/parentClient";
 import type { ParentChildSummary, ParentSession } from "../../types/parental";
-import { formatTimestamp, getProgressRows } from "../../utils/parentConsent";
+import {
+  describeProgressState,
+  formatTimestamp,
+  getProgressRows,
+} from "../../utils/parentConsent";
 import { cn } from "../../lib/utils";
 
 function statusTone(value: string) {
@@ -145,7 +149,9 @@ export function ParentDashboard({
 
   const selected = detail ?? children.find((child) => child.childId === selectedId) ?? null;
   const progressRows = getProgressRows(selected?.progress);
-  const progressVisible = Boolean(selected?.progress?.enabled);
+  // "disabled" means the backend switched the summary off for this account.
+  // "unavailable" means it sent no summary at all. Neither may show a number.
+  const progressState = describeProgressState(selected?.progress);
 
   const refreshAll = async () => {
     await loadList(true);
@@ -273,17 +279,25 @@ export function ParentDashboard({
           <section className="space-y-3">
             <SectionTitle label="Progress summary" icon={<CheckCircle2 size={14} />} />
             <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5">
-              {loadingDetail && !selected.progress ? (
+              {loadingDetail && progressState === "unavailable" ? (
                 <div className="flex items-center gap-2 text-[13px] text-neutral-500">
                   <Loader2 size={14} className="animate-spin" /> Loading the summary…
                 </div>
-              ) : !progressVisible ? (
+              ) : progressState === "disabled" ? (
                 <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
                   <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                   <span>
-                    Progress isn't shared for this account right now. OneDay only shows the summary
-                    the server is allowed to share, and it stays hidden when that summary is turned
-                    off.
+                    Progress sharing is turned off for this account right now. OneDay only shows the
+                    summary the server is allowed to share, and it stays switched off until legal and
+                    operational approvals are in place.
+                  </span>
+                </div>
+              ) : progressState === "unavailable" ? (
+                <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
+                  <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
+                  <span>
+                    No progress summary is available for this account. This is not a zero streak —
+                    the server simply did not send a summary.
                   </span>
                 </div>
               ) : progressRows.length === 0 ? (

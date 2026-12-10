@@ -90,7 +90,9 @@ export const PARENT_CONTRACT_UNKNOWNS = [
   "Exact JSON request body field names for /api/parental-consent/request (guardian name, email, relationship).",
   "Exact JSON response body of GET /api/parental-consent/status (status, age band, invitation counters, feature allowlist).",
   "Where the invitation id for /consent/approve and /consent/decline comes from.",
-  "The CSRF mechanism: the API's CORS allow-list has no custom CSRF header, so no CSRF header is sent.",
+  "The CSRF header name and token endpoint. The deployed API's CORS allow-list (checked 2026-12-10) has no CSRF header and its /api-docs route list has no CSRF route, so the client reads the token from the double-submit cookie or a rotated response field.",
+  "Whether /api/parent-portal/* is deployed at all. Every /api/* route, including a non-existent one, answers 401 UNAUTHORIZED_NO_TOKEN before routing, and the public route list documents only the core app routes.",
   "The parent session cookie name and SameSite policy.",
-  "The field names of POST /api/parent-portal/login/request and the two token exchanges."
+  "The field names of POST /api/parent-portal/login/request and the two token exchanges.",
+  "Whether /consent/approve and /consent/decline expect childId, consentVersion, noticeHash, reviewed, explicitApproval and progressAccess; the client sends all of them when the backend reports the values.",
 ] as const;

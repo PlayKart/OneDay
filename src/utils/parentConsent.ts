@@ -221,8 +221,12 @@ export function normalizeInvitation(raw: any): ConsentInvitation | null {
 export function normalizeConsentRecord(raw: any): ConsentRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const version = pick<string>(raw, ["version", "consentVersion", "consent_version"]) || null;
+  const noticeHash =
+    pick<string>(raw, ["noticeHash", "notice_hash", "consentNoticeHash", "noticeVersionHash"]) ||
+    null;
   const anyValue = Boolean(
     version ||
+      noticeHash ||
       pick(raw, ["approvedAt", "approved_at"]) ||
       pick(raw, ["declinedAt", "declined_at"]) ||
       pick(raw, ["withdrawnAt", "withdrawn_at"])
@@ -231,21 +235,85 @@ export function normalizeConsentRecord(raw: any): ConsentRecord | null {
 
   return {
     version,
+    noticeHash,
     approvedAt: pick<string>(raw, ["approvedAt", "approved_at"]) || null,
     declinedAt: pick<string>(raw, ["declinedAt", "declined_at"]) || null,
     withdrawnAt: pick<string>(raw, ["withdrawnAt", "withdrawn_at"]) || null,
   };
 }
 
-export function normalizeProgress(raw: any): ParentProgressSummary | null {
+/**
+ * Read the progress summary of one payload, including the account-wide switch.
+ *
+ * The switch may arrive as `progressSummaryEnabled`, `progressEnabled`, inside
+ * `features`, or as `progress.enabled: false`. All four mean the same thing:
+ * the summary is off, and no number may be shown.
+ */
+export function readProgressSummary(raw: any): ParentProgressSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+
+  const policyRaw = pick<boolean>(raw, [
+    "progressSummaryEnabled",
+    "progress_summary_enabled",
+    "progressEnabled",
+    "progress_enabled",
+    "parentProgressSummaryEnabled",
+  ]);
+  const features = pick<Record<string, unknown>>(raw, ["features", "permissions"]);
+  const featureOff = Boolean(
+    features &&
+      (features.progressSummary === false ||
+        features.progress_summary === false ||
+        features.parent_progress_summary === false)
+  );
+
+  const policyEnabled = policyRaw === false || featureOff ? false : policyRaw === true ? true : null;
+
+  return normalizeProgress(
+    pick(raw, ["progress", "progressSummary", "progress_summary"]),
+    policyEnabled
+  );
+}
+
+/** How the portal should present the progress summary. */
+export type ProgressState = "ready" | "empty" | "disabled" | "unavailable";
+
+export function describeProgressState(
+  progress: ParentProgressSummary | null | undefined
+): ProgressState {
+  if (!progress) return "unavailable";
+  if (!progress.enabled) return "disabled";
+  return getProgressRows(progress).length > 0 ? "ready" : "empty";
+}
+
+/**
+ * Normalize the progress summary.
+ *
+ * `policyEnabled` is the backend's account-wide switch
+ * (`PARENT_PROGRESS_SUMMARY_ENABLED`). A false switch wins over anything in the
+ * payload: the summary is reported as disabled and no numbers are read, so a
+ * parent can never be shown a streak the backend did not agree to share.
+ */
+export function normalizeProgress(
+  raw: any,
+  policyEnabled?: boolean | null
+): ParentProgressSummary | null {
+  if (policyEnabled === false) return emptyProgress(false);
   if (raw === undefined || raw === null) return null;
-  if (typeof raw === "boolean") {
-    return raw ? emptyProgress(true) : null;
-  }
+  if (raw === false) return emptyProgress(false);
+  if (raw === true) return emptyProgress(true);
   if (typeof raw !== "object") return null;
 
-  const enabledRaw = pick<boolean>(raw, ["enabled", "isEnabled", "is_enabled", "visible"]);
-  const enabled = enabledRaw !== false;
+  const enabledRaw = pick<boolean>(raw, [
+    "enabled",
+    "isEnabled",
+    "is_enabled",
+    "visible",
+    "shared",
+    "isShared",
+  ]);
+  const disabledRaw = pick<boolean>(raw, ["available", "isAvailable", "is_available"]);
+  const enabled = enabledRaw !== false && disabledRaw !== false;
   if (!enabled) return emptyProgress(false);
 
   const num = (keys: string[]): number | null => {
@@ -313,9 +381,13 @@ export function normalizeChildSummary(raw: any): ParentChildSummary | null {
   return {
     ...account,
     consent: normalizeConsentRecord(pick(raw, ["consent", "consentRecord"])),
-    progress: normalizeProgress(pick(raw, ["progress", "progressSummary"])),
+    progress: readProgressSummary(raw),
     deletion: normalizeDeletionRequest(pick(raw, ["deletion", "deletionRequest"])),
     invitationId: pick<string>(raw, ["invitationId", "invitation_id"]) || null,
+    noticeHash:
+      pick<string>(raw, ["noticeHash", "notice_hash", "consentNoticeHash"]) ||
+      normalizeConsentRecord(pick(raw, ["consent", "consentRecord"]))?.noticeHash ||
+      null,
   };
 }
 
@@ -420,7 +492,7 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     invitation: normalizeInvitation(pick(source, ["invitation", "parentInvitation", "parent_invitation"])),
     consent: normalizeConsentRecord(pick(source, ["consent", "consentRecord", "consent_record"])),
     account: normalizeAccount(pick(source, ["account", "child", "accountOverview"])),
-    progress: normalizeProgress(pick(source, ["progress", "progressSummary"])),
+    progress: readProgressSummary(source),
     deletion: normalizeDeletionRequest(pick(source, ["deletion", "deletionRequest", "deletion_request"])),
   };
 }

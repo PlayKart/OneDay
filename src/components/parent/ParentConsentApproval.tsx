@@ -43,6 +43,8 @@ export function ParentConsentApproval({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  // Off by default: the guardian must opt in to the aggregate progress summary.
+  const [progressAccess, setProgressAccess] = useState(false);
   const [submitting, setSubmitting] = useState<"approve" | "decline" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [result, setResult] = useState<DecisionResult>(null);
@@ -89,10 +91,15 @@ export function ParentConsentApproval({
     setSubmitting(decision);
     setActionError(null);
     try {
+      // Every field is either typed by the guardian or reported by the backend.
+      // `reviewed`, `explicitApproval` and `progressAccess` are the guardian's
+      // deliberate statement, not a client-side inference.
       const input = {
         childId: child.childId,
         invitationId: child.invitationId ?? null,
         consentVersion: child.consent?.version ?? null,
+        noticeHash: child.noticeHash ?? child.consent?.noticeHash ?? null,
+        progressAccess,
       };
       if (decision === "approve") await parentApi.approveConsent(input);
       else await parentApi.declineConsent(input);
@@ -238,6 +245,20 @@ export function ParentConsentApproval({
             <span className="text-[13px] text-neutral-300 leading-relaxed">
               I have read the consent notice and I confirm I am this child's parent or legally
               authorised guardian.
+            </span>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-xl border border-[#292929] bg-[#0d0d0d] p-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={progressAccess}
+              onChange={(event) => setProgressAccess(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+            />
+            <span className="text-[13px] text-neutral-300 leading-relaxed">
+              Share an aggregate progress summary with me: current streak and totals only. I
+              understand I will never see habit names, daily tasks, AI Coach conversations or
+              private notes. You can turn this off later by withdrawing consent.
             </span>
           </label>
 
