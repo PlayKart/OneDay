@@ -14,7 +14,9 @@ import type {
   ConsentStatus,
   DeletionRequest,
   ParentAccountOverview,
+  ParentChildSummary,
   ParentProgressSummary,
+  ParentSession,
   ParentalAccess,
   ParentalConsentSnapshot,
   VerificationStatus,
@@ -302,15 +304,91 @@ export function normalizeAccount(raw: any): ParentAccountOverview | null {
     pick<string>(raw, ["accountStatus", "account_status", "status"]) || "unknown"
   ).toLowerCase();
   const allowed = ["active", "restricted", "deletion_pending", "deleted"];
+
+  // `status` on a child payload is usually the account status, so it is only
+  // read as a consent status when it is one of the known consent values.
+  const explicitConsent = pick<string>(raw, ["consentStatus", "consent_status"]);
+  const fallbackStatus = pick<string>(raw, ["status"]);
+  const consentSource =
+    explicitConsent ??
+    (typeof fallbackStatus === "string" && isConsentStatusValue(fallbackStatus)
+      ? fallbackStatus
+      : undefined);
+
   return {
-    childId,
+    childId: String(childId),
     displayName: pick<string>(raw, ["displayName", "display_name", "name", "firstName"]) || "Your child",
     accountStatus: (allowed.includes(statusRaw) ? statusRaw : "unknown") as ParentAccountOverview["accountStatus"],
-    consentStatus: normalizeConsentStatus(
-      pick(raw, ["consentStatus", "consent_status"]) ?? pick(raw, ["status"])
-    ),
+    consentStatus: normalizeConsentStatus(consentSource),
     createdAt: pick<string>(raw, ["createdAt", "created_at"]) || null,
   };
+}
+
+/** One child from GET /api/parent-portal/children or a child summary. */
+export function normalizeChildSummary(raw: any): ParentChildSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const account = normalizeAccount(raw);
+  if (!account) return null;
+
+  const record = normalizeConsentRecord(pick(raw, ["consent", "consentRecord"]));
+  const verificationRaw =
+    pick<string>(raw, ["verificationStatus", "verification_status"]) ??
+    (record ? record.verificationStatus : undefined);
+
+  return {
+    ...account,
+    consent: record,
+    progress: normalizeProgress(pick(raw, ["progress", "progressSummary"])),
+    deletion: normalizeDeletionRequest(pick(raw, ["deletion", "deletionRequest"])),
+    // Left undefined when the backend reports nothing: the UI must not claim a
+    // verification state it did not receive.
+    verificationStatus: verificationRaw ? normalizeVerification(verificationRaw) : undefined,
+    invitationId: pick<string>(raw, ["invitationId", "invitation_id"]) || null,
+  };
+}
+
+/** List payload from GET /api/parent-portal/children. */
+export function normalizeChildList(raw: any): ParentChildSummary[] {
+  const source = raw?.children ?? raw?.data?.children ?? raw?.data ?? raw;
+  const list = Array.isArray(source) ? source : Array.isArray(raw) ? raw : [];
+  return list
+    .map(normalizeChildSummary)
+    .filter((child): child is ParentChildSummary => child !== null);
+}
+
+/** Session payload from /me, /login/exchange or /invitation/exchange. */
+export function normalizeParentSession(raw: any): ParentSession | null {
+  if (!raw || typeof raw !== "object") return null;
+  const source = raw.guardian || raw.parent || raw.session || raw.data || raw;
+  if (!source || typeof source !== "object") return null;
+
+  const email =
+    pick<string>(source, ["email", "guardianEmail", "parentEmail", "emailAddress"]) ||
+    pick<string>(raw, ["email"]) ||
+    "";
+  const parentId =
+    pick<string>(source, ["parentId", "parent_id", "guardianId", "guardian_id", "id"]) || email;
+  if (!parentId && !email) return null;
+
+  return {
+    parentId: String(parentId),
+    email: String(email),
+    expiresAt:
+      pick<string>(source, ["expiresAt", "expires_at", "sessionExpiresAt", "session_expires_at"]) ||
+      null,
+    verifiedAt:
+      pick<string>(source, ["verifiedAt", "verified_at", "lastVerifiedAt", "last_verified_at"]) ||
+      null,
+  };
+}
+
+function isConsentStatusValue(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return (
+    (CONSENT_STATUSES as string[]).includes(normalized) ||
+    normalized === "notrequired" ||
+    normalized === "awaiting_guardian"
+  );
 }
 
 export function normalizeDeletionRequest(raw: any): DeletionRequest | null {

@@ -4,8 +4,10 @@
 //
 // Responsibilities:
 //  - take a single-use token out of the URL fragment, exchange it immediately
-//    with a POST, and strip it from the URL/history before doing anything else;
-//  - restore an existing HttpOnly cookie session without any token at all;
+//    with the matching backend endpoint (invitation exchange on the consent
+//    screen, login exchange everywhere else), and strip it from the URL and
+//    history before doing anything else;
+//  - restore an existing cookie session through GET /api/parent-portal/me;
 //  - expose expiry so the UI can send the guardian back to the login screen.
 //
 // The token lives in memory for the duration of one request. It is never put in
@@ -28,12 +30,17 @@ export interface ParentSessionHook {
   status: ParentSessionStatus;
   session: ParentSession | null;
   error: string | null;
-  /** Where the backend wants the guardian to land after an exchange. */
+  /** Where a freshly exchanged session should land. */
   next: "dashboard" | "consent" | null;
   clearError: () => void;
   signIn: (email: string) => Promise<{ sent: boolean; message?: string }>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
+}
+
+export interface ParentSessionOptions {
+  /** True when the page was opened from a consent invitation. */
+  invitation?: boolean;
 }
 
 /**
@@ -60,12 +67,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | "timeout">
 const SESSION_PROBE_TIMEOUT_MS = 6000;
 const TOKEN_EXCHANGE_TIMEOUT_MS = 20000;
 
-export function useParentSession(): ParentSessionHook {
+export function useParentSession(options: ParentSessionOptions = {}): ParentSessionHook {
+  const invitation = Boolean(options.invitation);
   const [status, setStatus] = useState<ParentSessionStatus>("checking");
   const [session, setSession] = useState<ParentSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState<"dashboard" | "consent" | null>(null);
   const bootstrapped = useRef(false);
+  const invitationRef = useRef(invitation);
+  invitationRef.current = invitation;
 
   const adopt = useCallback((value: ParentSession | null) => {
     setSession(value);
@@ -91,15 +101,21 @@ export function useParentSession(): ParentSessionHook {
       }
       markParentTokenUsed(token);
 
-      withTimeout(parentApi.exchangeToken(token), TOKEN_EXCHANGE_TIMEOUT_MS)
+      const exchange = invitationRef.current
+        ? parentApi.exchangeInvitationToken(token)
+        : parentApi.exchangeLoginToken(token);
+
+      withTimeout(exchange, TOKEN_EXCHANGE_TIMEOUT_MS)
         .then((result) => {
           if (result === "timeout") {
             setError("That sign-in link took too long to confirm. Request a new one.");
             setStatus("anonymous");
             return;
           }
-          setNext(result.next);
-          adopt(result.session);
+          // The backend endpoint decides the destination: an invitation exchange
+          // always lands on the consent screen, a login exchange on the dashboard.
+          setNext(invitationRef.current ? "consent" : "dashboard");
+          adopt(result);
         })
         .catch((err: ParentApiError) => {
           setError(err?.message || "That sign-in link is no longer valid. Request a new one.");

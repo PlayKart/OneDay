@@ -111,6 +111,10 @@ export interface ParentChildSummary extends ParentAccountOverview {
   progress: ParentProgressSummary | null;
   deletion: DeletionRequest | null;
   consent: ConsentRecord | null;
+  /** Reported by the child summary; never assumed by the UI. */
+  verificationStatus?: VerificationStatus;
+  /** Only present when the backend includes it in the child payload. */
+  invitationId?: string | null;
 }
 
 export interface ParentSession {

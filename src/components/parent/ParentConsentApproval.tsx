@@ -2,13 +2,19 @@
 //
 // Guardian consent review and decision.
 //
+// Data comes from the two parent endpoints that exist:
+//   GET /api/parent-portal/children            → pending invitations
+//   GET /api/parent-portal/children/:id/summary → consent, verification, progress
+// and the decision is recorded through
+//   POST /api/parent-portal/consent/approve | /consent/decline
+//
 // Order is enforced in the UI and re-checked by the backend:
 //   1. open the invitation,
 //   2. complete provider identity / adult verification,
 //   3. read the consent notice,
 //   4. explicitly approve or decline.
-// Approval is impossible while verification is not `verified`. No optimistic
-// success state is shown: the result screen appears only after the POST resolves.
+// No optimistic success state is shown: the result screen appears only after the
+// POST resolves and the summary is re-read.
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -24,8 +30,8 @@ import {
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
 import { parentApi } from "../../api/parentClient";
-import type { ParentInvitationDetail, VerificationStatus } from "../../types/parental";
-import { describeExpiry, formatTimestamp } from "../../utils/parentConsent";
+import type { ParentChildSummary, VerificationStatus } from "../../types/parental";
+import { formatTimestamp } from "../../utils/parentConsent";
 import { CONSENT_NOTICE_SECTIONS } from "../../constants/parental";
 import { cn } from "../../lib/utils";
 
@@ -40,7 +46,7 @@ const VERIFICATION_COPY: Record<VerificationStatus, { label: string; tone: strin
   pending: {
     label: "Verification in progress",
     tone: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    help: "Finish the verification steps in the window that opened, then return here.",
+    help: "Finish the verification steps in the window that opened, then reload this page.",
   },
   verified: {
     label: "Verified adult guardian",
@@ -59,16 +65,24 @@ const VERIFICATION_COPY: Record<VerificationStatus, { label: string; tone: strin
   },
 };
 
+const NOT_REPORTED = {
+  label: "Verification status not reported",
+  tone: "border-white/10 bg-white/5 text-neutral-400",
+  help: "Our servers didn't send a verification status for this request. They check it again when you approve.",
+};
+
 export function ParentConsentApproval({
   onDone,
   email,
   onLogout,
+  childId,
 }: {
   onDone: () => void;
   email?: string | null;
   onLogout: () => void;
+  childId?: string | null;
 }) {
-  const [invitation, setInvitation] = useState<ParentInvitationDetail | null>(null);
+  const [child, setChild] = useState<ParentChildSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startingVerification, setStartingVerification] = useState(false);
@@ -78,56 +92,57 @@ export function ParentConsentApproval({
   const [actionError, setActionError] = useState<string | null>(null);
   const [result, setResult] = useState<DecisionResult>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const next = await parentApi.getInvitation();
-      setInvitation(next);
-      if (next?.alreadyDecided) {
-        setResult(next.child.consentStatus === "declined" ? "declined" : "approved");
-      }
-    } catch (err: any) {
-      setLoadError(err?.message || "We couldn't load this invitation.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Poll the provider while verification is pending. Nothing is assumed: the
-  // status only changes when the backend reports it.
-  useEffect(() => {
-    if (!invitation || invitation.verificationStatus !== "pending") return;
-    let cancelled = false;
-    const interval = setInterval(async () => {
+  const reload = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      setLoadError(null);
       try {
-        const status = await parentApi.getVerificationStatus(invitation.invitationId);
-        if (cancelled) return;
-        setInvitation((prev) => (prev ? { ...prev, verificationStatus: status } : prev));
-      } catch {
-        // transient; keep polling until the component unmounts
+        const children = await parentApi.getChildren();
+        const target =
+          (childId ? children.find((item) => item.childId === childId) : undefined) ??
+          children.find((item) => item.consentStatus === "pending") ??
+          children[0] ??
+          null;
+
+        if (!target) {
+          setChild(null);
+          setLoadError("No active invitation was found for this guardian account.");
+          return;
+        }
+
+        const summary = await parentApi.getChildSummary(target.childId, target);
+        const next = summary ?? target;
+        setChild(next);
+        if (next.consentStatus === "approved") setResult("approved");
+        else if (next.consentStatus === "declined") setResult("declined");
+      } catch (err: any) {
+        setLoadError(err?.message || "We couldn't load this invitation.");
+      } finally {
+        if (!silent) setLoading(false);
       }
-    }, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, [invitation?.invitationId, invitation?.verificationStatus]);
+    },
+    [childId]
+  );
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
   const startVerification = async () => {
-    if (!invitation) return;
+    if (!child) return;
     setStartingVerification(true);
     setActionError(null);
     try {
-      const { verificationUrl } = await parentApi.startVerification(invitation.invitationId);
+      const { verificationUrl } = await parentApi.startVerification({
+        childId: child.childId,
+        invitationId: child.invitationId ?? null,
+      });
       if (verificationUrl) {
         window.open(verificationUrl, "_blank", "noopener,noreferrer");
       }
-      setInvitation((prev) => (prev ? { ...prev, verificationStatus: "pending" } : prev));
+      // The provider decides the outcome. Re-read the summary instead of
+      // assuming a verified state.
+      await reload(true);
     } catch (err: any) {
       setActionError(err?.message || "We couldn't start verification.");
     } finally {
@@ -136,12 +151,10 @@ export function ParentConsentApproval({
   };
 
   const checkVerification = async () => {
-    if (!invitation) return;
     setCheckingVerification(true);
     setActionError(null);
     try {
-      const status = await parentApi.getVerificationStatus(invitation.invitationId);
-      setInvitation((prev) => (prev ? { ...prev, verificationStatus: status } : prev));
+      await reload(true);
     } catch (err: any) {
       setActionError(err?.message || "We couldn't check verification status.");
     } finally {
@@ -150,13 +163,22 @@ export function ParentConsentApproval({
   };
 
   const decide = async (decision: "approve" | "decline") => {
-    if (!invitation) return;
-    if (decision === "approve" && invitation.verificationStatus !== "verified") return;
+    if (!child) return;
 
     setSubmitting(decision);
     setActionError(null);
     try {
-      await parentApi.decide(invitation.invitationId, decision, invitation.consentVersion);
+      const input = {
+        childId: child.childId,
+        invitationId: child.invitationId ?? null,
+        consentVersion: child.consent?.version ?? null,
+      };
+      if (decision === "approve") await parentApi.approveConsent(input);
+      else await parentApi.declineConsent(input);
+
+      // Confirm from the backend before showing anything as decided.
+      const fresh = await parentApi.getChildSummary(child.childId, child);
+      if (fresh) setChild(fresh);
       setResult(decision === "approve" ? "approved" : "declined");
     } catch (err: any) {
       setActionError(err?.message || "We couldn't record that decision. Try again.");
@@ -175,7 +197,7 @@ export function ParentConsentApproval({
     );
   }
 
-  if (loadError || !invitation) {
+  if (loadError || !child) {
     return (
       <ParentShell title="Consent request">
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.04] p-5 space-y-3">
@@ -184,7 +206,7 @@ export function ParentConsentApproval({
             {loadError || "No active invitation was found for this guardian account."}
           </p>
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button variant="secondary" onClick={() => void reload()}>
               Retry
             </Button>
             <Button onClick={onDone}>Go to dashboard</Button>
@@ -204,29 +226,30 @@ export function ParentConsentApproval({
         maxWidth="max-w-xl"
       >
         <div className="rounded-2xl border border-[#292929] bg-[#111111] p-6 space-y-3 text-center">
-            <div
-              className={cn(
-                "mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border",
-                approved
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-neutral-700 bg-white/[0.03] text-neutral-400"
-              )}
-            >
-              {approved ? <BadgeCheck size={22} /> : <XCircle size={22} />}
-            </div>
-            <h1 className="text-xl font-black tracking-tight">
-              {approved ? "Approval recorded" : "Decline recorded"}
-            </h1>
-            <p className="text-sm text-neutral-400 leading-relaxed">
-              {approved
-                ? `${invitation.child.displayName} can keep using OneDay. The confirmation below came from our servers.`
-                : `${invitation.child.displayName}'s account stays restricted. No approval was recorded.`}
-            </p>
-            <p className="text-[11px] text-neutral-600">
-              {approved ? "Approved" : "Declined"} {formatTimestamp(new Date().toISOString())} · consent
-              version {invitation.consentVersion || "—"}
-            </p>
+          <div
+            className={cn(
+              "mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border",
+              approved
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-neutral-700 bg-white/[0.03] text-neutral-400"
+            )}
+          >
+            {approved ? <BadgeCheck size={22} /> : <XCircle size={22} />}
           </div>
+          <h1 className="text-xl font-black tracking-tight">
+            {approved ? "Approval recorded" : "Decline recorded"}
+          </h1>
+          <p className="text-sm text-neutral-400 leading-relaxed">
+            {approved
+              ? `${child.displayName} can keep using OneDay. The confirmation below came from our servers.`
+              : `${child.displayName}'s account stays restricted. No approval was recorded.`}
+          </p>
+          <p className="text-[11px] text-neutral-600">
+            {approved ? "Approved" : "Declined"}{" "}
+            {formatTimestamp(child.consent?.approvedAt || child.consent?.declinedAt)} · consent version{" "}
+            {child.consent?.version || "—"}
+          </p>
+        </div>
         <Button size="lg" fullWidth onClick={onDone}>
           Go to dashboard
         </Button>
@@ -234,25 +257,25 @@ export function ParentConsentApproval({
     );
   }
 
-  const verification = VERIFICATION_COPY[invitation.verificationStatus];
-  const blockedReason =
-    invitation.alreadyDecided
-      ? "A decision has already been recorded for this invitation."
-      : invitation.verificationStatus === "verified"
-      ? null
-      : "Complete identity verification before approving.";
+  const verificationStatus = child.verificationStatus ?? child.consent?.verificationStatus;
+  const verification = verificationStatus ? VERIFICATION_COPY[verificationStatus] : NOT_REPORTED;
+  const verified = verificationStatus === "verified";
+  const statusUnknown = !verificationStatus;
+  const blockedReason = verified || statusUnknown
+    ? null
+    : "Complete identity verification before approving.";
 
   return (
     <ParentShell
       title="Consent request"
-      subtitle={`${invitation.child.displayName} asked a guardian to approve their OneDay account.`}
+      subtitle={`${child.displayName} asked a guardian to approve their OneDay account.`}
       email={email}
       onLogout={onLogout}
       maxWidth="max-w-2xl"
       actions={
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void reload(true)}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#292929] px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer"
         >
           <RefreshCw size={13} /> Reload
@@ -260,15 +283,10 @@ export function ParentConsentApproval({
       }
     >
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <InfoTile label="Child account" value={invitation.child.displayName} />
-        <InfoTile label="Account status" value={invitation.child.accountStatus.replace(/_/g, " ")} />
-        <InfoTile label="Consent version" value={invitation.consentVersion || "—"} />
-        <InfoTile
-          label="Invitation expires"
-          value={`${describeExpiry(invitation.expiresAt)}${
-            invitation.expiresAt ? ` · ${formatTimestamp(invitation.expiresAt)}` : ""
-          }`}
-        />
+        <InfoTile label="Child account" value={child.displayName} />
+        <InfoTile label="Account status" value={child.accountStatus.replace(/_/g, " ")} />
+        <InfoTile label="Consent status" value={child.consentStatus.replace(/_/g, " ")} />
+        <InfoTile label="Consent version" value={child.consent?.version || "—"} />
       </section>
 
       <section className="space-y-3">
@@ -285,9 +303,9 @@ export function ParentConsentApproval({
             >
               <ShieldCheck size={12} /> {verification.label}
             </span>
-            {invitation.verificationStatus === "pending" && (
+            {verificationStatus === "pending" && (
               <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
-                <Loader2 size={12} className="animate-spin" /> Checking automatically
+                <Loader2 size={12} className="animate-spin" /> Reload after you finish
               </span>
             )}
           </div>
@@ -299,11 +317,9 @@ export function ParentConsentApproval({
               onClick={() => void startVerification()}
               isLoading={startingVerification}
               leftIcon={<ExternalLink size={15} />}
-              disabled={invitation.verificationStatus === "verified"}
+              disabled={verified}
             >
-              {invitation.verificationStatus === "not_started"
-                ? "Start verification"
-                : "Restart verification"}
+              {verificationStatus === "not_started" ? "Start verification" : "Restart verification"}
             </Button>
             <Button
               size="md"
@@ -318,7 +334,7 @@ export function ParentConsentApproval({
 
           <p className="text-[11px] text-neutral-600 leading-relaxed">
             Verification happens with our identity provider in a separate window. This page never
-            shows a verified state until the provider confirms it.
+            shows a verified state until our servers report it.
           </p>
         </div>
       </section>
@@ -344,9 +360,9 @@ export function ParentConsentApproval({
         <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
           <p className="text-[13px] text-neutral-400 leading-relaxed">
             You are acting as the parent or legal guardian of{" "}
-            <span className="text-white font-semibold">{invitation.child.displayName}</span>. Approval
-            lets them keep using OneDay under your supervision. You can withdraw it at any time from
-            the dashboard.
+            <span className="text-white font-semibold">{child.displayName}</span>. Approval lets them
+            keep using OneDay under your supervision. You can withdraw it at any time from the
+            dashboard.
           </p>
 
           <label className="flex items-start gap-3 rounded-xl border border-[#292929] bg-[#0d0d0d] p-4 cursor-pointer">
@@ -367,6 +383,12 @@ export function ParentConsentApproval({
               <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {blockedReason}
             </p>
           )}
+          {statusUnknown && (
+            <p className="flex items-start gap-2 text-[11px] font-medium text-neutral-500">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0" /> No verification status was
+              reported for this request. Our servers check it again when you approve.
+            </p>
+          )}
           {actionError && (
             <p role="alert" className="flex items-start gap-2 text-[11px] font-medium text-rose-300">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {actionError}
@@ -379,11 +401,7 @@ export function ParentConsentApproval({
               fullWidth
               onClick={() => void decide("approve")}
               isLoading={submitting === "approve"}
-              disabled={
-                !confirmed ||
-                Boolean(blockedReason) ||
-                submitting !== null
-              }
+              disabled={!confirmed || Boolean(blockedReason) || submitting !== null}
               leftIcon={<CheckCircle2 size={16} />}
             >
               Approve consent

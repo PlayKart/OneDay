@@ -6,17 +6,20 @@
 // (route changes, tab switches), and `refresh()` always bypasses it. Nothing is
 // written to localStorage or the Zustand store, so a stale client value can
 // never be mistaken for an approval.
+//
+// There is no permissive fallback: if the backend cannot answer, the gate shows
+// an error state and stays closed. A missing backend capability must never grant
+// access to a minor.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parentalApi, getConsentErrorMessage, isEndpointMissing } from "../api/parental";
+import { parentalApi, getConsentErrorMessage } from "../api/parental";
 import type { ParentalConsentSnapshot } from "../types/parental";
 
-export type ParentalStatusState = "idle" | "loading" | "ready" | "unavailable" | "error";
+export type ParentalStatusState = "idle" | "loading" | "ready" | "error";
 
 interface CacheEntry {
   snapshot: ParentalConsentSnapshot | null;
   at: number;
-  unavailable: boolean;
 }
 
 const CACHE_TTL_MS = 30_000;
@@ -29,18 +32,20 @@ export function invalidateParentalStatus(uid?: string | null): void {
 
 export function useParentalStatus(uid: string | null | undefined, enabled = true) {
   const cached = uid ? cache.get(uid) : undefined;
-  const [snapshot, setSnapshotState] = useState<ParentalConsentSnapshot | null>(cached?.snapshot ?? null);
-  const [state, setState] = useState<ParentalStatusState>(
-    cached ? (cached.unavailable ? "unavailable" : "ready") : "idle"
+  const [snapshot, setSnapshotState] = useState<ParentalConsentSnapshot | null>(
+    cached?.snapshot ?? null
   );
+  const [state, setState] = useState<ParentalStatusState>(cached ? "ready" : "idle");
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
 
-  const apply = useCallback((next: ParentalConsentSnapshot | null, uidKey: string, unavailable: boolean) => {
-    setSnapshotState(next);
-    if (next) cache.set(uidKey, { snapshot: next, at: Date.now(), unavailable: false });
-    else cache.set(uidKey, { snapshot: null, at: Date.now(), unavailable });
-  }, []);
+  const apply = useCallback(
+    (next: ParentalConsentSnapshot, uidKey: string) => {
+      setSnapshotState(next);
+      cache.set(uidKey, { snapshot: next, at: Date.now() });
+    },
+    []
+  );
 
   const load = useCallback(
     async (force = false) => {
@@ -49,7 +54,7 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
       const current = cache.get(uid);
       if (!force && current && Date.now() - current.at < CACHE_TTL_MS) {
         setSnapshotState(current.snapshot);
-        setState(current.unavailable ? "unavailable" : "ready");
+        setState("ready");
         return;
       }
 
@@ -61,18 +66,13 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
       const run = (async () => {
         try {
           const next = await parentalApi.getStatus();
-          apply(next, uid, false);
+          apply(next, uid);
           setState("ready");
         } catch (err: any) {
-          // 404/501: the backend has not shipped the parental endpoints yet.
-          // 502 here is our own "unexpected response shape" marker, which means
-          // the route exists but did not return a consent payload.
-          // Both are reported explicitly instead of inventing a consent state.
-          if (isEndpointMissing(err) || err?.status === 502) {
-            apply(null, uid, true);
-            setState("unavailable");
-            return;
-          }
+          // A 404/501 means the endpoint is not mounted; a 502 marker means the
+          // route answered without a consent payload. Both keep the gate closed.
+          cache.delete(uid);
+          setSnapshotState(null);
           setError(getConsentErrorMessage(err));
           setState("error");
         } finally {
@@ -111,7 +111,8 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
     refresh,
     setSnapshot: (next: ParentalConsentSnapshot | null) => {
       setSnapshotState(next);
-      if (uid && next) cache.set(uid, { snapshot: next, at: Date.now(), unavailable: false });
+      if (uid && next) cache.set(uid, { snapshot: next, at: Date.now() });
+      if (uid && !next) cache.delete(uid);
     },
   };
 }

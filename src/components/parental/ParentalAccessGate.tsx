@@ -7,10 +7,8 @@
 // allowed through on cached or client-side state: only an explicit backend
 // `not_required` / `approved` status renders the application.
 //
-// If the backend reports that the parental endpoints do not exist yet (404/501),
-// the gate steps aside and the app renders normally. That keeps existing adult
-// accounts usable while the backend ships, and it is the only case where the
-// gate allows through without a consent decision.
+// There is no pass-through. If the backend answers 404, 501 or an unexpected
+// payload, the gate shows an error screen and stays closed.
 
 import React, { useCallback, useState } from "react";
 import { signOut } from "firebase/auth";
@@ -20,7 +18,7 @@ import { useParentalStatus } from "../../hooks/useParentalStatus";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import { resolveParentalAccess } from "../../utils/parentConsent";
 import {
-  DobConfirmationScreen,
+  MissingDobScreen,
   ParentalIneligibleScreen,
   ParentalPendingScreen,
   ParentalRestrictedScreen,
@@ -36,7 +34,6 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [confirmingDob, setConfirmingDob] = useState(false);
 
   const handleSignOut = useCallback(() => {
     void signOut(auth);
@@ -67,29 +64,13 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     }
   }, [refresh, setSnapshot]);
 
-  const handleConfirmDob = useCallback(
-    async (dob: string) => {
-      setConfirmingDob(true);
-      setActionError(null);
-      try {
-        const next = await parentalApi.confirmDob(dob);
-        setSnapshot(next);
-      } catch (err: any) {
-        setActionError(getConsentErrorMessage(err));
-      } finally {
-        setConfirmingDob(false);
-      }
-    },
-    [setSnapshot]
-  );
-
   if (!uid) return <>{children}</>;
 
   if (state === "idle" || (state === "loading" && !snapshot)) {
     return <ParentalStatusLoading />;
   }
 
-  if (state === "error") {
+  if (state === "error" || !snapshot) {
     return (
       <ParentalStatusError
         message={error || "We couldn't reach our servers."}
@@ -98,10 +79,6 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
         retrying={refreshing}
       />
     );
-  }
-
-  if (state === "unavailable") {
-    return <>{children}</>;
   }
 
   const access = resolveParentalAccess(snapshot);
@@ -123,14 +100,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     case "declined":
       return <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />;
     case "missing_dob":
-      return (
-        <DobConfirmationScreen
-          onSubmit={handleConfirmDob}
-          submitting={confirmingDob}
-          error={actionError}
-          onSignOut={handleSignOut}
-        />
-      );
+      return <MissingDobScreen onSignOut={handleSignOut} />;
     case "ineligible":
       return <ParentalIneligibleScreen onSignOut={handleSignOut} />;
     default:

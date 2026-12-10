@@ -4,6 +4,13 @@
 // account overview, the backend-allowlisted progress summary, consent record,
 // privacy controls and session information. No progress number is computed or
 // inferred here, and private content (AI chats, habit notes) is never requested.
+//
+// Endpoints used:
+//   GET  /api/parent-portal/children
+//   GET  /api/parent-portal/children/:childId/summary
+//   POST /api/parent-portal/children/:childId/withdraw
+//   POST /api/parent-portal/children/:childId/delete
+//   POST /api/parent-portal/children/:childId/correction-request
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -24,23 +31,23 @@ import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
 import { parentApi } from "../../api/parentClient";
 import type { ParentChildSummary, ParentSession } from "../../types/parental";
-import {
-  formatTimestamp,
-  getProgressRows,
-  normalizeDeletionRequest,
-} from "../../utils/parentConsent";
+import { formatTimestamp, getProgressRows } from "../../utils/parentConsent";
 import { cn } from "../../lib/utils";
 
 function statusTone(value: string) {
   switch (value) {
     case "approved":
     case "active":
+    case "verified":
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
     case "pending":
+    case "not_started":
       return "border-amber-500/30 bg-amber-500/10 text-amber-300";
     case "declined":
+    case "withdrawn":
     case "restricted":
     case "deletion_pending":
+    case "failed":
       return "border-rose-500/30 bg-rose-500/10 text-rose-300";
     default:
       return "border-white/10 bg-white/5 text-neutral-300";
@@ -61,6 +68,8 @@ function Pill({ value, children }: { value: string; children?: React.ReactNode }
   );
 }
 
+type ConfirmMode = "withdraw" | "delete" | null;
+
 export function ParentDashboard({
   session,
   onLogout,
@@ -70,21 +79,23 @@ export function ParentDashboard({
 }) {
   const [children, setChildren] = useState<ParentChildSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ParentChildSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingDetail, setLoadingDetail] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [withdrawOpen, setWithdrawOpen] = useState(false);
-  const [withdrawConfirmed, setWithdrawConfirmed] = useState(false);
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const [confirmMode, setConfirmMode] = useState<ConfirmMode>(null);
+  const [confirmChecked, setConfirmChecked] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [withdrawReason, setWithdrawReason] = useState("");
 
   const [correction, setCorrection] = useState("");
   const [sendingCorrection, setSendingCorrection] = useState(false);
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
 
-  const load = useCallback(async (force = false) => {
+  const loadList = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
     else setLoading(true);
     setError(null);
@@ -103,40 +114,63 @@ export function ParentDashboard({
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const loadDetail = useCallback(async (childId: string, base?: ParentChildSummary | null) => {
+    setLoadingDetail(true);
+    try {
+      const summary = await parentApi.getChildSummary(childId, base ?? null);
+      setDetail(summary);
+    } catch (err: any) {
+      // The list payload is still valid data from the backend, so keep rendering
+      // it and report that the detail is missing rather than inventing values.
+      setDetail(base ?? null);
+      setError(err?.message || "We couldn't load that account's summary.");
+    } finally {
+      setLoadingDetail(false);
+    }
+  }, []);
 
-  const selected = children.find((child) => child.childId === selectedId) || null;
+  useEffect(() => {
+    void loadList();
+  }, [loadList]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setDetail(null);
+      return;
+    }
+    const base = children.find((child) => child.childId === selectedId) || null;
+    setDetail(base);
+    void loadDetail(selectedId, base);
+    // Only re-read when the selection changes; `children` is updated by refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+
+  const selected = detail ?? children.find((child) => child.childId === selectedId) ?? null;
   const progressRows = getProgressRows(selected?.progress);
   const progressVisible = Boolean(selected?.progress?.enabled);
 
-  const handleWithdraw = async () => {
-    if (!selected) return;
-    setWithdrawing(true);
-    setWithdrawError(null);
+  const refreshAll = async () => {
+    await loadList(true);
+    if (selectedId) await loadDetail(selectedId, children.find((c) => c.childId === selectedId) ?? null);
+  };
+
+  const runConfirmedAction = async () => {
+    if (!selected || !confirmMode) return;
+    setConfirmBusy(true);
+    setConfirmError(null);
     try {
-      const deletion = await parentApi.withdrawConsent(selected.childId, withdrawReason.trim() || undefined);
-      setChildren((prev) =>
-        prev.map((child) =>
-          child.childId === selected.childId
-            ? {
-                ...child,
-                consentStatus: "withdrawn",
-                accountStatus: "restricted",
-                deletion: deletion ?? child.deletion,
-              }
-            : child
-        )
-      );
-      setWithdrawOpen(false);
-      setWithdrawConfirmed(false);
+      const reason = withdrawReason.trim() || undefined;
+      if (confirmMode === "withdraw") await parentApi.withdrawConsent(selected.childId, reason);
+      else await parentApi.requestDeletion(selected.childId, reason);
+
+      setConfirmMode(null);
+      setConfirmChecked(false);
       setWithdrawReason("");
-      void load(true);
+      await refreshAll();
     } catch (err: any) {
-      setWithdrawError(err?.message || "We couldn't record that request. Try again.");
+      setConfirmError(err?.message || "We couldn't record that request. Try again.");
     } finally {
-      setWithdrawing(false);
+      setConfirmBusy(false);
     }
   };
 
@@ -155,24 +189,6 @@ export function ParentDashboard({
     }
   };
 
-  const refreshDeletion = async () => {
-    if (!selected) return;
-    try {
-      const deletion = await parentApi.getDeletionStatus(selected.childId);
-      if (deletion) {
-        setChildren((prev) =>
-          prev.map((child) =>
-            child.childId === selected.childId
-              ? { ...child, deletion: normalizeDeletionRequest(deletion) ?? child.deletion }
-              : child
-          )
-        );
-      }
-    } catch (err: any) {
-      setError(err?.message || "We couldn't read the deletion status.");
-    }
-  };
-
   return (
     <ParentShell
       title="Parent dashboard"
@@ -182,7 +198,7 @@ export function ParentDashboard({
       actions={
         <button
           type="button"
-          onClick={() => void load(true)}
+          onClick={() => void refreshAll()}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#292929] px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer"
         >
           {refreshing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
@@ -259,7 +275,11 @@ export function ParentDashboard({
           <section className="space-y-3">
             <SectionTitle label="Progress summary" icon={<CheckCircle2 size={14} />} />
             <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5">
-              {!progressVisible ? (
+              {loadingDetail && !selected.progress ? (
+                <div className="flex items-center gap-2 text-[13px] text-neutral-500">
+                  <Loader2 size={14} className="animate-spin" /> Loading the summary…
+                </div>
+              ) : !progressVisible ? (
                 <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
                   <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                   <span>
@@ -299,25 +319,38 @@ export function ParentDashboard({
               <Row label="Approval date" value={formatTimestamp(selected.consent?.approvedAt)} />
               <Row
                 label="Verification status"
-                value={(selected.consent?.verificationStatus || "not_started").replace(/_/g, " ")}
+                value={(selected.verificationStatus || selected.consent?.verificationStatus || "not reported").replace(/_/g, " ")}
               />
               <div className="p-5 space-y-3">
                 <p className="text-[13px] text-neutral-400 leading-relaxed">
-                  Withdrawing consent restricts the account immediately and starts the deletion
-                  workflow.
+                  Withdrawing consent restricts the account immediately. Deleting the account asks our
+                  servers to remove its data.
                 </p>
-                <Button
-                  variant="danger"
-                  onClick={() => {
-                    setWithdrawOpen(true);
-                    setWithdrawError(null);
-                    setWithdrawConfirmed(false);
-                  }}
-                  disabled={selected.consentStatus === "withdrawn" || selected.accountStatus === "deleted"}
-                  leftIcon={<Trash2 size={15} />}
-                >
-                  Withdraw Consent &amp; Delete Account
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      setConfirmMode("withdraw");
+                      setConfirmError(null);
+                      setConfirmChecked(false);
+                    }}
+                    disabled={selected.consentStatus === "withdrawn" || selected.accountStatus === "deleted"}
+                  >
+                    Withdraw consent
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setConfirmMode("delete");
+                      setConfirmError(null);
+                      setConfirmChecked(false);
+                    }}
+                    disabled={selected.accountStatus === "deleted"}
+                    leftIcon={<Trash2 size={15} />}
+                  >
+                    Delete account
+                  </Button>
+                </div>
               </div>
             </div>
           </section>
@@ -366,7 +399,9 @@ export function ParentDashboard({
                 )}
               </div>
 
-              {selected.deletion && <DeletionStatus deletion={selected.deletion} onRefresh={() => void refreshDeletion()} />}
+              {selected.deletion && (
+                <DeletionStatus deletion={selected.deletion} onRefresh={() => void refreshAll()} />
+              )}
             </div>
           </section>
 
@@ -386,17 +421,17 @@ export function ParentDashboard({
         </>
       )}
 
-      {withdrawOpen && selected && (
+      {confirmMode && selected && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="withdraw-title"
+          aria-labelledby="confirm-title"
           className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-4"
         >
           <div className="w-full max-w-lg rounded-3xl border border-[#292929] bg-[#0d0d0d] p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="space-y-1">
-              <h2 id="withdraw-title" className="text-lg font-black tracking-tight text-white">
-                Withdraw Consent &amp; Delete Account
+              <h2 id="confirm-title" className="text-lg font-black tracking-tight text-white">
+                {confirmMode === "withdraw" ? "Withdraw consent" : "Delete account"}
               </h2>
               <p className="text-[13px] text-neutral-400 leading-relaxed">
                 This affects <span className="text-white font-semibold">{selected.displayName}</span>'s
@@ -405,12 +440,19 @@ export function ParentDashboard({
             </div>
 
             <ul className="space-y-2 rounded-xl border border-rose-500/20 bg-rose-500/[0.04] p-4 text-[13px] text-rose-100/90 leading-relaxed">
-              {[
-                "Child access will be restricted immediately.",
-                "The deletion workflow will begin on our servers.",
-                "Associated personal data — profile, habits, check-ins and coaching history — will be processed for deletion.",
-                "Certain records may be retained where the law requires, such as proof of consent.",
-              ].map((line) => (
+              {(confirmMode === "withdraw"
+                ? [
+                    "Child access will be restricted immediately.",
+                    "Our servers record the withdrawal against the consent record.",
+                    "You can contact support later if you want to discuss the account.",
+                  ]
+                : [
+                    "The account and its data will be scheduled for deletion.",
+                    "Habits, check-ins and coaching history are part of that request.",
+                    "Certain records may be retained where the law requires, such as proof of consent.",
+                    "We only report the deletion as complete once our servers confirm it.",
+                  ]
+              ).map((line) => (
                 <li key={line} className="flex items-start gap-2">
                   <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {line}
                 </li>
@@ -418,15 +460,15 @@ export function ParentDashboard({
             </ul>
 
             <div className="space-y-2">
-              <label htmlFor="withdraw-reason" className="block text-[12px] font-semibold text-neutral-300">
+              <label htmlFor="confirm-reason" className="block text-[12px] font-semibold text-neutral-300">
                 Reason (optional)
               </label>
               <input
-                id="withdraw-reason"
+                id="confirm-reason"
                 value={withdrawReason}
                 onChange={(event) => setWithdrawReason(event.target.value)}
                 maxLength={300}
-                placeholder="Why are you withdrawing consent?"
+                placeholder={confirmMode === "withdraw" ? "Why are you withdrawing consent?" : "Why should the account be deleted?"}
                 className="w-full min-h-[44px] rounded-xl border border-[#292929] bg-[#111111] px-3.5 text-[13px] text-white placeholder-neutral-600 outline-none focus:border-white/30 transition-colors"
               />
             </div>
@@ -434,18 +476,20 @@ export function ParentDashboard({
             <label className="flex items-start gap-3 rounded-xl border border-[#292929] bg-[#111111] p-4 cursor-pointer">
               <input
                 type="checkbox"
-                checked={withdrawConfirmed}
-                onChange={(event) => setWithdrawConfirmed(event.target.checked)}
+                checked={confirmChecked}
+                onChange={(event) => setConfirmChecked(event.target.checked)}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-white"
               />
               <span className="text-[13px] text-neutral-300 leading-relaxed">
-                I understand this restricts the account immediately and starts deletion.
+                {confirmMode === "withdraw"
+                  ? "I understand this restricts the account immediately."
+                  : "I understand this asks our servers to delete the account and its data."}
               </span>
             </label>
 
-            {withdrawError && (
+            {confirmError && (
               <p role="alert" className="flex items-start gap-2 text-[11px] text-rose-300">
-                <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {withdrawError}
+                <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {confirmError}
               </p>
             )}
 
@@ -453,17 +497,17 @@ export function ParentDashboard({
               <Button
                 variant="danger"
                 fullWidth
-                onClick={() => void handleWithdraw()}
-                isLoading={withdrawing}
-                disabled={!withdrawConfirmed || withdrawing}
+                onClick={() => void runConfirmedAction()}
+                isLoading={confirmBusy}
+                disabled={!confirmChecked || confirmBusy}
               >
-                Confirm withdrawal
+                {confirmMode === "withdraw" ? "Confirm withdrawal" : "Confirm deletion"}
               </Button>
               <Button
                 variant="secondary"
                 fullWidth
-                onClick={() => setWithdrawOpen(false)}
-                disabled={withdrawing}
+                onClick={() => setConfirmMode(null)}
+                disabled={confirmBusy}
               >
                 Cancel
               </Button>

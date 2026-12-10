@@ -3,15 +3,14 @@
 // Full-screen states for a signed-in child account whose access depends on
 // guardian consent. Each screen is driven by the backend snapshot only.
 
-import React, { useState } from "react";
+import React from "react";
 import { AlertTriangle, LifeBuoy, LogOut, ShieldAlert, ShieldOff, UserX } from "lucide-react";
 import { Button } from "../ui/Button";
-import { Input } from "../ui/Input";
-import { ConsentShell, ConsentCard, ConsentError } from "./ConsentShell";
+import { ConsentShell, ConsentCard } from "./ConsentShell";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
 import { ONEDAY_CONTACT, APP_NAME } from "../../constants";
 import type { ParentalConsentSnapshot } from "../../types/parental";
-import { getDobValidationError, formatTimestamp } from "../../utils/parentConsent";
+import { formatTimestamp } from "../../utils/parentConsent";
 
 function SupportLink() {
   return (
@@ -201,62 +200,30 @@ export function ParentalIneligibleScreen({ onSignOut }: { onSignOut: () => void 
   );
 }
 
-export function DobConfirmationScreen({
-  onSubmit,
-  submitting,
-  error,
-  onSignOut,
-}: {
-  onSubmit: (dob: string) => void | Promise<void>;
-  submitting?: boolean;
-  error?: string | null;
-  onSignOut: () => void;
-}) {
-  const [dob, setDob] = useState("");
-  const [touched, setTouched] = useState(false);
-  const validation = touched ? getDobValidationError(dob) : null;
-  const missing = touched && !dob ? "Enter your date of birth to continue." : null;
-  const invalid = validation || missing;
-
+/**
+ * Shown when the backend reports `missing_dob`.
+ *
+ * The backend exposes no endpoint that lets this screen save a date of birth, so
+ * it explains the state instead of posting to an invented route. The account
+ * stays blocked until the backend can classify the age.
+ */
+export function MissingDobScreen({ onSignOut }: { onSignOut: () => void }) {
   return (
     <ConsentShell
       eyebrow="One detail missing"
-      title="Confirm your date of birth"
-      description="Your account doesn't have a date of birth yet, so we can't tell whether guardian approval is needed. This is the only thing standing between you and your dashboard."
+      title="We need your date of birth"
+      description="Your account doesn't have a date of birth on our servers, so we can't tell whether guardian approval is needed. Access stays paused until that is fixed."
     >
       <ConsentCard>
         <div className="flex items-start gap-3">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
           <p className="text-[13px] text-neutral-300 leading-relaxed">
-            Your date of birth is used to check age eligibility. It is never shown publicly, and it is
-            not shared with other users.
+            Your date of birth is only used to check age eligibility. It is never shown publicly.
+            Contact our team with the correct date and we will update the account, then you can sign
+            in again.
           </p>
         </div>
       </ConsentCard>
-
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setTouched(true);
-          if (!dob || getDobValidationError(dob)) return;
-          void onSubmit(dob);
-        }}
-        noValidate
-      >
-        <Input
-          label="Date of birth"
-          type="date"
-          value={dob}
-          onChange={(event) => setDob(event.target.value)}
-          error={invalid || undefined}
-          max={new Date().toISOString().slice(0, 10)}
-        />
-        <ConsentError>{error}</ConsentError>
-        <Button type="submit" size="lg" fullWidth isLoading={submitting}>
-          Confirm and continue
-        </Button>
-      </form>
 
       <div className="flex items-center justify-between text-[11px] text-neutral-600">
         <SupportLink />

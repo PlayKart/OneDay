@@ -62,10 +62,27 @@ function usePortalPath() {
   return { path, navigate };
 }
 
+/** `?child=<id>` selects the account on the consent screen. */
+function readChildIdFromQuery(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const value = new URLSearchParams(window.location.search).get("child");
+    return value ? value.trim() || null : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ParentPortal() {
   const { path, navigate } = usePortalPath();
-  const { status, session, error, next, signIn, logout } = useParentSession();
+  // The consent screen is reached from an invitation link, so its fragment token
+  // is exchanged through the invitation endpoint; every other page uses the
+  // login exchange.
+  const { status, session, error, next, signIn, logout } = useParentSession({
+    invitation: path === PARENT_ROUTES.consent,
+  });
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [childId] = useState<string | null>(() => readChildIdFromQuery());
 
   useEffect(() => {
     document.title = "Parent portal — OneDay";
@@ -144,6 +161,7 @@ export function ParentPortal() {
     return (
       <ParentConsentApproval
         email={session.email}
+        childId={childId}
         onDone={() => navigate(PARENT_ROUTES.dashboard)}
         onLogout={handleLogout}
       />
