@@ -6,6 +6,15 @@
 // not derive consent, age classification or eligibility on its own: the backend
 // is authoritative for all three, and these types only describe what it sends.
 
+/** Next step reported by the child-facing parental consent status endpoint. */
+export type ConsentNextStep =
+  | "dob"
+  | "guardian_details"
+  | "await_guardian"
+  | "active"
+  | "blocked"
+  | "none";
+
 /** Age classification reported by the backend. */
 export type AgeBand = "under_10" | "minor" | "adult" | "unknown";
 
@@ -80,9 +89,19 @@ export interface DeletionRequest {
 
 export interface ParentalConsentSnapshot {
   status: ConsentStatus;
+  /** Backend-reported consent status (alias of `status`). */
+  consentStatus?: ConsentStatus;
   ageBand: AgeBand;
   isMinor: boolean;
   consentRequired: boolean;
+  /** Backend-reported next step for the child flow. */
+  nextStep?: ConsentNextStep | string | null;
+  /** Backend-reported access status for the account. */
+  accessStatus?: string | null;
+  /** Email delivery result reported by request/resend endpoints. */
+  emailDelivery?: { sent: boolean; [key: string]: unknown } | null;
+  /** HTTP status captured for request/resend responses. */
+  statusCode?: number;
   /** Feature keys the backend currently permits for this account. */
   features: Record<string, boolean>;
   invitation: ConsentInvitation | null;

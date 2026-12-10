@@ -470,7 +470,19 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
       : "unknown";
 
   const isMinorRaw = pick<boolean>(source, ["isMinor", "is_minor"]);
-  const status = normalizeConsentStatus(pick(source, ["status", "consentStatus", "consent_status"]));
+  const consentStatus = normalizeConsentStatus(
+    pick(source, ["consentStatus", "consent_status", "status", "consent"])
+  );
+  const status = consentStatus;
+  const nextStepRaw = pick<string>(source, ["nextStep", "next_step"]);
+  const nextStep = typeof nextStepRaw === "string" && nextStepRaw.trim() ? nextStepRaw.trim() : null;
+  const accessStatusRaw = pick<string>(source, ["accessStatus", "access_status"]);
+  const accessStatus = typeof accessStatusRaw === "string" && accessStatusRaw.trim() ? accessStatusRaw.trim() : null;
+  const emailDeliveryRaw = pick<any>(source, ["emailDelivery", "email_delivery"]);
+  const emailDelivery =
+    emailDeliveryRaw && typeof emailDeliveryRaw === "object"
+      ? { sent: emailDeliveryRaw.sent === true, ...emailDeliveryRaw }
+      : null;
   const consentRequiredRaw = pick<boolean>(source, ["consentRequired", "consent_required"]);
 
   const featuresRaw = pick<Record<string, boolean>>(source, ["features", "permissions", "allowedFeatures"]);
@@ -483,6 +495,7 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
 
   return {
     status,
+    consentStatus: status,
     ageBand,
     isMinor: typeof isMinorRaw === "boolean" ? isMinorRaw : ageBand === "minor",
     consentRequired:
@@ -495,6 +508,9 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     account: normalizeAccount(pick(source, ["account", "child", "accountOverview"])),
     progress: readProgressSummary(source),
     deletion: normalizeDeletionRequest(pick(source, ["deletion", "deletionRequest", "deletion_request"])),
+    nextStep,
+    accessStatus,
+    emailDelivery,
   };
 }
 
@@ -508,6 +524,27 @@ export function resolveParentalAccess(
   snapshot: ParentalConsentSnapshot | null | undefined
 ): ParentalAccess {
   if (!snapshot) return "unavailable";
+
+  // The backend's nextStep is authoritative when present.
+  const nextStep =
+    typeof snapshot.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
+  if (nextStep) {
+    switch (nextStep) {
+      case "active":
+      case "none":
+        return "allow";
+      case "await_guardian":
+      case "guardian_details":
+        return "pending";
+      case "blocked":
+        return "declined";
+      case "dob":
+        return "missing_dob";
+      default:
+        break;
+    }
+  }
+
   switch (snapshot.status) {
     case "not_required":
     case "approved":

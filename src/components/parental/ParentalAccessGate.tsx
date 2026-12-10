@@ -55,6 +55,9 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     try {
       const next = await parentalApi.resendInvitation();
       setSnapshot(next);
+      if (next?.emailDelivery && next.emailDelivery.sent === false) {
+        setActionError("We could not send the email. Try again.");
+      }
     } catch (err: any) {
       setActionError(getConsentErrorMessage(err));
       // Re-read so the counters reflect the backend's decision.

@@ -144,6 +144,8 @@ export const PARENTAL_FEATURE_KEYS = {
 export const CONSENT_ERROR_COPY: Record<string, string> = {
   RESEND_LIMIT_REACHED:
     "You have reached the limit of 5 invitations in 24 hours. Try again once the window resets.",
+  NO_PENDING_CONSENT_REQUEST:
+    "There is no pending consent request to resend.",
   INVITATION_EXPIRED: "This invitation has expired. Send a new one to continue.",
   INVITATION_ALREADY_DECIDED: "A decision has already been recorded for this invitation.",
   CONSENT_ALREADY_APPROVED: "Consent is already approved for this account.",

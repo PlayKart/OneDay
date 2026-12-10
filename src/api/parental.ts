@@ -68,18 +68,56 @@ export const parentalApi = {
 
   /** POST /api/parental-consent/request — create the guardian invitation. */
   async requestConsent(input: ConsentRequestInput): Promise<ParentalConsentSnapshot> {
-    return readSnapshot(
-      apiClient.post(CHILD_PARENTAL_PATHS.request, {
-        guardianName: input.guardianName.trim(),
-        guardianEmail: input.guardianEmail.trim().toLowerCase(),
-        relationship: input.relationship,
-      })
-    );
+    const response = await apiClient.post(CHILD_PARENTAL_PATHS.request, {
+      guardian_full_name: input.guardianName.trim(),
+      guardian_email: input.guardianEmail.trim().toLowerCase(),
+      guardian_relationship: input.relationship,
+    });
+    const payload = response?.data?.data ?? response?.data;
+    const snapshot = normalizeParentalSnapshot(payload);
+    if (!snapshot) {
+      throw Object.assign(new Error("The server returned an unexpected parental consent response."), {
+        status: 502,
+      });
+    }
+    const emailDelivery =
+      payload?.emailDelivery && typeof payload.emailDelivery === "object"
+        ? payload.emailDelivery
+        : payload?.email_delivery && typeof payload.email_delivery === "object"
+        ? payload.email_delivery
+        : null;
+    if (emailDelivery) snapshot.emailDelivery = emailDelivery;
+    snapshot.statusCode = response?.status;
+    if (payload?.nextStep) snapshot.nextStep = payload.nextStep;
+    if (payload?.accessStatus || payload?.access_status) {
+      snapshot.accessStatus = payload.accessStatus || payload.access_status;
+    }
+    return snapshot;
   },
 
   /** POST /api/parental-consent/resend — the backend enforces the 5/24h limit. */
   async resendInvitation(): Promise<ParentalConsentSnapshot> {
-    return readSnapshot(apiClient.post(CHILD_PARENTAL_PATHS.resend, {}));
+    const response = await apiClient.post(CHILD_PARENTAL_PATHS.resend, {});
+    const payload = response?.data?.data ?? response?.data;
+    const snapshot = normalizeParentalSnapshot(payload);
+    if (!snapshot) {
+      throw Object.assign(new Error("The server returned an unexpected parental consent response."), {
+        status: 502,
+      });
+    }
+    const emailDelivery =
+      payload?.emailDelivery && typeof payload.emailDelivery === "object"
+        ? payload.emailDelivery
+        : payload?.email_delivery && typeof payload.email_delivery === "object"
+        ? payload.email_delivery
+        : null;
+    if (emailDelivery) snapshot.emailDelivery = emailDelivery;
+    snapshot.statusCode = response?.status;
+    if (payload?.nextStep) snapshot.nextStep = payload.nextStep;
+    if (payload?.accessStatus || payload?.access_status) {
+      snapshot.accessStatus = payload.accessStatus || payload.access_status;
+    }
+    return snapshot;
   },
 
   /**

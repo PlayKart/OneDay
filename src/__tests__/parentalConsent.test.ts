@@ -309,3 +309,40 @@ describe("Parent portal · login tokens and sessions", () => {
     assert.equal(isParentLoginLinkFresh(stale, 24, NOW), false);
   });
 });
+
+describe("Child parental consent · audited backend contract", () => {
+  it("reads nextStep, consentStatus, accessStatus and emailDelivery from the status payload", () => {
+    const snapshot = normalizeParentalSnapshot({
+      nextStep: "await_guardian",
+      consentStatus: "pending",
+      accessStatus: "restricted",
+      emailDelivery: { sent: false },
+      ageBand: "minor",
+    });
+    assert.ok(snapshot);
+    assert.equal(snapshot!.nextStep, "await_guardian");
+    assert.equal(snapshot!.consentStatus, "pending");
+    assert.equal(snapshot!.status, "pending");
+    assert.equal(snapshot!.accessStatus, "restricted");
+    assert.equal(snapshot!.emailDelivery?.sent, false);
+  });
+
+  it("uses the backend nextStep instead of guessing consent state", () => {
+    const active = normalizeParentalSnapshot({ nextStep: "active", consentStatus: "pending", ageBand: "minor" });
+    assert.equal(resolveParentalAccess(active), "allow");
+    const blocked = normalizeParentalSnapshot({ nextStep: "blocked", consentStatus: "declined", ageBand: "minor" });
+    assert.equal(resolveParentalAccess(blocked), "declined");
+    const dob = normalizeParentalSnapshot({ nextStep: "dob", consentStatus: "missing_dob", ageBand: "unknown" });
+    assert.equal(resolveParentalAccess(dob), "missing_dob");
+  });
+
+  it("treats a partial email delivery as not sent", () => {
+    const snapshot = normalizeParentalSnapshot({
+      nextStep: "await_guardian",
+      consentStatus: "pending",
+      emailDelivery: { sent: false, reason: "smtp_error" },
+      ageBand: "minor",
+    });
+    assert.equal(snapshot!.emailDelivery?.sent, false);
+  });
+});

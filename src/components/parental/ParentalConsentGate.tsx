@@ -35,6 +35,7 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
   const advanced = useRef(false);
 
   const invitationSent = Boolean(snapshot?.invitation) || Boolean(requestedEmail);
@@ -58,9 +59,10 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     setSubmitting(true);
     setError(null);
     try {
-      const next = await parentalApi.requestConsent({ ...input, });
+      const next = await parentalApi.requestConsent({ ...input });
       setRequestedEmail(input.guardianEmail);
       setSnapshot(next);
+      setEmailSent(next?.emailDelivery ? next.emailDelivery.sent === true : true);
     } catch (err: any) {
       setError(getConsentErrorMessage(err));
     } finally {
@@ -87,6 +89,11 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     try {
       const next = await parentalApi.resendInvitation();
       setSnapshot(next);
+      if (next?.emailDelivery && next.emailDelivery.sent === false) {
+        setError("We could not send the email. Try again.");
+      } else {
+        setError(null);
+      }
     } catch (err: any) {
       setError(getConsentErrorMessage(err));
       void handleRefresh();
@@ -169,8 +176,11 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
                   Waiting for parental approval
                 </h2>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  We sent a private approval link
-                  {requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"}.
+                  {emailSent === false
+                    ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
+                    : `We sent a private approval link${
+                        requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
+                      }.`}
                   You can finish the rest of onboarding once they approve.
                 </p>
               </div>
