@@ -151,8 +151,6 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   GUARDIAN_EMAIL_REQUIRED: "A parent or guardian email is required.",
   GUARDIAN_NAME_REQUIRED: "Enter your parent or guardian's full name.",
   RELATIONSHIP_REQUIRED: "Choose how this guardian is related to you.",
-  VERIFICATION_REQUIRED: "Identity verification must be completed before a decision can be made.",
-  VERIFICATION_FAILED: "Verification did not pass, so consent cannot be approved yet.",
   PARENT_SESSION_EXPIRED: "Your parent session has expired. Request a new sign-in link.",
   PARENT_SESSION_REVOKED: "This parent session is no longer valid. Sign in again.",
   FORBIDDEN: "This account is not authorised to view that child.",

@@ -19,7 +19,6 @@ import type {
   ParentSession,
   ParentalAccess,
   ParentalConsentSnapshot,
-  VerificationStatus,
 } from "../types/parental";
 import {
   ADULT_AGE,
@@ -160,14 +159,6 @@ const CONSENT_STATUSES: ConsentStatus[] = [
   "unknown",
 ];
 
-const VERIFICATION_STATUSES: VerificationStatus[] = [
-  "not_started",
-  "pending",
-  "verified",
-  "failed",
-  "unavailable",
-];
-
 function pick<T>(source: any, keys: string[]): T | undefined {
   if (!source || typeof source !== "object") return undefined;
   for (const key of keys) {
@@ -183,14 +174,6 @@ function normalizeConsentStatus(raw: unknown): ConsentStatus {
   if (value === "pending_consent" || value === "awaiting_guardian") return "pending";
   if ((CONSENT_STATUSES as string[]).includes(value)) return value as ConsentStatus;
   return "unknown";
-}
-
-function normalizeVerification(raw: unknown): VerificationStatus {
-  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  if ((VERIFICATION_STATUSES as string[]).includes(value)) return value as VerificationStatus;
-  if (value === "approved") return "verified";
-  if (value === "rejected" || value === "error") return "failed";
-  return "not_started";
 }
 
 export function normalizeInvitation(raw: any): ConsentInvitation | null {
@@ -251,9 +234,6 @@ export function normalizeConsentRecord(raw: any): ConsentRecord | null {
     approvedAt: pick<string>(raw, ["approvedAt", "approved_at"]) || null,
     declinedAt: pick<string>(raw, ["declinedAt", "declined_at"]) || null,
     withdrawnAt: pick<string>(raw, ["withdrawnAt", "withdrawn_at"]) || null,
-    verificationStatus: normalizeVerification(
-      pick(raw, ["verificationStatus", "verification_status"])
-    ),
   };
 }
 
@@ -330,19 +310,11 @@ export function normalizeChildSummary(raw: any): ParentChildSummary | null {
   const account = normalizeAccount(raw);
   if (!account) return null;
 
-  const record = normalizeConsentRecord(pick(raw, ["consent", "consentRecord"]));
-  const verificationRaw =
-    pick<string>(raw, ["verificationStatus", "verification_status"]) ??
-    (record ? record.verificationStatus : undefined);
-
   return {
     ...account,
-    consent: record,
+    consent: normalizeConsentRecord(pick(raw, ["consent", "consentRecord"])),
     progress: normalizeProgress(pick(raw, ["progress", "progressSummary"])),
     deletion: normalizeDeletionRequest(pick(raw, ["deletion", "deletionRequest"])),
-    // Left undefined when the backend reports nothing: the UI must not claim a
-    // verification state it did not receive.
-    verificationStatus: verificationRaw ? normalizeVerification(verificationRaw) : undefined,
     invitationId: pick<string>(raw, ["invitationId", "invitation_id"]) || null,
   };
 }

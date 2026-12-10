@@ -25,13 +25,6 @@ export type InvitationStatus = "pending" | "approved" | "declined" | "expired" |
 
 export type ParentRelationship = "parent" | "legal_guardian" | "authorised_guardian";
 
-export type VerificationStatus =
-  | "not_started"
-  | "pending"
-  | "verified"
-  | "failed"
-  | "unavailable";
-
 export interface ConsentInvitation {
   id: string;
   /** Guardian email as sent by the backend, already masked. */
@@ -54,7 +47,6 @@ export interface ConsentRecord {
   approvedAt: string | null;
   declinedAt: string | null;
   withdrawnAt: string | null;
-  verificationStatus: VerificationStatus;
 }
 
 /** Aggregate, backend-allowlisted progress. Never contains private content. */
@@ -111,8 +103,6 @@ export interface ParentChildSummary extends ParentAccountOverview {
   progress: ParentProgressSummary | null;
   deletion: DeletionRequest | null;
   consent: ConsentRecord | null;
-  /** Reported by the child summary; never assumed by the UI. */
-  verificationStatus?: VerificationStatus;
   /** Only present when the backend includes it in the child payload. */
   invitationId?: string | null;
 }
@@ -123,16 +113,6 @@ export interface ParentSession {
   /** ISO timestamp reported by the backend; never computed locally. */
   expiresAt: string | null;
   verifiedAt: string | null;
-}
-
-export interface ParentInvitationDetail {
-  invitationId: string;
-  child: ParentAccountOverview;
-  consentVersion: string;
-  verificationStatus: VerificationStatus;
-  actionable: boolean;
-  expiresAt: string | null;
-  alreadyDecided: boolean;
 }
 
 export interface ConsentRequestInput {

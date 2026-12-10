@@ -20,7 +20,6 @@ import type {
   DeletionRequest,
   ParentChildSummary,
   ParentSession,
-  VerificationStatus,
 } from "../types/parental";
 import {
   normalizeChildList,
@@ -253,20 +252,6 @@ export const parentApi = {
     );
   },
 
-  /** POST /api/parent-portal/verification/start — begin provider verification. */
-  async startVerification(input: {
-    childId: string;
-    invitationId?: string | null;
-  }): Promise<{ verificationUrl: string | null }> {
-    const body: Record<string, unknown> = { childId: input.childId };
-    if (input.invitationId) body.invitationId = input.invitationId;
-    const response = await parentClient.post(PARENT_PORTAL_PATHS.verificationStart, body);
-    const data = unwrapPayload(response.data) || {};
-    return {
-      verificationUrl: data.verificationUrl || data.url || data.redirectUrl || null,
-    };
-  },
-
   /** POST /api/parent-portal/children/:childId/withdraw — stop consent. */
   async withdrawConsent(childId: string, reason?: string): Promise<DeletionRequest | null> {
     const response = await parentClient.post(withdrawPath(childId), {
@@ -292,10 +277,3 @@ export const parentApi = {
     await parentClient.post(correctionRequestPath(childId), { message: message.trim() });
   },
 };
-
-/** Verification status reported by a child summary, defaulting to "not started". */
-export function readVerificationStatus(
-  child: ParentChildSummary | null | undefined
-): VerificationStatus {
-  return child?.verificationStatus || child?.consent?.verificationStatus || "not_started";
-}

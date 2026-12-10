@@ -3,73 +3,30 @@
 // Guardian consent review and decision.
 //
 // Data comes from the two parent endpoints that exist:
-//   GET /api/parent-portal/children            → pending invitations
-//   GET /api/parent-portal/children/:id/summary → consent, verification, progress
+//   GET /api/parent-portal/children              → linked accounts
+//   GET /api/parent-portal/children/:id/summary  → consent record and progress
 // and the decision is recorded through
 //   POST /api/parent-portal/consent/approve | /consent/decline
 //
-// Order is enforced in the UI and re-checked by the backend:
-//   1. open the invitation,
-//   2. complete provider identity / adult verification,
-//   3. read the consent notice,
-//   4. explicitly approve or decline.
+// The order is: open the invitation, read the consent notice, then explicitly
+// approve or decline. There is no upload step: the invitation email itself is
+// the guardian's proof of control over that mailbox, and the backend re-checks
+// everything before it records the decision.
+//
 // No optimistic success state is shown: the result screen appears only after the
-// POST resolves and the summary is re-read.
+// POST resolves.
 
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  BadgeCheck,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, BadgeCheck, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
 import { parentApi } from "../../api/parentClient";
-import type { ParentChildSummary, VerificationStatus } from "../../types/parental";
+import type { ParentChildSummary } from "../../types/parental";
 import { formatTimestamp } from "../../utils/parentConsent";
 import { CONSENT_NOTICE_SECTIONS } from "../../constants/parental";
 import { cn } from "../../lib/utils";
 
 type DecisionResult = "approved" | "declined" | null;
-
-const VERIFICATION_COPY: Record<VerificationStatus, { label: string; tone: string; help: string }> = {
-  not_started: {
-    label: "Not started",
-    tone: "border-white/10 bg-white/5 text-neutral-300",
-    help: "Verify your identity and that you are an adult to continue.",
-  },
-  pending: {
-    label: "Verification in progress",
-    tone: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    help: "Finish the verification steps in the window that opened, then reload this page.",
-  },
-  verified: {
-    label: "Verified adult guardian",
-    tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-    help: "Your identity and adult status are confirmed.",
-  },
-  failed: {
-    label: "Verification failed",
-    tone: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    help: "We can't record approval without a successful verification. You can retry.",
-  },
-  unavailable: {
-    label: "Verification unavailable",
-    tone: "border-white/10 bg-white/5 text-neutral-400",
-    help: "The verification provider isn't reachable right now. Try again shortly.",
-  },
-};
-
-const NOT_REPORTED = {
-  label: "Verification status not reported",
-  tone: "border-white/10 bg-white/5 text-neutral-400",
-  help: "Our servers didn't send a verification status for this request. They check it again when you approve.",
-};
 
 export function ParentConsentApproval({
   onDone,
@@ -85,8 +42,6 @@ export function ParentConsentApproval({
   const [child, setChild] = useState<ParentChildSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [startingVerification, setStartingVerification] = useState(false);
-  const [checkingVerification, setCheckingVerification] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState<"approve" | "decline" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -127,40 +82,6 @@ export function ParentConsentApproval({
   useEffect(() => {
     void reload();
   }, [reload]);
-
-  const startVerification = async () => {
-    if (!child) return;
-    setStartingVerification(true);
-    setActionError(null);
-    try {
-      const { verificationUrl } = await parentApi.startVerification({
-        childId: child.childId,
-        invitationId: child.invitationId ?? null,
-      });
-      if (verificationUrl) {
-        window.open(verificationUrl, "_blank", "noopener,noreferrer");
-      }
-      // The provider decides the outcome. Re-read the summary instead of
-      // assuming a verified state.
-      await reload(true);
-    } catch (err: any) {
-      setActionError(err?.message || "We couldn't start verification.");
-    } finally {
-      setStartingVerification(false);
-    }
-  };
-
-  const checkVerification = async () => {
-    setCheckingVerification(true);
-    setActionError(null);
-    try {
-      await reload(true);
-    } catch (err: any) {
-      setActionError(err?.message || "We couldn't check verification status.");
-    } finally {
-      setCheckingVerification(false);
-    }
-  };
 
   const decide = async (decision: "approve" | "decline") => {
     if (!child) return;
@@ -257,14 +178,6 @@ export function ParentConsentApproval({
     );
   }
 
-  const verificationStatus = child.verificationStatus ?? child.consent?.verificationStatus;
-  const verification = verificationStatus ? VERIFICATION_COPY[verificationStatus] : NOT_REPORTED;
-  const verified = verificationStatus === "verified";
-  const statusUnknown = !verificationStatus;
-  const blockedReason = verified || statusUnknown
-    ? null
-    : "Complete identity verification before approving.";
-
   return (
     <ParentShell
       title="Consent request"
@@ -291,57 +204,7 @@ export function ParentConsentApproval({
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
-          1. Verify your identity
-        </h2>
-        <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-wider",
-                verification.tone
-              )}
-            >
-              <ShieldCheck size={12} /> {verification.label}
-            </span>
-            {verificationStatus === "pending" && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
-                <Loader2 size={12} className="animate-spin" /> Reload after you finish
-              </span>
-            )}
-          </div>
-          <p className="text-[13px] text-neutral-400 leading-relaxed">{verification.help}</p>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button
-              size="md"
-              onClick={() => void startVerification()}
-              isLoading={startingVerification}
-              leftIcon={<ExternalLink size={15} />}
-              disabled={verified}
-            >
-              {verificationStatus === "not_started" ? "Start verification" : "Restart verification"}
-            </Button>
-            <Button
-              size="md"
-              variant="secondary"
-              onClick={() => void checkVerification()}
-              isLoading={checkingVerification}
-              leftIcon={<RefreshCw size={15} />}
-            >
-              Check status
-            </Button>
-          </div>
-
-          <p className="text-[11px] text-neutral-600 leading-relaxed">
-            Verification happens with our identity provider in a separate window. This page never
-            shows a verified state until our servers report it.
-          </p>
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
-          2. Read the consent notice
+          1. Read the consent notice
         </h2>
         <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
           {CONSENT_NOTICE_SECTIONS.map((section) => (
@@ -355,7 +218,7 @@ export function ParentConsentApproval({
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
-          3. Record your decision
+          2. Record your decision
         </h2>
         <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
           <p className="text-[13px] text-neutral-400 leading-relaxed">
@@ -378,17 +241,6 @@ export function ParentConsentApproval({
             </span>
           </label>
 
-          {blockedReason && (
-            <p className="flex items-start gap-2 text-[11px] font-medium text-amber-300">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {blockedReason}
-            </p>
-          )}
-          {statusUnknown && (
-            <p className="flex items-start gap-2 text-[11px] font-medium text-neutral-500">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0" /> No verification status was
-              reported for this request. Our servers check it again when you approve.
-            </p>
-          )}
           {actionError && (
             <p role="alert" className="flex items-start gap-2 text-[11px] font-medium text-rose-300">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {actionError}
@@ -401,7 +253,7 @@ export function ParentConsentApproval({
               fullWidth
               onClick={() => void decide("approve")}
               isLoading={submitting === "approve"}
-              disabled={!confirmed || Boolean(blockedReason) || submitting !== null}
+              disabled={!confirmed || submitting !== null}
               leftIcon={<CheckCircle2 size={16} />}
             >
               Approve consent

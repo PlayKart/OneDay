@@ -28,7 +28,6 @@ export const PARENT_PORTAL_PATHS = {
   children: "/api/parent-portal/children",
   approve: "/api/parent-portal/consent/approve",
   decline: "/api/parent-portal/consent/decline",
-  verificationStart: "/api/parent-portal/verification/start",
   logout: "/api/parent-portal/logout",
 } as const;
 
@@ -65,7 +64,6 @@ export const IMPLEMENTED_BACKEND_PATHS: string[] = [
   "/api/parent-portal/children/:childId/summary",
   PARENT_PORTAL_PATHS.approve,
   PARENT_PORTAL_PATHS.decline,
-  PARENT_PORTAL_PATHS.verificationStart,
   "/api/parent-portal/children/:childId/withdraw",
   "/api/parent-portal/children/:childId/delete",
   "/api/parent-portal/children/:childId/correction-request",
@@ -92,9 +90,7 @@ export const PARENT_CONTRACT_UNKNOWNS = [
   "Exact JSON request body field names for /api/parental-consent/request (guardian name, email, relationship).",
   "Exact JSON response body of GET /api/parental-consent/status (status, age band, invitation counters, feature allowlist).",
   "Where the invitation id for /consent/approve and /consent/decline comes from.",
-  "Whether verification status is exposed in the child summary payload, and under which key.",
   "The CSRF mechanism: the API's CORS allow-list has no custom CSRF header, so no CSRF header is sent.",
   "The parent session cookie name and SameSite policy.",
-  "The redirect URL the backend uses for GET /api/parent-portal/verification/callback.",
-  "The field names of POST /api/parent-portal/login/request and the two token exchanges.",
+  "The field names of POST /api/parent-portal/login/request and the two token exchanges."
 ] as const;

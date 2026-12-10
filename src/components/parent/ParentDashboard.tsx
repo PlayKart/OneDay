@@ -38,10 +38,8 @@ function statusTone(value: string) {
   switch (value) {
     case "approved":
     case "active":
-    case "verified":
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
     case "pending":
-    case "not_started":
       return "border-amber-500/30 bg-amber-500/10 text-amber-300";
     case "declined":
     case "withdrawn":
@@ -317,10 +315,6 @@ export function ParentDashboard({
             <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
               <Row label="Current consent version" value={selected.consent?.version || "—"} />
               <Row label="Approval date" value={formatTimestamp(selected.consent?.approvedAt)} />
-              <Row
-                label="Verification status"
-                value={(selected.verificationStatus || selected.consent?.verificationStatus || "not reported").replace(/_/g, " ")}
-              />
               <div className="p-5 space-y-3">
                 <p className="text-[13px] text-neutral-400 leading-relaxed">
                   Withdrawing consent restricts the account immediately. Deleting the account asks our

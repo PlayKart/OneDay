@@ -34,7 +34,6 @@ describe("Parental API contract · backend paths", () => {
     assert.equal(PARENT_PORTAL_PATHS.children, "/api/parent-portal/children");
     assert.equal(PARENT_PORTAL_PATHS.approve, "/api/parent-portal/consent/approve");
     assert.equal(PARENT_PORTAL_PATHS.decline, "/api/parent-portal/consent/decline");
-    assert.equal(PARENT_PORTAL_PATHS.verificationStart, "/api/parent-portal/verification/start");
     assert.equal(PARENT_PORTAL_PATHS.logout, "/api/parent-portal/logout");
   });
 
@@ -130,7 +129,6 @@ describe("Parental API contract · parent payload normalization", () => {
     assert.equal(list[0].childId, "c_1");
     assert.equal(list[0].consentStatus, "pending");
     assert.equal(list[0].progress?.enabled, false);
-    assert.equal(list[0].verificationStatus, undefined);
     assert.equal(list[1].accountStatus, "restricted");
     // A bare "restricted" account status is not read as a consent decision.
     assert.equal(list[1].consentStatus, "unknown");
@@ -140,15 +138,71 @@ describe("Parental API contract · parent payload normalization", () => {
     const summary = normalizeChildSummary({
       childId: "c_1",
       child: { displayName: "Sam", accountStatus: "active" },
-      consent: { version: "2026-05", approved_at: "2026-05-02T00:00:00.000Z", verificationStatus: "verified" },
+      consent: { version: "2026-05", approved_at: "2026-05-02T00:00:00.000Z" },
       progress: { enabled: true, totalHabits: 3, currentStreak: 7 },
       deletion: { status: "requested", requestedAt: "2026-05-03T00:00:00.000Z" },
     });
 
     assert.equal(summary?.childId, "c_1");
     assert.equal(summary?.consent?.version, "2026-05");
-    assert.equal(summary?.verificationStatus, "verified");
     assert.equal(summary?.progress?.currentStreak, 7);
     assert.equal(summary?.deletion?.status, "requested");
+  });
+
+  it("keeps private child content out of the parent summary", () => {
+    const summary = normalizeChildSummary({
+      childId: "c_1",
+      displayName: "Sam",
+      consentStatus: "approved",
+      progress: { enabled: true, currentStreak: 7 },
+      habits: [{ id: "h1", name: "Read 20 pages" }],
+      coachMessages: [{ role: "user", content: "private" }],
+      notes: "private note",
+    });
+
+    assert.ok(summary);
+    const keys = Object.keys(summary!);
+    for (const privateKey of ["habits", "coachMessages", "coach", "notes", "messages", "activity"]) {
+      assert.equal(keys.includes(privateKey), false, privateKey);
+    }
+    assert.equal(summary!.progress?.currentStreak, 7);
+  });
+});
+
+describe("OneDay Verify removal", () => {
+  it("has no identity-document or verification-provider code in src", () => {
+    const banned: Array<{ label: string; pattern: RegExp }> = [
+      { label: "OneDay Verify", pattern: /oneday\s*verify/i },
+      { label: "Aadhaar", pattern: /aadhaar|aadhar/i },
+      { label: "passport", pattern: /passport/i },
+      { label: "driving licence", pattern: /driving[ _-]?licen[cs]e/i },
+      { label: "identity document", pattern: /identity[ _-]?document/i },
+      { label: "document type", pattern: /documentType|document_type/i },
+      { label: "image quality", pattern: /imageQuality|image_quality/i },
+      { label: "OCR", pattern: /\bOCR\b|ocrResult/ },
+      { label: "verification route", pattern: /verification\/|verificationStart|startVerification/ },
+      { label: "verification status", pattern: /verificationStatus|verification_status|VerificationStatus/ },
+      { label: "verification error code", pattern: /VERIFICATION_(REQUIRED|FAILED|PENDING)/ },
+    ];
+
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) {
+          if (entry === "__tests__") continue;
+          walk(full);
+          continue;
+        }
+        if (!/\.(ts|tsx)$/.test(entry)) continue;
+        const text = readFileSync(full, "utf8");
+        for (const rule of banned) {
+          if (rule.pattern.test(text)) offenders.push(`${full}: ${rule.label}`);
+        }
+      }
+    };
+    walk("src");
+
+    assert.deepEqual(offenders, []);
   });
 });

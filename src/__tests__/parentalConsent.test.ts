@@ -207,10 +207,10 @@ describe("Parental consent · invitation lifecycle", () => {
     const camel = normalizeParentalSnapshot({
       status: "approved",
       ageBand: "minor",
-      consent: { version: "2026-05", approvedAt: NOW.toISOString(), verificationStatus: "verified" },
+      consent: { version: "2026-05", approvedAt: NOW.toISOString() },
     });
     assert.equal(camel?.consent?.version, "2026-05");
-    assert.equal(camel?.consent?.verificationStatus, "verified");
+    assert.equal(camel?.consent?.approvedAt, NOW.toISOString());
 
     assert.equal(normalizeParentalSnapshot(null), null);
     assert.equal(normalizeParentalSnapshot({ status: "pending" })?.isMinor, false);

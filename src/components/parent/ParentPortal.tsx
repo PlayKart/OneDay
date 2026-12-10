@@ -120,7 +120,7 @@ export function ParentPortal() {
       <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center gap-3">
         <Loader2 size={18} className="animate-spin text-neutral-500" />
         <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-          Verifying guardian session
+          Checking guardian session
         </span>
       </div>
     );
