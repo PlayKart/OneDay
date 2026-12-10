@@ -31,6 +31,12 @@ export function childSummaryPath(childId: string): string {
   return `/api/parent-portal/children/${encodeURIComponent(childId)}/summary`;
 }
 
+export function consentNoticePath(childId: string): string {
+  return `/api/parent-portal/children/${encodeURIComponent(childId)}/consent-notice`;
+}
+
+export const childConsentNoticePath = consentNoticePath;
+
 export function withdrawPath(childId: string): string {
   return `/api/parent-portal/children/${encodeURIComponent(childId)}/withdraw`;
 }
@@ -59,6 +65,7 @@ export const IMPLEMENTED_BACKEND_PATHS: string[] = [
   PARENT_PORTAL_PATHS.me,
   PARENT_PORTAL_PATHS.children,
   "/api/parent-portal/children/:childId/summary",
+  "/api/parent-portal/children/:childId/consent-notice",
   PARENT_PORTAL_PATHS.approve,
   PARENT_PORTAL_PATHS.decline,
   "/api/parent-portal/children/:childId/withdraw",

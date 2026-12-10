@@ -15,6 +15,7 @@ import type {
   DeletionRequest,
   ParentAccountOverview,
   ParentChildSummary,
+  ParentConsentNotice,
   ParentProgressSummary,
   ParentSession,
   ParentalAccess,
@@ -664,4 +665,169 @@ export function canResend(
   now: Date = new Date()
 ): boolean {
   return getResendAvailability(invitation, now).allowed;
+}
+
+/** Normalize the consent notice returned by the backend. */
+export function normalizeConsentNotice(raw: any): ParentConsentNotice | null {
+  if (!raw || typeof raw !== "object") return null;
+
+  const source = raw?.notice && typeof raw.notice === "object" ? raw.notice : raw;
+  const nestedNotice =
+    raw?.notice && typeof raw.notice === "object"
+      ? raw.notice
+      : raw?.consentNotice && typeof raw.consentNotice === "object"
+      ? raw.consentNotice
+      : null;
+
+  const title =
+    (typeof nestedNotice?.title === "string" && nestedNotice.title.trim()
+      ? nestedNotice.title.trim()
+      : null) ||
+    (typeof nestedNotice?.heading === "string" && nestedNotice.heading.trim()
+      ? nestedNotice.heading.trim()
+      : null) ||
+    (typeof raw?.title === "string" && raw.title.trim() ? raw.title.trim() : null) ||
+    (typeof raw?.heading === "string" && raw.heading.trim() ? raw.heading.trim() : null);
+
+  const body =
+    (typeof nestedNotice?.body === "string" && nestedNotice.body.trim()
+      ? nestedNotice.body.trim()
+      : null) ||
+    (typeof nestedNotice?.text === "string" && nestedNotice.text.trim()
+      ? nestedNotice.text.trim()
+      : null) ||
+    (typeof nestedNotice?.content === "string" && nestedNotice.content.trim()
+      ? nestedNotice.content.trim()
+      : null) ||
+    (typeof raw?.body === "string" && raw.body.trim() ? raw.body.trim() : null) ||
+    (typeof raw?.text === "string" && raw.text.trim() ? raw.text.trim() : null) ||
+    (typeof raw?.content === "string" && raw.content.trim() ? raw.content.trim() : null);
+
+  const topLevelVersion =
+    (typeof raw?.consentVersion === "string" && raw.consentVersion.trim()
+      ? raw.consentVersion.trim()
+      : null) ||
+    (typeof raw?.consent_version === "string" && raw.consent_version.trim()
+      ? raw.consent_version.trim()
+      : null);
+
+  const topLevelHash =
+    (typeof raw?.noticeHash === "string" && raw.noticeHash.trim()
+      ? raw.noticeHash.trim()
+      : null) ||
+    (typeof raw?.notice_hash === "string" && raw.notice_hash.trim()
+      ? raw.notice_hash.trim()
+      : null);
+
+  const nestedVersion =
+    (typeof nestedNotice?.version === "string" && nestedNotice.version.trim()
+      ? nestedNotice.version.trim()
+      : null) ||
+    (typeof nestedNotice?.consentVersion === "string" && nestedNotice.consentVersion.trim()
+      ? nestedNotice.consentVersion.trim()
+      : null) ||
+    topLevelVersion;
+
+  const nestedHash =
+    (typeof nestedNotice?.bodyHash === "string" && nestedNotice.bodyHash.trim()
+      ? nestedNotice.bodyHash.trim()
+      : null) ||
+    (typeof nestedNotice?.body_hash === "string" && nestedNotice.body_hash.trim()
+      ? nestedNotice.body_hash.trim()
+      : null) ||
+    (typeof nestedNotice?.noticeHash === "string" && nestedNotice.noticeHash.trim()
+      ? nestedNotice.noticeHash.trim()
+      : null) ||
+    topLevelHash;
+
+  const childIdRaw = pick<string>(raw, ["childId", "child_id"]);
+  const approvableRaw = pick<boolean>(raw, ["approvable", "canApprove", "isApprovable"]);
+  const approvable = approvableRaw === false ? false : true;
+  const approvalBlockedReason =
+    (typeof raw?.approvalBlockedReason === "string" && raw.approvalBlockedReason.trim()
+      ? raw.approvalBlockedReason.trim()
+      : null) ||
+    (typeof raw?.approval_blocked_reason === "string" && raw.approval_blocked_reason.trim()
+      ? raw.approval_blocked_reason.trim()
+      : null) ||
+    (typeof raw?.blockedReason === "string" && raw.blockedReason.trim()
+      ? raw.blockedReason.trim()
+      : null);
+
+  const noticeObj =
+    title || body || nestedVersion || nestedHash
+      ? {
+          title,
+          body,
+          version: nestedVersion,
+          bodyHash: nestedHash,
+        }
+      : null;
+
+  return {
+    childId: childIdRaw ? String(childIdRaw) : null,
+    consentVersion: topLevelVersion ?? nestedVersion ?? null,
+    noticeHash: topLevelHash ?? nestedHash ?? null,
+    notice: noticeObj,
+    title,
+    body,
+    approvable,
+    approvalBlockedReason,
+  };
+}
+
+/** True when the top-level and nested version/hash values agree. */
+export function consentNoticeValuesMatch(notice: any): boolean {
+  if (!notice || typeof notice !== "object") return false;
+  const topLevelVersion =
+    typeof notice.consentVersion === "string" ? notice.consentVersion.trim() : "";
+  const topLevelHash =
+    typeof notice.noticeHash === "string" ? notice.noticeHash.trim() : "";
+  const nested = notice.notice && typeof notice.notice === "object" ? notice.notice : notice;
+  const nestedVersion =
+    typeof nested.version === "string" ? nested.version.trim() : "";
+  const nestedHash =
+    typeof nested.bodyHash === "string"
+      ? nested.bodyHash.trim()
+      : typeof nested.noticeHash === "string"
+      ? nested.noticeHash.trim()
+      : "";
+  return Boolean(
+    topLevelVersion &&
+      topLevelHash &&
+      nestedVersion &&
+      nestedHash &&
+      topLevelVersion === nestedVersion &&
+      topLevelHash === nestedHash
+  );
+}
+
+export const hasMatchingConsentNoticeValues = consentNoticeValuesMatch;
+export const noticeValuesMatch = consentNoticeValuesMatch;
+export const consentNoticeMatches = consentNoticeValuesMatch;
+
+/** Returns the values that must be sent on approval, or null when they are missing or mismatched. */
+export function getConsentNoticeApprovalValues(notice: any): { consentVersion: string; noticeHash: string } | null {
+  if (!consentNoticeValuesMatch(notice)) return null;
+  const nested = notice.notice && typeof notice.notice === "object" ? notice.notice : notice;
+  const consentVersion = String(
+    (typeof nested.version === "string" && nested.version.trim()) ||
+      (typeof notice.consentVersion === "string" && notice.consentVersion.trim()) ||
+      ""
+  ).trim();
+  const noticeHash = String(
+    (typeof nested.bodyHash === "string" && nested.bodyHash.trim()) ||
+      (typeof nested.noticeHash === "string" && nested.noticeHash.trim()) ||
+      (typeof notice.noticeHash === "string" && notice.noticeHash.trim()) ||
+      ""
+  ).trim();
+  if (!consentVersion || !noticeHash) return null;
+  return { consentVersion, noticeHash };
+}
+
+export function canApproveConsentNotice(notice: any): boolean {
+  if (!notice || typeof notice !== "object") return false;
+  if (notice.approvable === false) return false;
+  if (notice.approvalBlockedReason) return false;
+  return consentNoticeValuesMatch(notice);
 }

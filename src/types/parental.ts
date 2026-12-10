@@ -111,6 +111,29 @@ export interface ParentChildSummary extends ParentAccountOverview {
   noticeHash?: string | null;
 }
 
+/** Consent notice returned by GET /api/parent-portal/children/:childId/consent-notice. */
+export interface ParentConsentNotice {
+  childId: string | null;
+  /** Top-level consent version reported by the backend. */
+  consentVersion: string | null;
+  /** Top-level notice hash reported by the backend. */
+  noticeHash: string | null;
+  /** The notice the guardian must read. */
+  notice: {
+    title: string | null;
+    body: string | null;
+    version: string | null;
+    bodyHash: string | null;
+  } | null;
+  /** Convenience copies of the notice fields. */
+  title: string | null;
+  body: string | null;
+  /** Whether the backend currently allows approval. */
+  approvable: boolean;
+  /** Reason approval is blocked, when approvable is false. */
+  approvalBlockedReason: string | null;
+}
+
 /** Input for POST /api/parent-portal/consent/approve. */
 export interface ParentApprovalInput {
   childId: string;

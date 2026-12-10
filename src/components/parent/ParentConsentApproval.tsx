@@ -20,10 +20,16 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, BadgeCheck, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
-import { MISSING_CONSENT_DETAILS_COPY, hasConsentDetails, parentApi } from "../../api/parentClient";
-import type { ParentChildSummary } from "../../types/parental";
+import {
+  CONSENT_NOTICE_MISMATCH_COPY,
+  CONSENT_NOTICE_MISSING_COPY,
+  MISSING_CONSENT_DETAILS_COPY,
+  hasConsentDetails,
+  parentApi,
+} from "../../api/parentClient";
+import type { ParentChildSummary, ParentConsentNotice } from "../../types/parental";
+import { consentNoticeValuesMatch, getConsentNoticeApprovalValues } from "../../utils/parentConsent";
 import { formatTimestamp } from "../../utils/parentConsent";
-import { CONSENT_NOTICE_SECTIONS } from "../../constants/parental";
 import { cn } from "../../lib/utils";
 
 type DecisionResult = "approved" | "declined" | null;
@@ -40,6 +46,8 @@ export function ParentConsentApproval({
   childId?: string | null;
 }) {
   const [child, setChild] = useState<ParentChildSummary | null>(null);
+  const [notice, setNotice] = useState<ParentConsentNotice | null>(null);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -72,6 +80,17 @@ export function ParentConsentApproval({
         setChild(next);
         if (next.consentStatus === "approved") setResult("approved");
         else if (next.consentStatus === "declined") setResult("declined");
+
+        // The notice is authoritative: its title, body, version and hash all
+        // come from the backend, never from this file.
+        try {
+          const loadedNotice = await parentApi.getConsentNotice(next.childId);
+          setNotice(loadedNotice);
+          setNoticeError(loadedNotice ? null : CONSENT_NOTICE_MISSING_COPY);
+        } catch (err: any) {
+          setNotice(null);
+          setNoticeError(err?.message || CONSENT_NOTICE_MISSING_COPY);
+        }
       } catch (err: any) {
         setLoadError(err?.message || "We couldn't load this invitation.");
       } finally {
@@ -90,33 +109,60 @@ export function ParentConsentApproval({
 
     setActionError(null);
 
-    // The version and hash must come from the backend. If either is missing, the
-    // screen explains the problem and sends nothing — no invented values.
-    const consentVersion = child.consent?.version ?? null;
-    const noticeHash = child.noticeHash ?? child.consent?.noticeHash ?? null;
-    if (decision === "approve" && !hasConsentDetails({ consentVersion, noticeHash })) {
-      setActionError(MISSING_CONSENT_DETAILS_COPY);
-      return;
-    }
+    if (decision === "approve") {
+      if (!notice) {
+        setActionError(noticeError || CONSENT_NOTICE_MISSING_COPY);
+        return;
+      }
+      if (notice.approvable === false) {
+        setActionError(notice.approvalBlockedReason || "Approval is not available right now.");
+        return;
+      }
+      if (!consentNoticeValuesMatch(notice)) {
+        setActionError(CONSENT_NOTICE_MISMATCH_COPY);
+        return;
+      }
+      const approvalValues = getConsentNoticeApprovalValues(notice);
+      if (!approvalValues) {
+        setActionError(MISSING_CONSENT_DETAILS_COPY);
+        return;
+      }
+      const consentVersion = approvalValues.consentVersion;
+      const noticeHash = approvalValues.noticeHash;
+      if (!hasConsentDetails({ consentVersion, noticeHash })) {
+        setActionError(MISSING_CONSENT_DETAILS_COPY);
+        return;
+      }
 
-    setSubmitting(decision);
-    try {
-      if (decision === "approve") {
+      setSubmitting(decision);
+      try {
         await parentApi.approveConsent({
           childId: child.childId,
           consentVersion,
           noticeHash,
           progressAccess,
         });
-      } else {
-        // A decline is not an approval payload: only the child is required.
-        await parentApi.declineConsent({ childId: child.childId });
+
+        const fresh = await parentApi.getChildSummary(child.childId, child);
+        if (fresh) setChild(fresh);
+        setResult("approved");
+      } catch (err: any) {
+        setActionError(err?.message || "We couldn't record that decision. Try again.");
+      } finally {
+        setSubmitting(null);
       }
+      return;
+    }
+
+    setSubmitting(decision);
+    try {
+      // A decline is not an approval payload: only the child is required.
+      await parentApi.declineConsent({ childId: child.childId });
 
       // Confirm from the backend before showing anything as decided.
       const fresh = await parentApi.getChildSummary(child.childId, child);
       if (fresh) setChild(fresh);
-      setResult(decision === "approve" ? "approved" : "declined");
+      setResult("declined");
     } catch (err: any) {
       setActionError(err?.message || "We couldn't record that decision. Try again.");
     } finally {
@@ -215,21 +261,46 @@ export function ParentConsentApproval({
         <InfoTile label="Child account" value={child.displayName} />
         <InfoTile label="Account status" value={child.accountStatus.replace(/_/g, " ")} />
         <InfoTile label="Consent status" value={child.consentStatus.replace(/_/g, " ")} />
-        <InfoTile label="Consent version" value={child.consent?.version || "—"} />
+        <InfoTile
+          label="Consent version"
+          value={notice?.consentVersion || notice?.notice?.version || child.consent?.version || "—"}
+        />
       </section>
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
           1. Read the consent notice
         </h2>
-        <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
-          {CONSENT_NOTICE_SECTIONS.map((section) => (
-            <div key={section.id} className="p-5 space-y-1.5">
-              <h3 className="text-[13px] font-bold text-white">{section.title}</h3>
-              <p className="text-[13px] text-neutral-400 leading-relaxed">{section.body}</p>
+        {noticeError ? (
+          <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.04] p-5 space-y-3">
+            <p className="flex items-start gap-2 text-sm text-rose-200">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              {noticeError}
+            </p>
+            <Button variant="secondary" onClick={() => void reload(true)}>
+              Retry
+            </Button>
+          </div>
+        ) : !notice ? (
+          <div className="flex items-center gap-3 text-sm text-neutral-400">
+            <Loader2 size={16} className="animate-spin" /> Loading the consent notice…
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-3">
+            <h3 className="text-[13px] font-bold text-white">
+              {notice.title || notice.notice?.title || "Consent notice"}
+            </h3>
+            <div className="text-[13px] text-neutral-400 leading-relaxed whitespace-pre-wrap">
+              {notice.body || notice.notice?.body}
             </div>
-          ))}
-        </div>
+            {notice.approvalBlockedReason && (
+              <p role="alert" className="flex items-start gap-2 text-[11px] font-medium text-rose-300">
+                <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                {notice.approvalBlockedReason}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
@@ -283,7 +354,13 @@ export function ParentConsentApproval({
               fullWidth
               onClick={() => void decide("approve")}
               isLoading={submitting === "approve"}
-              disabled={!confirmed || submitting !== null}
+              disabled={
+                !confirmed ||
+                submitting !== null ||
+                !notice ||
+                notice.approvable === false ||
+                !consentNoticeValuesMatch(notice)
+              }
               leftIcon={<CheckCircle2 size={16} />}
             >
               Approve consent

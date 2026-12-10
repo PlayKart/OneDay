@@ -24,6 +24,7 @@ import type {
   DeletionRequest,
   ParentApprovalInput,
   ParentChildSummary,
+  ParentConsentNotice,
   ParentDeclineInput,
   ParentInvitationExchange,
   ParentLoginExchange,
@@ -32,6 +33,7 @@ import type {
 import {
   normalizeChildList,
   normalizeChildSummary,
+  normalizeConsentNotice,
   normalizeParentSession,
 } from "../utils/parentConsent";
 import {
@@ -49,6 +51,7 @@ import {
 import {
   PARENT_PORTAL_PATHS,
   childSummaryPath,
+  consentNoticePath,
   correctionRequestPath,
   deleteChildPath,
   withdrawPath,
@@ -278,6 +281,12 @@ parentClient.interceptors.response.use(
 export const MISSING_CONSENT_DETAILS_COPY =
   "The server did not send the consent version or notice hash. Reload the page and try again.";
 
+export const CONSENT_NOTICE_MISMATCH_COPY =
+  "The consent notice details do not match. Reload the page and try again.";
+
+export const CONSENT_NOTICE_MISSING_COPY =
+  "The consent notice could not be loaded. Reload the page and try again.";
+
 /**
  * Body for POST /api/parent-portal/consent/approve.
  *
@@ -423,6 +432,27 @@ export const parentApi = {
     const raw = unwrapPayload(response.data) || {};
     const detail = raw.child || raw.account || raw;
     return normalizeChildSummary({ ...(fallback || {}), ...detail, ...raw, childId });
+  },
+
+  /** GET /api/parent-portal/children/:childId/consent-notice — the notice to review. */
+  async getConsentNotice(childId: string): Promise<ParentConsentNotice | null> {
+    const response = await parentClient.get(consentNoticePath(childId));
+    const data = unwrapPayload(response.data) || {};
+    return normalizeConsentNotice({ ...data, childId });
+  },
+
+  /** Aliases kept for callers that use a different verb. */
+  async fetchConsentNotice(childId: string): Promise<ParentConsentNotice | null> {
+    return this.getConsentNotice(childId);
+  },
+  async loadConsentNotice(childId: string): Promise<ParentConsentNotice | null> {
+    return this.getConsentNotice(childId);
+  },
+  async retrieveConsentNotice(childId: string): Promise<ParentConsentNotice | null> {
+    return this.getConsentNotice(childId);
+  },
+  async getNotice(childId: string): Promise<ParentConsentNotice | null> {
+    return this.getConsentNotice(childId);
   },
 
   /** POST /api/parent-portal/consent/approve — the backend re-checks everything. */
