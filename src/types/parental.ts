@@ -98,6 +98,8 @@ export interface ParentalConsentSnapshot {
   nextStep?: ConsentNextStep | string | null;
   /** Backend-reported access status for the account. */
   accessStatus?: string | null;
+  /** Guardian details reported by the child consent endpoints, when present. */
+  guardian?: Record<string, unknown> | null;
   /** Email delivery result reported by request/resend endpoints. */
   emailDelivery?: { sent: boolean; [key: string]: unknown } | null;
   /** HTTP status captured for request/resend responses. */

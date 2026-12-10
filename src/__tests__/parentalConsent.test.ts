@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
@@ -19,6 +19,9 @@ import {
   normalizeProgress,
   resolveParentalAccess,
 } from "../utils/parentConsent";
+import { apiClient } from "../api/client";
+import { parentalApi } from "../api/parental";
+
 import {
   clearUsedParentTokens,
   isParentLoginLinkFresh,
@@ -344,5 +347,221 @@ describe("Child parental consent · audited backend contract", () => {
       ageBand: "minor",
     });
     assert.equal(snapshot!.emailDelivery?.sent, false);
+  });
+});
+
+describe("Child parental consent · nested consent unwrap", () => {
+  it("unwraps the nested consent object and keeps outer metadata", () => {
+    const snapshot = normalizeParentalSnapshot({
+      success: true,
+      status: "success",
+      consent: {
+        nextStep: "await_guardian",
+        consentStatus: "pending",
+        accessStatus: "restricted",
+        ageBand: "minor",
+        guardian: { fullName: "Pat Parent", email: "pat@example.com", relationship: "parent" },
+      },
+      emailDelivery: { sent: true, provider: "smtp" },
+    });
+
+    assert.ok(snapshot);
+    assert.equal(snapshot!.nextStep, "await_guardian");
+    assert.equal(snapshot!.consentStatus, "pending");
+    assert.equal(snapshot!.status, "pending");
+    assert.equal(snapshot!.accessStatus, "restricted");
+    assert.equal(snapshot!.ageBand, "minor");
+    assert.equal(snapshot!.emailDelivery?.sent, true);
+    assert.equal((snapshot!.guardian as any)?.fullName, "Pat Parent");
+    assert.equal((snapshot!.guardian as any)?.email, "pat@example.com");
+  });
+
+  it("does not confuse a partial outer status with the consent status", () => {
+    const snapshot = normalizeParentalSnapshot({
+      success: true,
+      status: "partial",
+      consent: {
+        nextStep: "await_guardian",
+        consentStatus: "pending",
+        accessStatus: "restricted",
+        ageBand: "minor",
+      },
+      emailDelivery: { sent: false, reason: "smtp_error" },
+    });
+
+    assert.ok(snapshot);
+    assert.equal(snapshot!.status, "pending");
+    assert.equal(snapshot!.consentStatus, "pending");
+    assert.equal(snapshot!.emailDelivery?.sent, false);
+  });
+
+  it("still handles the legacy flat shape", () => {
+    const snapshot = normalizeParentalSnapshot({
+      nextStep: "active",
+      consentStatus: "approved",
+      accessStatus: "active",
+      ageBand: "minor",
+    });
+    assert.ok(snapshot);
+    assert.equal(snapshot!.nextStep, "active");
+    assert.equal(snapshot!.consentStatus, "approved");
+  });
+
+  it("reads guardian fields in snake_case", () => {
+    const snapshot = normalizeParentalSnapshot({
+      success: true,
+      status: "success",
+      consent: {
+        nextStep: "await_guardian",
+        consentStatus: "pending",
+        ageBand: "minor",
+        guardian_full_name: "Pat Parent",
+        guardian_email: "pat@example.com",
+        guardian_relationship: "legal_guardian",
+      },
+    });
+    assert.ok(snapshot);
+    assert.equal((snapshot!.guardian as any)?.fullName, "Pat Parent");
+    assert.equal((snapshot!.guardian as any)?.email, "pat@example.com");
+    assert.equal((snapshot!.guardian as any)?.relationship, "legal_guardian");
+  });
+});
+
+describe("Child parental consent · endpoint responses", () => {
+  const originalAdapter = (apiClient.defaults as any).adapter;
+
+  afterEach(() => {
+    (apiClient.defaults as any).adapter = originalAdapter;
+  });
+
+  it("getStatus unwraps a 200 nested consent response", async () => {
+    (apiClient.defaults as any).adapter = async () => ({
+      data: {
+        success: true,
+        status: "success",
+        consent: {
+          nextStep: "guardian_details",
+          consentStatus: "missing_dob",
+          accessStatus: "restricted",
+          ageBand: "unknown",
+        },
+      },
+      status: 200,
+      statusText: "200",
+      headers: {},
+      config: {},
+    });
+
+    const snapshot = await parentalApi.getStatus();
+    assert.equal(snapshot.nextStep, "guardian_details");
+    assert.equal(snapshot.consentStatus, "missing_dob");
+    assert.equal(snapshot.accessStatus, "restricted");
+    assert.equal(snapshot.ageBand, "unknown");
+  });
+
+  it("requestConsent handles a 201 success with email sent", async () => {
+    (apiClient.defaults as any).adapter = async () => ({
+      data: {
+        success: true,
+        status: "success",
+        consent: {
+          nextStep: "await_guardian",
+          consentStatus: "pending",
+          accessStatus: "restricted",
+          ageBand: "minor",
+        },
+        emailDelivery: { sent: true },
+      },
+      status: 201,
+      statusText: "201",
+      headers: {},
+      config: {},
+    });
+
+    const snapshot = await parentalApi.requestConsent({
+      guardianName: "Pat",
+      guardianEmail: "pat@example.com",
+      relationship: "parent",
+    });
+    assert.equal(snapshot.statusCode, 201);
+    assert.equal(snapshot.emailDelivery?.sent, true);
+    assert.equal(snapshot.nextStep, "await_guardian");
+  });
+
+  it("requestConsent handles a 202 partial email delivery", async () => {
+    (apiClient.defaults as any).adapter = async () => ({
+      data: {
+        success: true,
+        status: "partial",
+        consent: {
+          nextStep: "await_guardian",
+          consentStatus: "pending",
+          accessStatus: "restricted",
+          ageBand: "minor",
+        },
+        emailDelivery: { sent: false, reason: "smtp_error" },
+      },
+      status: 202,
+      statusText: "202",
+      headers: {},
+      config: {},
+    });
+
+    const snapshot = await parentalApi.requestConsent({
+      guardianName: "Pat",
+      guardianEmail: "pat@example.com",
+      relationship: "parent",
+    });
+    assert.equal(snapshot.statusCode, 202);
+    assert.equal(snapshot.emailDelivery?.sent, false);
+    assert.equal(snapshot.status, "pending");
+  });
+
+  it("resendInvitation handles a 200 success", async () => {
+    (apiClient.defaults as any).adapter = async () => ({
+      data: {
+        success: true,
+        status: "success",
+        consent: {
+          nextStep: "await_guardian",
+          consentStatus: "pending",
+          accessStatus: "restricted",
+          ageBand: "minor",
+        },
+        emailDelivery: { sent: true },
+      },
+      status: 200,
+      statusText: "200",
+      headers: {},
+      config: {},
+    });
+
+    const snapshot = await parentalApi.resendInvitation();
+    assert.equal(snapshot.statusCode, 200);
+    assert.equal(snapshot.emailDelivery?.sent, true);
+  });
+
+  it("resendInvitation handles a 202 partial email delivery", async () => {
+    (apiClient.defaults as any).adapter = async () => ({
+      data: {
+        success: true,
+        status: "partial",
+        consent: {
+          nextStep: "await_guardian",
+          consentStatus: "pending",
+          accessStatus: "restricted",
+          ageBand: "minor",
+        },
+        emailDelivery: { sent: false },
+      },
+      status: 202,
+      statusText: "202",
+      headers: {},
+      config: {},
+    });
+
+    const snapshot = await parentalApi.resendInvitation();
+    assert.equal(snapshot.statusCode, 202);
+    assert.equal(snapshot.emailDelivery?.sent, false);
   });
 });

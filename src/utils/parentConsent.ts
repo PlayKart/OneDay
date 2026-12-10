@@ -450,12 +450,78 @@ export function normalizeDeletionRequest(raw: any): DeletionRequest | null {
 }
 
 /**
+ * True when an object looks like the child consent container the backend now
+ * returns under the `consent` property, rather than a consent record.
+ */
+function isConsentContainer(value: any): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = [
+    "nextStep",
+    "next_step",
+    "consentStatus",
+    "consent_status",
+    "accessStatus",
+    "access_status",
+    "ageBand",
+    "age_band",
+    "ageClassification",
+    "age_classification",
+    "guardian",
+    "guardianDetails",
+    "guardian_details",
+    "features",
+    "invitation",
+    "parentInvitation",
+    "parent_invitation",
+  ];
+  return keys.some((key) => value[key] !== undefined && value[key] !== null);
+}
+
+function normalizeGuardian(raw: any): Record<string, unknown> | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) return null;
+  const result: Record<string, unknown> = { ...raw };
+  const fullName = pick<string>(raw, [
+    "fullName",
+    "full_name",
+    "guardianFullName",
+    "guardian_full_name",
+    "name",
+    "guardianName",
+    "guardian_name",
+  ]);
+  if (fullName !== undefined) result.fullName = fullName;
+  const email = pick<string>(raw, ["email", "guardianEmail", "guardian_email"]);
+  if (email !== undefined) result.email = email;
+  const relationship = pick<string>(raw, [
+    "relationship",
+    "guardianRelationship",
+    "guardian_relationship",
+  ]);
+  if (relationship !== undefined) result.relationship = relationship;
+  return result;
+}
+
+/**
  * Normalize the backend status payload. Accepts both camelCase (the API client
  * already converts keys) and snake_case, plus a `{ data: ... }` envelope.
+ *
+ * The backend now returns the child consent information inside a nested
+ * `consent` object. The outer object keeps response metadata such as
+ * `success`, `status` ("success" or "partial") and `emailDelivery`. Those are
+ * never read as consent state.
  */
 export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | null {
   if (!raw || typeof raw !== "object") return null;
-  const source = raw.parental || raw.data?.parental || raw.data || raw;
+  const outer = raw.data?.data ?? raw.data ?? raw;
+  if (!outer || typeof outer !== "object") return null;
+
+  const nestedConsent =
+    outer.consent && typeof outer.consent === "object" && !Array.isArray(outer.consent)
+      ? outer.consent
+      : null;
+  const consentContainer = isConsentContainer(nestedConsent) ? nestedConsent : null;
+  const source = consentContainer || outer;
 
   const ageBandRaw = String(
     pick<string>(source, ["ageBand", "age_band", "ageClassification", "age_classification"]) || "unknown"
@@ -478,7 +544,11 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
   const nextStep = typeof nextStepRaw === "string" && nextStepRaw.trim() ? nextStepRaw.trim() : null;
   const accessStatusRaw = pick<string>(source, ["accessStatus", "access_status"]);
   const accessStatus = typeof accessStatusRaw === "string" && accessStatusRaw.trim() ? accessStatusRaw.trim() : null;
-  const emailDeliveryRaw = pick<any>(source, ["emailDelivery", "email_delivery"]);
+  // Outer response metadata wins for email delivery; the nested consent object
+  // may not repeat it.
+  const emailDeliveryRaw =
+    pick<any>(outer, ["emailDelivery", "email_delivery"]) ??
+    pick<any>(source, ["emailDelivery", "email_delivery"]);
   const emailDelivery =
     emailDeliveryRaw && typeof emailDeliveryRaw === "object"
       ? { sent: emailDeliveryRaw.sent === true, ...emailDeliveryRaw }
@@ -503,11 +573,54 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
         ? consentRequiredRaw
         : status === "pending" || status === "declined" || status === "withdrawn" || status === "expired",
     features,
-    invitation: normalizeInvitation(pick(source, ["invitation", "parentInvitation", "parent_invitation"])),
-    consent: normalizeConsentRecord(pick(source, ["consent", "consentRecord", "consent_record"])),
-    account: normalizeAccount(pick(source, ["account", "child", "accountOverview"])),
-    progress: readProgressSummary(source),
-    deletion: normalizeDeletionRequest(pick(source, ["deletion", "deletionRequest", "deletion_request"])),
+    invitation: normalizeInvitation(
+      pick(source, ["invitation", "parentInvitation", "parent_invitation"]) ??
+        pick(outer, ["invitation", "parentInvitation", "parent_invitation"])
+    ),
+    consent: normalizeConsentRecord(
+      pick(source, ["consent", "consentRecord", "consent_record"]) ??
+        (consentContainer
+          ? null
+          : pick(outer, ["consent", "consentRecord", "consent_record"]))
+    ),
+    account: normalizeAccount(
+      pick(source, ["account", "child", "accountOverview"]) ??
+        pick(outer, ["account", "child", "accountOverview"])
+    ),
+    guardian: normalizeGuardian(
+      (() => {
+        const direct =
+          pick<any>(source, ["guardian", "guardianDetails", "guardian_details"]) ??
+          pick<any>(outer, ["guardian", "guardianDetails", "guardian_details"]);
+        if (direct && typeof direct === "object" && !Array.isArray(direct)) return direct;
+        const flatSource = direct ? null : source;
+        const flat: Record<string, unknown> = {};
+        const fn = pick<string>(flatSource, [
+          "guardianFullName",
+          "guardian_full_name",
+          "guardianName",
+          "guardian_name",
+          "fullName",
+          "full_name",
+          "name",
+        ]);
+        if (fn !== undefined) flat.fullName = fn;
+        const em = pick<string>(flatSource, ["guardianEmail", "guardian_email", "email"]);
+        if (em !== undefined) flat.email = em;
+        const rel = pick<string>(flatSource, [
+          "guardianRelationship",
+          "guardian_relationship",
+          "relationship",
+        ]);
+        if (rel !== undefined) flat.relationship = rel;
+        return Object.keys(flat).length ? flat : null;
+      })()
+    ),
+    progress: readProgressSummary(source) ?? readProgressSummary(outer),
+    deletion: normalizeDeletionRequest(
+      pick(source, ["deletion", "deletionRequest", "deletion_request"]) ??
+        pick(outer, ["deletion", "deletionRequest", "deletion_request"])
+    ),
     nextStep,
     accessStatus,
     emailDelivery,
