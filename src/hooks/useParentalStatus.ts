@@ -13,7 +13,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parentalApi, getConsentErrorMessage } from "../api/parental";
-import type { ParentalConsentSnapshot } from "../types/parental";
+import type { ParentalAccessCode, ParentalConsentSnapshot } from "../types/parental";
+import { getParentalAccessFailure } from "../utils/parentalAccess";
 
 export type ParentalStatusState = "idle" | "loading" | "ready" | "error";
 
@@ -37,6 +38,7 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
   );
   const [state, setState] = useState<ParentalStatusState>(cached ? "ready" : "idle");
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<ParentalAccessCode | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
 
   const apply = useCallback(
@@ -62,17 +64,20 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
 
       setState("loading");
       setError(null);
+      setErrorCode(null);
 
       const run = (async () => {
         try {
           const next = await parentalApi.getStatus();
           apply(next, uid);
+          setErrorCode(null);
           setState("ready");
         } catch (err: any) {
-          // A 404/501 means the endpoint is not mounted; a 502 marker means the
-          // route answered without a consent payload. Both keep the gate closed.
+          // A refusal code decides the screen; anything else stays a retryable
+          // error. Both keep the gate closed.
           cache.delete(uid);
           setSnapshotState(null);
+          setErrorCode(getParentalAccessFailure(err)?.code ?? null);
           setError(getConsentErrorMessage(err));
           setState("error");
         } finally {
@@ -108,6 +113,7 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
     snapshot,
     state,
     error,
+    errorCode,
     refresh,
     setSnapshot: (next: ParentalConsentSnapshot | null) => {
       setSnapshotState(next);

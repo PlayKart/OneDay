@@ -6,16 +6,47 @@
 //
 // Under 10 → blocked. 10–17 → guardian request. 18+ → the gate is skipped by the
 // caller, never by this component's own age maths.
+//
+// On mount it re-reads the backend status, so a returning minor sees the real
+// waiting, declined, withdrawn, deletion or DOB state instead of a second
+// request form. The backend always stays authoritative.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { signOut } from "firebase/auth";
 import { ArrowLeft, LifeBuoy, ShieldCheck } from "lucide-react";
+import { auth } from "../../lib/firebase";
 import { Button } from "../ui/Button";
 import { ParentalConsentForm } from "./ParentalConsentForm";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
 import { ConsentCard } from "./ConsentShell";
+import {
+  MissingDobScreen,
+  ParentalDeletionPendingScreen,
+  ParentalGuestRestrictedScreen,
+  ParentalIneligibleScreen,
+  ParentalNotClassifiedScreen,
+  ParentalRestrictedScreen,
+} from "./ParentalAccessScreens";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
-import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
-import { formatTimestamp, getAgeBand, maskEmail } from "../../utils/parentConsent";
+import type {
+  ConsentNextStep,
+  ConsentRequestInput,
+  ParentalAccess,
+  ParentalConsentSnapshot,
+} from "../../types/parental";
+import {
+  formatTimestamp,
+  getAgeBand,
+  maskEmail,
+  resolveParentalAccess,
+  wasConsentEmailSent,
+} from "../../utils/parentConsent";
+import {
+  getParentalAccessFailure,
+  type ParentalAccessFailure,
+} from "../../utils/parentalAccess";
+import { userService } from "../../services/userService";
+import { useStore } from "../../store/useStore";
 import { ONEDAY_CONTACT } from "../../constants";
 
 export interface ParentalConsentGateProps {
@@ -25,21 +56,36 @@ export interface ParentalConsentGateProps {
   onBack: () => void;
 }
 
+const PENDING_STEPS: ConsentNextStep[] = ["await_guardian", "guardian_details"];
+
 export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalConsentGateProps) {
   const band = getAgeBand(age);
   const eligible = band === "minor" || band === "adult";
 
   const [snapshot, setSnapshot] = useState<ParentalConsentSnapshot | null>(null);
+  const [failure, setFailure] = useState<ParentalAccessFailure | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [savingDob, setSavingDob] = useState(false);
   const advanced = useRef(false);
 
-  const invitationSent = Boolean(snapshot?.invitation) || Boolean(requestedEmail);
-  const approved = snapshot?.status === "approved";
+  const access: ParentalAccess | null = snapshot
+    ? resolveParentalAccess(snapshot)
+    : failure?.access ?? null;
+
+  const nextStep =
+    typeof snapshot?.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
+  const invitationSent =
+    Boolean(snapshot?.invitation) ||
+    Boolean(requestedEmail) ||
+    PENDING_STEPS.includes(nextStep as ConsentNextStep) ||
+    snapshot?.status === "pending";
+
+  const approved = access === "allow";
 
   const advance = useCallback(() => {
     if (advanced.current) return;
@@ -47,13 +93,53 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     onApproved();
   }, [onApproved]);
 
-  // An adult classification (or a backend that says no consent is needed) skips
-  // the gate. This is the backend's answer, not a local age calculation.
+  // Only a backend answer advances the gate.
   useEffect(() => {
-    if (snapshot && (snapshot.status === "not_required" || snapshot.status === "approved")) {
-      advance();
-    }
+    if (snapshot && resolveParentalAccess(snapshot) === "allow") advance();
   }, [snapshot, advance]);
+
+  // Read the authoritative state as soon as the gate opens.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await parentalApi.getStatus();
+        if (cancelled) return;
+        setSnapshot(next);
+        setFailure(null);
+        if (next.emailDelivery) setEmailSent(next.emailDelivery.sent === true);
+      } catch (err: any) {
+        if (cancelled) return;
+        setFailure(getParentalAccessFailure(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSignOut = useCallback(() => {
+    void signOut(auth);
+  }, []);
+
+  const handleCreateAccount = useCallback(() => {
+    void signOut(auth).finally(() => {
+      if (typeof window !== "undefined") window.location.assign("/landing");
+    });
+  }, []);
+
+  const handleSaveDob = useCallback(async (value: string) => {
+    setSavingDob(true);
+    try {
+      await userService.updateProfile({ dob: value, date_of_birth: value });
+      await useStore.getState().refreshFromBackend();
+      const next = await parentalApi.getStatus();
+      setSnapshot(next);
+      setFailure(null);
+    } finally {
+      setSavingDob(false);
+    }
+  }, []);
 
   const handleSubmit = async (input: ConsentRequestInput) => {
     setSubmitting(true);
@@ -62,8 +148,11 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
       const next = await parentalApi.requestConsent({ ...input });
       setRequestedEmail(input.guardianEmail);
       setSnapshot(next);
-      setEmailSent(next?.emailDelivery ? next.emailDelivery.sent === true : true);
+      setFailure(null);
+      const delivered = wasConsentEmailSent(next);
+      setEmailSent(delivered === null ? true : delivered);
     } catch (err: any) {
+      setFailure(getParentalAccessFailure(err));
       setError(getConsentErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -76,7 +165,9 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     try {
       const next = await parentalApi.getConsentStatus();
       setSnapshot(next);
+      setFailure(null);
     } catch (err: any) {
+      setFailure(getParentalAccessFailure(err));
       setError(getConsentErrorMessage(err));
     } finally {
       setRefreshing(false);
@@ -89,18 +180,74 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     try {
       const next = await parentalApi.resendInvitation();
       setSnapshot(next);
-      if (next?.emailDelivery && next.emailDelivery.sent === false) {
-        setError("We could not send the email. Try again.");
-      } else {
-        setError(null);
+      setFailure(null);
+      if (wasConsentEmailSent(next) === false) {
+        setError("We could not send the email. Use Resend invitation to try again.");
       }
     } catch (err: any) {
+      setFailure(getParentalAccessFailure(err));
       setError(getConsentErrorMessage(err));
       void handleRefresh();
     } finally {
       setResending(false);
     }
   };
+
+  // A refusal code decides the whole screen.
+  if (failure?.access === "guest_restricted" || access === "guest_restricted") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalGuestRestrictedScreen
+          onSignOut={handleSignOut}
+          onCreateAccount={handleCreateAccount}
+        />
+      </div>
+    );
+  }
+
+  if (access === "deletion_pending") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalDeletionPendingScreen onSignOut={handleSignOut} />
+      </div>
+    );
+  }
+
+  if (access === "ineligible") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalIneligibleScreen onSignOut={handleSignOut} />
+      </div>
+    );
+  }
+
+  if (access === "declined") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />
+      </div>
+    );
+  }
+
+  if (access === "missing_dob") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <MissingDobScreen onSignOut={handleSignOut} onSaveDob={handleSaveDob} />
+      </div>
+    );
+  }
+
+  if (access === "not_classified") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalNotClassifiedScreen
+          onSignOut={handleSignOut}
+          onRetry={() => void handleRefresh()}
+          retrying={refreshing}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 z-20 flex flex-col bg-[#0d0d0d] overflow-y-auto">
@@ -204,6 +351,11 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
           </>
         )}
 
+        {savingDob && (
+          <p role="status" className="text-[11px] text-slate-500">
+            Saving your date of birth…
+          </p>
+        )}
       </div>
     </div>
   );

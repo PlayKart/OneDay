@@ -3,33 +3,42 @@
 // Session gate for an existing account.
 //
 // Mounted once around the protected app. It asks the backend for the account's
-// consent state and renders the matching experience. A child session is never
+// access state and renders the matching experience. A child session is never
 // allowed through on cached or client-side state: only an explicit backend
-// `not_required` / `approved` status renders the application.
+// `not_required` / `approved` / `active` answer renders the application.
 //
-// There is no pass-through. If the backend answers 404, 501 or an unexpected
-// payload, the gate shows an error screen and stays closed.
+// The gate also handles the backend's PARENTAL_ACCESS_* refusal codes. A guest
+// session gets an account-creation prompt; the prompt never claims the guest is
+// an adult and never changes the backend decision.
 
 import React, { useCallback, useState } from "react";
 import { signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { useStore } from "../../store/useStore";
-import { useParentalStatus } from "../../hooks/useParentalStatus";
+import { invalidateParentalStatus, useParentalStatus } from "../../hooks/useParentalStatus";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
-import { resolveParentalAccess } from "../../utils/parentConsent";
+import { resolveParentalAccess, wasConsentEmailSent } from "../../utils/parentConsent";
+import { userService } from "../../services/userService";
+import { REGISTRATION_PATH } from "../../constants/parental";
 import {
   MissingDobScreen,
+  ParentalDeletionPendingScreen,
+  ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalNotClassifiedScreen,
   ParentalPendingScreen,
   ParentalRestrictedScreen,
   ParentalStatusError,
-  ParentalStatusLoading,
 } from "./ParentalAccessScreens";
+import { ParentalAccessLock } from "./ParentalAccessLock";
 
 export function ParentalAccessGate({ children }: { children: React.ReactNode }) {
   const firebaseUser = useStore((state) => state.firebaseUser);
   const uid = firebaseUser?.uid ?? null;
-  const { snapshot, state, error, refresh, setSnapshot } = useParentalStatus(uid, Boolean(uid));
+  const { snapshot, state, error, errorCode, refresh, setSnapshot } = useParentalStatus(
+    uid,
+    Boolean(uid)
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
@@ -37,6 +46,18 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
 
   const handleSignOut = useCallback(() => {
     void signOut(auth);
+  }, []);
+
+  /**
+   * Registering needs a real account, so the guest session is ended first and
+   * the browser goes to the public start page. No protected route is opened.
+   */
+  const handleCreateAccount = useCallback(() => {
+    void signOut(auth).finally(() => {
+      if (typeof window !== "undefined") {
+        window.location.assign(REGISTRATION_PATH);
+      }
+    });
   }, []);
 
   const handleRefresh = useCallback(async () => {
@@ -55,7 +76,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     try {
       const next = await parentalApi.resendInvitation();
       setSnapshot(next);
-      if (next?.emailDelivery && next.emailDelivery.sent === false) {
+      if (wasConsentEmailSent(next) === false) {
         setActionError("We could not send the email. Try again.");
       }
     } catch (err: any) {
@@ -67,13 +88,42 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     }
   }, [refresh, setSnapshot]);
 
+  /** Save a corrected date of birth, then re-read the backend answer. */
+  const handleSaveDob = useCallback(
+    async (dob: string) => {
+      await userService.updateProfile({ dob, date_of_birth: dob });
+      await useStore.getState().refreshFromBackend();
+      invalidateParentalStatus(uid);
+      await refresh();
+    },
+    [uid, refresh]
+  );
+
   if (!uid) return <>{children}</>;
 
   if (state === "idle" || (state === "loading" && !snapshot)) {
-    return <ParentalStatusLoading />;
+    return (
+      <div className="min-h-[100dvh] bg-[#000000] flex flex-col items-center justify-center gap-4 text-white">
+        <div className="w-8 h-8 border-2 border-white/10 border-t-white rounded-full animate-spin" />
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+          Checking your account…
+        </p>
+      </div>
+    );
   }
 
   if (state === "error" || !snapshot) {
+    if (errorCode) {
+      return (
+        <ParentalAccessLock
+          code={errorCode}
+          onSignOut={handleSignOut}
+          onCreateAccount={handleCreateAccount}
+          onRetry={() => void handleRefresh()}
+          retrying={refreshing}
+        />
+      );
+    }
     return (
       <ParentalStatusError
         message={error || "We couldn't reach our servers."}
@@ -103,9 +153,26 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     case "declined":
       return <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />;
     case "missing_dob":
-      return <MissingDobScreen onSignOut={handleSignOut} />;
+      return <MissingDobScreen onSignOut={handleSignOut} onSaveDob={handleSaveDob} />;
     case "ineligible":
       return <ParentalIneligibleScreen onSignOut={handleSignOut} />;
+    case "guest_restricted":
+      return (
+        <ParentalGuestRestrictedScreen
+          onSignOut={handleSignOut}
+          onCreateAccount={handleCreateAccount}
+        />
+      );
+    case "deletion_pending":
+      return <ParentalDeletionPendingScreen onSignOut={handleSignOut} />;
+    case "not_classified":
+      return (
+        <ParentalNotClassifiedScreen
+          onSignOut={handleSignOut}
+          onRetry={() => void handleRefresh()}
+          retrying={refreshing}
+        />
+      );
     default:
       return (
         <ParentalStatusError

@@ -4,7 +4,10 @@
 // Kept in one place so the child flow and the parent portal always say the same
 // thing about what is collected, what a guardian can see and how to withdraw.
 
-import type { ParentRelationship } from "../types/parental";
+import type { ParentRelationship, ParentalAccessCode } from "../types/parental";
+
+/** Public entry point that starts account creation. */
+export const REGISTRATION_PATH = "/landing";
 
 /** Minimum age allowed to use OneDay at all. */
 export const MINIMUM_AGE = 10;
@@ -140,6 +143,53 @@ export const PARENTAL_FEATURE_KEYS = {
   progression: "progression",
 } as const;
 
+/** Plain-language copy for each backend parental-access refusal code. */
+export const PARENTAL_ACCESS_COPY: Record<
+  ParentalAccessCode,
+  { title: string; description: string }
+> = {
+  PARENTAL_ACCESS_GUEST_RESTRICTED: {
+    title: "Create an account to continue",
+    description:
+      "Guest sessions cannot use personal features. Create a free OneDay account and confirm your date of birth to continue. If you are under 18, a parent or guardian must approve the account first.",
+  },
+  PARENTAL_ACCESS_NOT_CLASSIFIED: {
+    title: "We can't confirm your account type yet",
+    description:
+      "Your account is not classed as an adult or a minor yet, so personal features stay locked. Retry the check. If it keeps happening, contact support.",
+  },
+  PARENTAL_ACCESS_DOB_REQUIRED: {
+    title: "We need your date of birth",
+    description:
+      "Your date of birth is missing or not valid, so we can't tell whether guardian approval is needed. Correct it to continue. Access stays paused until then.",
+  },
+  PARENTAL_ACCESS_CONSENT_PENDING: {
+    title: "Waiting for parental approval",
+    description:
+      "A parent or guardian still has to approve this account. Personal features stay locked until our servers record that approval.",
+  },
+  PARENTAL_ACCESS_INELIGIBLE: {
+    title: "OneDay is for ages 10 and older",
+    description:
+      "This account is below the minimum age, so it cannot use personal features. A parent or guardian can ask us to correct the date of birth.",
+  },
+  PARENTAL_ACCESS_CONSENT_WITHDRAWN: {
+    title: "Guardian consent was withdrawn",
+    description:
+      "The guardian who approved this account has since withdrawn consent. Access is paused and the account stays restricted.",
+  },
+  PARENTAL_ACCESS_DELETION_PENDING: {
+    title: "This account is being deleted",
+    description:
+      "A deletion request is in progress, so personal features stay locked. We will only report the account as deleted once our servers confirm it.",
+  },
+  PARENTAL_ACCESS_CHECK_FAILED: {
+    title: "We couldn't confirm your account status",
+    description:
+      "The account check did not finish, so access stays locked. Retry in a moment, or sign out and back in.",
+  },
+};
+
 /** Friendly copy for backend error codes returned by the consent endpoints. */
 export const CONSENT_ERROR_COPY: Record<string, string> = {
   RESEND_LIMIT_REACHED:
@@ -163,5 +213,21 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   CSRF_TOKEN_MISSING: "Your security check expired. Reload the page and try again.",
   PARENT_PROGRESS_SUMMARY_DISABLED:
     "Progress sharing is turned off for this account right now.",
+  PARENTAL_ACCESS_GUEST_RESTRICTED:
+    "Guest sessions cannot use this feature. Create a free account to continue.",
+  PARENTAL_ACCESS_NOT_CLASSIFIED:
+    "We can't confirm your account type yet. Retry the check.",
+  PARENTAL_ACCESS_DOB_REQUIRED:
+    "Your date of birth is missing or not valid. Correct it to continue.",
+  PARENTAL_ACCESS_CONSENT_PENDING:
+    "A parent or guardian still has to approve this account.",
+  PARENTAL_ACCESS_INELIGIBLE:
+    "This account is below the minimum age for OneDay.",
+  PARENTAL_ACCESS_CONSENT_WITHDRAWN:
+    "Guardian consent was withdrawn, so this account stays restricted.",
+  PARENTAL_ACCESS_DELETION_PENDING:
+    "This account is being deleted, so access stays locked.",
+  PARENTAL_ACCESS_CHECK_FAILED:
+    "We couldn't confirm your account status. Retry in a moment.",
   RATE_LIMITED: "Too many attempts. Please wait a moment and try again.",
 };

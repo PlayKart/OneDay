@@ -1,0 +1,89 @@
+// src/components/parental/ParentalAccessLock.tsx
+//
+// Renders the screen that matches a backend parental-access refusal code.
+//
+// It is used where no snapshot is available: a failed sync or a failed status
+// check. Every action here is a real recovery path (retry, sign out, create an
+// account). Nothing on this screen grants access.
+
+import React from "react";
+import { LogOut, RefreshCw } from "lucide-react";
+import { Button } from "../ui/Button";
+import { ConsentShell } from "./ConsentShell";
+import {
+  MissingDobScreen,
+  ParentalDeletionPendingScreen,
+  ParentalGuestRestrictedScreen,
+  ParentalIneligibleScreen,
+  ParentalNotClassifiedScreen,
+  ParentalRestrictedScreen,
+  ParentalStatusError,
+} from "./ParentalAccessScreens";
+import type { ParentalAccessCode } from "../../types/parental";
+import { accessFromParentalCode } from "../../utils/parentalAccess";
+import { PARENTAL_ACCESS_COPY } from "../../constants/parental";
+
+export interface ParentalAccessLockProps {
+  code: ParentalAccessCode;
+  onSignOut: () => void;
+  onCreateAccount: () => void;
+  onRetry: () => void;
+  retrying?: boolean;
+}
+
+export function ParentalAccessLock({
+  code,
+  onSignOut,
+  onCreateAccount,
+  onRetry,
+  retrying,
+}: ParentalAccessLockProps) {
+  const access = accessFromParentalCode(code);
+  const copy = PARENTAL_ACCESS_COPY[code];
+
+  switch (access) {
+    case "guest_restricted":
+      return (
+        <ParentalGuestRestrictedScreen onSignOut={onSignOut} onCreateAccount={onCreateAccount} />
+      );
+    case "deletion_pending":
+      return <ParentalDeletionPendingScreen onSignOut={onSignOut} />;
+    case "ineligible":
+      return <ParentalIneligibleScreen onSignOut={onSignOut} />;
+    case "declined":
+      return <ParentalRestrictedScreen snapshot={null} onSignOut={onSignOut} />;
+    case "missing_dob":
+      return <MissingDobScreen onSignOut={onSignOut} />;
+    case "not_classified":
+      return (
+        <ParentalNotClassifiedScreen
+          onSignOut={onSignOut}
+          onRetry={onRetry}
+          retrying={retrying}
+        />
+      );
+    case "pending":
+      return (
+        <ConsentShell eyebrow="Guardian approval" title={copy.title} description={copy.description}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Button size="lg" onClick={onRetry} isLoading={retrying} leftIcon={<RefreshCw size={15} />}>
+              Refresh status
+            </Button>
+            <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+              Sign out
+            </Button>
+          </div>
+        </ConsentShell>
+      );
+    case "check_failed":
+    default:
+      return (
+        <ParentalStatusError
+          message={copy.description}
+          onRetry={onRetry}
+          onSignOut={onSignOut}
+          retrying={retrying}
+        />
+      );
+  }
+}

@@ -57,6 +57,7 @@ async function readSnapshot(promise: Promise<any>): Promise<ParentalConsentSnaps
       status: 502,
     });
   }
+  snapshot.statusCode = response?.status;
   return snapshot;
 }
 

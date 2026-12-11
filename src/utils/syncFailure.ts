@@ -1,4 +1,5 @@
 import { BackendAuthCode, isIdentityReviewCode } from "./backendErrors";
+import { isParentalAccessCode } from "./parentalAccess";
 
 export const SYNC_UNAVAILABLE_MESSAGE =
   "We couldn't load your account. Check your connection and retry.";
@@ -22,7 +23,7 @@ export function resolveSyncFailureState({
   alreadySynced: boolean;
   code?: BackendAuthCode;
 }): SyncFailureState {
-  if (isIdentityReviewCode(code)) {
+  if (isIdentityReviewCode(code) || isParentalAccessCode(code)) {
     return { profileSynced: false, backendError: code as string };
   }
   if (alreadySynced) {

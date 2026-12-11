@@ -3,14 +3,25 @@
 // Full-screen states for a signed-in child account whose access depends on
 // guardian consent. Each screen is driven by the backend snapshot only.
 
-import React from "react";
-import { AlertTriangle, LifeBuoy, LogOut, ShieldAlert, ShieldOff, UserX } from "lucide-react";
+import React, { useState } from "react";
+import {
+  AlertTriangle,
+  LifeBuoy,
+  LogOut,
+  ShieldAlert,
+  ShieldOff,
+  Trash2,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { ConsentShell, ConsentCard } from "./ConsentShell";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
 import { ONEDAY_CONTACT, APP_NAME } from "../../constants";
+import { MINIMUM_AGE, PARENTAL_ACCESS_COPY } from "../../constants/parental";
 import type { ParentalConsentSnapshot } from "../../types/parental";
-import { formatTimestamp } from "../../utils/parentConsent";
+import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
 
 function SupportLink() {
   return (
@@ -201,29 +212,96 @@ export function ParentalIneligibleScreen({ onSignOut }: { onSignOut: () => void 
 }
 
 /**
- * Shown when the backend reports `missing_dob`.
+ * Shown when the backend reports a missing or invalid date of birth.
  *
- * The backend exposes no endpoint that lets this screen save a date of birth, so
- * it explains the state instead of posting to an invented route. The account
- * stays blocked until the backend can classify the age.
+ * The saved value is sent through the existing profile update route, and the
+ * backend status is re-read afterwards. Access is never granted from the form.
  */
-export function MissingDobScreen({ onSignOut }: { onSignOut: () => void }) {
+export function MissingDobScreen({
+  onSignOut,
+  onSaveDob,
+}: {
+  onSignOut: () => void;
+  onSaveDob?: (dob: string) => Promise<void>;
+}) {
+  const [dob, setDob] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const validationError = dob ? getDobValidationError(dob) : null;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!onSaveDob) return;
+    if (!isDobAccepted(dob)) {
+      setError(validationError || "Enter a valid date of birth.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await onSaveDob(dob.trim());
+      setSaved(true);
+    } catch (err: any) {
+      setError(err?.message || "We couldn't save that date. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <ConsentShell
       eyebrow="One detail missing"
       title="We need your date of birth"
-      description="Your account doesn't have a date of birth on our servers, so we can't tell whether guardian approval is needed. Access stays paused until that is fixed."
+      description="Your account doesn't have a valid date of birth on our servers, so we can't tell whether guardian approval is needed. Access stays paused until that is fixed."
     >
       <ConsentCard>
         <div className="flex items-start gap-3">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
           <p className="text-[13px] text-neutral-300 leading-relaxed">
             Your date of birth is only used to check age eligibility. It is never shown publicly.
-            Contact our team with the correct date and we will update the account, then you can sign
-            in again.
+            {onSaveDob
+              ? " Enter the correct date and we will re-check the account."
+              : " Contact our team with the correct date and we will update the account."}
           </p>
         </div>
       </ConsentCard>
+
+      {onSaveDob && (
+        <form onSubmit={submit} className="space-y-3" noValidate>
+          <Input
+            label="Date of birth"
+            type="date"
+            value={dob}
+            onChange={(event) => {
+              setDob(event.target.value);
+              setError(null);
+              setSaved(false);
+            }}
+            error={validationError || undefined}
+            max={new Date().toISOString().slice(0, 10)}
+          />
+          {error && (
+            <p role="alert" className="text-[11px] font-medium text-rose-300">
+              {error}
+            </p>
+          )}
+          {saved && (
+            <p role="status" className="text-[11px] text-emerald-300">
+              Date saved. We are checking the account now.
+            </p>
+          )}
+          <Button type="submit" size="lg" fullWidth isLoading={saving} disabled={!dob}>
+            Save date of birth
+          </Button>
+        </form>
+      )}
+
+      <p className="text-[11px] text-neutral-600 leading-relaxed">
+        OneDay is for ages {MINIMUM_AGE} and older. If the date is correct and the account is still
+        locked, contact support.
+      </p>
 
       <div className="flex items-center justify-between text-[11px] text-neutral-600">
         <SupportLink />
@@ -235,6 +313,102 @@ export function MissingDobScreen({ onSignOut }: { onSignOut: () => void }) {
           <LogOut size={12} /> Sign out
         </button>
       </div>
+    </ConsentShell>
+  );
+}
+
+/** Shown when the backend restricts a guest session. */
+export function ParentalGuestRestrictedScreen({
+  onSignOut,
+  onCreateAccount,
+}: {
+  onSignOut: () => void;
+  onCreateAccount: () => void;
+}) {
+  const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_GUEST_RESTRICTED;
+  return (
+    <ConsentShell eyebrow="Guest session" title={copy.title} description={copy.description}>
+      <ConsentCard>
+        <div className="flex items-start gap-3">
+          <UserPlus size={18} className="mt-0.5 shrink-0 text-neutral-400" />
+          <p className="text-[13px] text-neutral-300 leading-relaxed">
+            Creating an account keeps your habits and progress. You will confirm your date of birth
+            during setup. If you are under 18, a parent or guardian must approve the account before
+            personal features unlock.
+          </p>
+        </div>
+      </ConsentCard>
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Button size="lg" onClick={onCreateAccount} leftIcon={<UserPlus size={15} />}>
+          Create a free account
+        </Button>
+        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+          Sign out
+        </Button>
+      </div>
+
+      <p className="text-[11px] text-neutral-600 leading-relaxed">
+        A guest session never counts as adult approval. The restriction comes from our servers, so
+        changing this screen or the URL will not unlock personal features.
+      </p>
+    </ConsentShell>
+  );
+}
+
+/** Shown when the backend reports a deletion request in progress. */
+export function ParentalDeletionPendingScreen({ onSignOut }: { onSignOut: () => void }) {
+  const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_DELETION_PENDING;
+  return (
+    <ConsentShell eyebrow="Account deletion" title={copy.title} description={copy.description}>
+      <ConsentCard>
+        <div className="flex items-start gap-3">
+          <Trash2 size={18} className="mt-0.5 shrink-0 text-neutral-400" />
+          <p className="text-[13px] text-neutral-300 leading-relaxed">
+            If the guardian did not ask for this deletion, contact support and we will review the
+            request. Signing out and back in does not cancel it.
+          </p>
+        </div>
+      </ConsentCard>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+          Sign out
+        </Button>
+        <a
+          href={ONEDAY_CONTACT.emailMailto}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
+        >
+          <LifeBuoy size={15} /> Contact support
+        </a>
+      </div>
+    </ConsentShell>
+  );
+}
+
+/** Shown when the backend cannot classify the account yet. */
+export function ParentalNotClassifiedScreen({
+  onSignOut,
+  onRetry,
+  retrying,
+}: {
+  onSignOut: () => void;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_NOT_CLASSIFIED;
+  return (
+    <ConsentShell eyebrow="Account check" title={copy.title} description={copy.description}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Button size="lg" onClick={onRetry} isLoading={retrying}>
+          Retry check
+        </Button>
+        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+          Sign out
+        </Button>
+      </div>
+      <p className="text-[11px] text-neutral-600">
+        Still stuck? <SupportLink />
+      </p>
     </ConsentShell>
   );
 }

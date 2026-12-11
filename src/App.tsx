@@ -22,6 +22,9 @@ import {
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
 import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
 import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
+import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
+import { normalizeParentalAccessCode } from './utils/parentalAccess';
+import { REGISTRATION_PATH } from './constants/parental';
 import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
 import { ONEDAY_CONTACT } from './constants';
@@ -140,6 +143,10 @@ function AppContent() {
   });
 
   const isDev = Boolean((import.meta as any).env?.DEV);
+
+  // A sync failure can carry a parental-access refusal code. It decides the
+  // screen, and it never opens a protected route for a guest or a minor.
+  const parentalAccessCode = normalizeParentalAccessCode(backendError);
 
   // Current pathname (kept in state so 404 detection re-renders on navigation)
   const [currentPath, setCurrentPath] = useState<string>(() => getCurrentPath());
@@ -355,6 +362,25 @@ function AppContent() {
 
   // ── BRANCH 3: AUTHENTICATED_SYNC_ERROR -> Sync Error Screen ───────────────
   if (appState === "AUTHENTICATED_SYNC_ERROR") {
+    if (parentalAccessCode) {
+      return (
+        <ParentalAccessLock
+          code={parentalAccessCode}
+          onSignOut={() => {
+            void signOut(auth);
+          }}
+          onCreateAccount={() => {
+            void signOut(auth).finally(() => {
+              if (typeof window !== "undefined") window.location.assign(REGISTRATION_PATH);
+            });
+          }}
+          onRetry={() => {
+            useStore.setState({ backendError: null, loading: true, profileSynced: false });
+            void refreshFromBackend();
+          }}
+        />
+      );
+    }
     const needsAccountReview = isIdentityReviewCode(backendError);
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center font-sans p-6 text-center">

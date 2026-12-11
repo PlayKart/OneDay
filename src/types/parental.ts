@@ -6,6 +6,17 @@
 // not derive consent, age classification or eligibility on its own: the backend
 // is authoritative for all three, and these types only describe what it sends.
 
+/** Access codes the backend uses to refuse a protected request. */
+export type ParentalAccessCode =
+  | "PARENTAL_ACCESS_GUEST_RESTRICTED"
+  | "PARENTAL_ACCESS_NOT_CLASSIFIED"
+  | "PARENTAL_ACCESS_DOB_REQUIRED"
+  | "PARENTAL_ACCESS_CONSENT_PENDING"
+  | "PARENTAL_ACCESS_INELIGIBLE"
+  | "PARENTAL_ACCESS_CONSENT_WITHDRAWN"
+  | "PARENTAL_ACCESS_DELETION_PENDING"
+  | "PARENTAL_ACCESS_CHECK_FAILED";
+
 /** Next step reported by the child-facing parental consent status endpoint. */
 export type ConsentNextStep =
   | "dob"
@@ -98,6 +109,8 @@ export interface ParentalConsentSnapshot {
   nextStep?: ConsentNextStep | string | null;
   /** Backend-reported access status for the account. */
   accessStatus?: string | null;
+  /** Backend refusal code, when the payload or the error carries one. */
+  accessCode?: ParentalAccessCode | string | null;
   /** Guardian details reported by the child consent endpoints, when present. */
   guardian?: Record<string, unknown> | null;
   /** Email delivery result reported by request/resend endpoints. */
@@ -125,6 +138,10 @@ export type ParentalAccess =
   | "declined"
   | "missing_dob"
   | "ineligible"
+  | "guest_restricted"
+  | "not_classified"
+  | "deletion_pending"
+  | "check_failed"
   | "unavailable";
 
 export interface ParentChildSummary extends ParentAccountOverview {

@@ -28,6 +28,11 @@ import {
   RESEND_WINDOW_HOURS,
   RESEND_LIMIT_PER_WINDOW,
 } from "../constants/parental";
+import {
+  accessFromParentalCode,
+  normalizeParentalAccessCode,
+  readParentalAccessCode,
+} from "./parentalAccess";
 
 export interface ParsedDob {
   year: number;
@@ -571,6 +576,9 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
       ? { sent: emailDeliveryRaw.sent === true, ...emailDeliveryRaw }
       : null;
   const consentRequiredRaw = pick<boolean>(source, ["consentRequired", "consent_required"]);
+  // A refusal code can replace the status fields. It is kept on its own so it is
+  // never mistaken for a consent lifecycle value.
+  const accessCode = readParentalAccessCode(source) ?? readParentalAccessCode(outer) ?? null;
 
   const featuresRaw = pick<Record<string, boolean>>(source, ["features", "permissions", "allowedFeatures"]);
   const features: Record<string, boolean> = {};
@@ -640,6 +648,7 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     ),
     nextStep,
     accessStatus,
+    accessCode,
     emailDelivery,
     responseStatus,
   };
@@ -655,6 +664,10 @@ export function resolveParentalAccess(
   snapshot: ParentalConsentSnapshot | null | undefined
 ): ParentalAccess {
   if (!snapshot) return "unavailable";
+
+  // An explicit refusal code is the backend's final answer for this request.
+  const accessCode = normalizeParentalAccessCode(snapshot.accessCode);
+  if (accessCode) return accessFromParentalCode(accessCode);
 
   // The backend's nextStep is authoritative when present.
   const nextStep =
@@ -694,6 +707,22 @@ export function resolveParentalAccess(
       // An explicit backend "unknown" means the account cannot be classified yet.
       return snapshot.ageBand === "under_10" ? "ineligible" : "unavailable";
   }
+}
+
+/**
+ * Whether a request/resend actually delivered its email.
+ *
+ * A 202 or a "partial" outer response is a delivery failure even when the
+ * payload omits `emailDelivery`. Returns null when the response says nothing.
+ */
+export function wasConsentEmailSent(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): boolean | null {
+  if (!snapshot) return null;
+  if (snapshot.emailDelivery) return snapshot.emailDelivery.sent === true;
+  if (snapshot.statusCode === 202) return false;
+  if (String(snapshot.responseStatus || "").trim().toLowerCase() === "partial") return false;
+  return null;
 }
 
 /** True when the backend permits a named feature for this account. */
