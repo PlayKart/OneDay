@@ -10,14 +10,10 @@
 // the dashboard, so a mistyped or stale link cannot look like a real guardian
 // screen.
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Loader2, ShieldAlert } from "lucide-react";
 import { useParentSession } from "../../hooks/useParentSession";
-import {
-  PARENT_CSRF_FAILED_EVENT,
-  PARENT_SESSION_EXPIRED_EVENT,
-  ensureParentCsrfToken,
-} from "../../api/parentClient";
+import { PARENT_CSRF_FAILED_EVENT, PARENT_SESSION_EXPIRED_EVENT } from "../../api/parentClient";
 import { ParentLoginScreen } from "./ParentLoginScreen";
 import { ParentConsentApproval } from "./ParentConsentApproval";
 import { ParentDashboard } from "./ParentDashboard";
@@ -96,11 +92,20 @@ export function ParentPortal() {
   // The consent screen is reached from an invitation link, so its fragment token
   // is exchanged through the invitation endpoint; every other page uses the
   // login exchange.
-  const { status, session, error, next, suggestedEmail, signIn, logout, refreshSession } =
-    useParentSession({ invitation: route === "consent" });
+  const {
+    status,
+    session,
+    error,
+    next,
+    suggestedEmail,
+    signIn,
+    logout,
+    refreshSession,
+    retryCsrf,
+    csrfFailed,
+  } = useParentSession({ invitation: route === "consent" });
   const [sessionExpired, setSessionExpired] = useState(false);
   const [childId] = useState<string | null>(() => readChildIdFromQuery());
-  const csrfRefreshDone = useRef(false);
 
   useEffect(() => {
     document.title = "Parent portal — OneDay";
@@ -140,23 +145,15 @@ export function ParentPortal() {
     return () => window.removeEventListener(PARENT_SESSION_EXPIRED_EVENT, onExpired);
   }, [logout, navigate]);
 
-  // A rejected CSRF token is recoverable: re-read the session, which returns a
-  // fresh token in its body or cookie. One retry only, so a broken backend
-  // cannot loop.
+  // A rejected CSRF token is recoverable. The client already refreshed the token
+  // once and retried the same request; it does not refresh again here, so a
+  // broken backend cannot loop. The session becomes non-actionable and the
+  // guardian gets an explicit retry.
   useEffect(() => {
-    const onCsrfFailed = () => {
-      if (csrfRefreshDone.current) return;
-      csrfRefreshDone.current = true;
-      // Fetch a fresh token first, then re-read the session. Retrying the
-      // guardian's action is their choice; no write is ever sent unprotected.
-      void ensureParentCsrfToken().finally(() => refreshSession());
-      window.setTimeout(() => {
-        csrfRefreshDone.current = false;
-      }, 5000);
-    };
+    const onCsrfFailed = () => csrfFailed();
     window.addEventListener(PARENT_CSRF_FAILED_EVENT, onCsrfFailed);
     return () => window.removeEventListener(PARENT_CSRF_FAILED_EVENT, onCsrfFailed);
-  }, [refreshSession]);
+  }, [csrfFailed]);
 
   if (status === "checking") {
     return (
@@ -166,6 +163,46 @@ export function ParentPortal() {
           Checking guardian session
         </span>
       </div>
+    );
+  }
+
+  // The cookie session exists but the CSRF token is still being fetched. No
+  // approval, decline, withdrawal, deletion or correction action is rendered
+  // yet, because the client would refuse to send it without the token.
+  if (status === "authenticated_initializing_csrf") {
+    return (
+      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center gap-3">
+        <Loader2 size={18} className="animate-spin text-neutral-500" />
+        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+          Securing your guardian session
+        </span>
+      </div>
+    );
+  }
+
+  // The token request failed. The portal stays locked and offers one retry.
+  if (status === "csrf_unavailable") {
+    return (
+      <ParentShell
+        title="Security check unavailable"
+        subtitle="Your guardian session is open, but the security check did not finish. Approving, declining, withdrawing or deleting stays locked until it does."
+        maxWidth="max-w-md"
+      >
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5 space-y-4">
+          <p className="flex items-start gap-2 text-[13px] text-amber-100 leading-relaxed">
+            <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+            {error || "We couldn't finish the security check for your guardian session."}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button size="lg" fullWidth onClick={() => void retryCsrf()}>
+              Retry security check
+            </Button>
+            <Button size="lg" variant="secondary" fullWidth onClick={handleLogout}>
+              Sign out
+            </Button>
+          </div>
+        </div>
+      </ParentShell>
     );
   }
 

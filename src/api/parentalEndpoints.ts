@@ -85,9 +85,13 @@ export function toPathShape(url: string): string {
 }
 
 /**
- * Contract details on the child-facing side that the backend still has to
- * confirm. The parent portal contract itself is confirmed and is not listed
- * here.
+ * Contract details on the child-facing side that are still unconfirmed.
+ *
+ * The backend report `docs/final-security-audit-2026-12-11.md` at commit
+ * 55be92e was not readable from this frontend workspace (the backend repository
+ * is private), so these two items could not be checked against it and must not
+ * be presented as final. The parent portal contract itself is confirmed and is
+ * not listed here.
  */
 export const PARENT_CONTRACT_UNKNOWNS = [
   "Exact JSON request body field names for /api/parental-consent/request (guardian name, email, relationship).",
