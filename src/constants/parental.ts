@@ -194,6 +194,10 @@ export const PARENTAL_ACCESS_COPY: Record<
 export const CONSENT_ERROR_COPY: Record<string, string> = {
   RESEND_LIMIT_REACHED:
     "You have reached the limit of 5 invitations in 24 hours. Try again once the window resets.",
+  NO_CONSENT_REQUEST:
+    "There is no consent request to review. Ask your child to send a new invitation.",
+  CONSENT_REQUEST_EXPIRED:
+    "This consent request has expired. Ask your child to send a new invitation.",
   NO_PENDING_CONSENT_REQUEST:
     "There is no pending consent request to resend.",
   INVITATION_EXPIRED: "This invitation has expired. Send a new one to continue.",

@@ -4,9 +4,7 @@
 // bodies the backend confirmed. They do not call a live backend: every request
 // is answered by a mock adapter.
 //
-// Where the backend contract is still unconfirmed (child consent request
-// fields, child status response shape), the test records the current
-// implementation but does not claim it is final — see PARENT_CONTRACT_UNKNOWNS.
+// Contract details are confirmed against the backend report.
 
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -206,7 +204,7 @@ describe("Endpoint contract · child consent", () => {
     assert.equal(wasConsentEmailSent(snapshot), false);
   });
 
-  it("POST /api/parental-consent/resend sends an empty body", async () => {
+  it("POST /api/parental-consent/resend sends no body", async () => {
     const calls = mockChild(() => ({
       data: { success: true, consent: { nextStep: "await_guardian" }, emailDelivery: { sent: true } },
     }));
@@ -214,7 +212,7 @@ describe("Endpoint contract · child consent", () => {
     await parentalApi.resendInvitation();
 
     assert.equal(calls[0].url, CHILD_PARENTAL_PATHS.resend);
-    assert.deepEqual(calls[0].body, {});
+    assert.equal(calls[0].body, undefined);
     assert.equal(calls[0].withCredentials, false);
   });
 
@@ -360,14 +358,14 @@ describe("Endpoint contract · authenticated parent endpoints", () => {
     assertNoIdentityFields(calls[1].body, "delete");
   });
 
-  it("sends a correction request with only the message", async () => {
+  it("sends a correction request with { fields, note }", async () => {
     const calls = mockParent();
 
-    await parentApi.requestDataCorrection("c_1", "  Please fix the spelling  ");
+    await parentApi.requestDataCorrection("c_1", ["full_name"], "  Please fix the spelling  ");
 
     assert.equal(calls[0].url, "/api/parent-portal/children/c_1/correction-request");
     assertProtectedWrite(calls[0], "correction");
-    assert.deepEqual(calls[0].body, { message: "Please fix the spelling" });
+    assert.deepEqual(calls[0].body, { fields: ["full_name"], note: "Please fix the spelling" });
   });
 
   it("reads the consent notice with credentials and no bearer token", async () => {

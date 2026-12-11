@@ -106,7 +106,7 @@ export const parentalApi = {
 
   /** POST /api/parental-consent/resend — the backend enforces the 5/24h limit. */
   async resendInvitation(): Promise<ParentalConsentSnapshot> {
-    const response = await apiClient.post(CHILD_PARENTAL_PATHS.resend, {});
+    const response = await apiClient.post(CHILD_PARENTAL_PATHS.resend);
     const payload = response?.data?.data ?? response?.data;
     const snapshot = normalizeParentalSnapshot(payload);
     if (!snapshot) {

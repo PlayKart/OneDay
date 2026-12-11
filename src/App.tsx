@@ -366,7 +366,7 @@ function AppContent() {
     if (parentalAccessCode) {
       return (
         <ParentalAccessLock
-          code={parentalAccessCode}
+          code={parentalAccessCode as any}
           onSignOut={() => {
             void signOut(auth);
           }}

@@ -336,6 +336,58 @@ export function approvalBody(input: ParentApprovalInput): Record<string, unknown
   return body;
 }
 
+/** Allowed child-data fields a guardian may ask to correct. */
+export const ALLOWED_CORRECTION_FIELDS = [
+  "full_name",
+  "display_name",
+  "date_of_birth",
+  "gender",
+] as const;
+
+/** Body for POST /api/parent-portal/children/:childId/correction-request. */
+export function correctionBody(input: {
+  childId: string;
+  fields?: string[] | null;
+  note?: string | null;
+}): Record<string, unknown> {
+  const fieldsIn = Array.isArray(input.fields) ? input.fields : [];
+  const normalized = fieldsIn
+    .map((field) => String(field || "").trim())
+    .filter(Boolean);
+  const unique: string[] = [];
+  for (const field of normalized) {
+    if (!ALLOWED_CORRECTION_FIELDS.includes(field as any)) {
+      throw Object.assign(new Error("That field cannot be corrected through this request."), {
+        code: "INVALID_CORRECTION_FIELD",
+        isValidationError: true,
+      });
+    }
+    if (!unique.includes(field)) unique.push(field);
+  }
+  if (unique.length === 0) {
+    throw Object.assign(new Error("Choose at least one field to correct."), {
+      code: "CORRECTION_FIELDS_REQUIRED",
+      isValidationError: true,
+    });
+  }
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+  if (!note) {
+    throw Object.assign(new Error("Describe what should be corrected."), {
+      code: "CORRECTION_NOTE_REQUIRED",
+      isValidationError: true,
+    });
+  }
+  if (note.length < 5) {
+    throw Object.assign(new Error("Describe what should be corrected."), {
+      code: "CORRECTION_NOTE_REQUIRED",
+      isValidationError: true,
+    });
+  }
+  // Never send client identity fields.
+  const body: Record<string, unknown> = { fields: unique, note };
+  return body;
+}
+
 /** Body for POST /api/parent-portal/consent/decline. No approval fields. */
 export function declineBody(input: ParentDeclineInput): Record<string, unknown> {
   const body: Record<string, unknown> = { childId: input.childId };
@@ -503,7 +555,27 @@ export const parentApi = {
   },
 
   /** POST /api/parent-portal/children/:childId/correction-request — privacy control. */
-  async requestDataCorrection(childId: string, message: string): Promise<void> {
-    await parentClient.post(correctionRequestPath(childId), { message: message.trim() });
+  async requestDataCorrection(...args: any[]): Promise<void> {
+    let childId: string;
+    let fields: string[];
+    let note: string;
+    if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) {
+      childId = String(args[0].childId ?? args[0].child_id ?? "").trim();
+      fields = Array.isArray(args[0].fields) ? args[0].fields : [];
+      note = String(args[0].note ?? args[0].message ?? "").trim();
+    } else if (Array.isArray(args[1])) {
+      childId = String(args[0] ?? "").trim();
+      fields = args[1];
+      note = String(args[2] ?? "").trim();
+    } else if (args[1] && typeof args[1] === "object") {
+      childId = String(args[0] ?? "").trim();
+      fields = Array.isArray(args[1].fields) ? args[1].fields : [];
+      note = String(args[1].note ?? args[1].message ?? "").trim();
+    } else {
+      childId = String(args[0] ?? "").trim();
+      fields = [];
+      note = String(args[1] ?? "").trim();
+    }
+    await parentClient.post(correctionRequestPath(childId), correctionBody({ childId, fields, note }));
   },
 };

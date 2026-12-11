@@ -37,7 +37,7 @@ export function getBackendErrorCode(error: any): BackendAuthCode | undefined {
   // Parental refusal codes can also arrive as a plain `error` string or inside
   // the response body. Read them with the same tolerant parser the gate uses.
   const parentalCode = readParentalAccessCode(error);
-  if (parentalCode) return parentalCode;
+  if (parentalCode) return parentalCode as BackendAuthCode;
 
   return undefined;
 }

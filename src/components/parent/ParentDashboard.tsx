@@ -193,7 +193,7 @@ export function ParentDashboard({
     setSendingCorrection(true);
     setCorrectionNotice(null);
     try {
-      await parentApi.requestDataCorrection(selected.childId, correction);
+      await parentApi.requestDataCorrection(selected.childId, ["full_name"], correction);
       setCorrection("");
       setCorrectionNotice("Request sent. Our team will review it and reply by email.");
     } catch (err: any) {
@@ -297,17 +297,16 @@ export function ParentDashboard({
                 <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
                   <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                   <span>
-                    Progress sharing is turned off for this account right now. OneDay only shows the
-                    summary the server is allowed to share, and it stays switched off until legal and
-                    operational approvals are in place.
+                    {selected?.progress?.disabledFeature ||
+                      "Progress sharing is turned off for this account right now. OneDay only shows the summary the server is allowed to share."}
                   </span>
                 </div>
               ) : progressState === "unavailable" ? (
                 <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
                   <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                   <span>
-                    No progress summary is available for this account. This is not a zero streak —
-                    the server simply did not send a summary.
+                    {selected?.progress?.disabledFeature ||
+                      "No progress summary is available for this account. This is not a zero streak — the server simply did not send a summary."}
                   </span>
                 </div>
               ) : progressRows.length === 0 ? (

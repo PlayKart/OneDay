@@ -74,6 +74,8 @@ export interface ConsentRecord {
 /** Aggregate, backend-allowlisted progress. Never contains private content. */
 export interface ParentProgressSummary {
   enabled: boolean;
+  /** Backend explanation when the summary is disabled, when provided. */
+  disabledFeature?: string | null;
   totalHabits: number | null;
   currentStreak: number | null;
   longestStreak: number | null;
@@ -105,6 +107,29 @@ export interface ParentalConsentSnapshot {
   ageBand: AgeBand;
   isMinor: boolean;
   consentRequired: boolean;
+  /** Top-level success flag from the backend response. */
+  success?: boolean;
+  /** Outer response status string ("success"/"partial"). */
+  outerStatus?: string;
+  /** Capability block reported by the status endpoint. */
+  capability?: {
+    emailDeliveryConfigured: boolean;
+    minorFeaturesEnabled: boolean;
+    progressSummaryEnabled: boolean;
+  } | null;
+  /** Feature flags reported by the status endpoint. */
+  featureFlags?: {
+    MINOR_FEATURE_ACCESS_ENABLED: boolean;
+    PARENT_PROGRESS_SUMMARY_ENABLED: boolean;
+  } | null;
+  /** Child user id reported by the status endpoint, when present. */
+  childUserId?: string | null;
+  /** Backend classification string, when present. */
+  classification?: string | null;
+  /** When the consent request was made. */
+  requestedAt?: string | null;
+  /** When the current invitation expires. */
+  invitationExpiresAt?: string | null;
   /** Backend-reported next step for the child flow. */
   nextStep?: ConsentNextStep | string | null;
   /** Backend-reported access status for the account. */
@@ -220,3 +245,84 @@ export interface ConsentRequestInput {
   guardianEmail: string;
   relationship: ParentRelationship;
 }
+
+/**
+ * Typed child consent request body sent to POST /api/parental-consent/request.
+ * Field names are the backend's exact contract.
+ */
+export interface ChildConsentRequestContract {
+  guardian_full_name: string;
+  guardian_email: string;
+  guardian_relationship: ParentRelationship;
+}
+
+/** Typed child consent status response from GET /api/parental-consent/status. */
+export interface ChildConsentGuardianContract {
+  id: string | null;
+  fullName: string | null;
+  emailMasked: string | null;
+  relationship: string | null;
+  emailVerified: boolean | null;
+  eligibleToDecide: boolean | null;
+  status: string | null;
+}
+
+export interface ChildConsentStatusContract {
+  success: boolean;
+  status: "success" | "partial" | string;
+  consent: {
+    childUserId: string | null;
+    classification: string | null;
+    ageBand: AgeBand | string;
+    accessStatus: string | null;
+    consentRequired: boolean;
+    consentStatus: ConsentStatus | string;
+    consentVersion: string | null;
+    consentNoticeHash: string | null;
+    guardian: ChildConsentGuardianContract | null;
+    requestedAt: string | null;
+    approvedAt: string | null;
+    declinedAt: string | null;
+    withdrawnAt: string | null;
+    invitationExpiresAt: string | null;
+    nextStep: string | null;
+  };
+  capability: {
+    emailDeliveryConfigured: boolean;
+    minorFeaturesEnabled: boolean;
+    progressSummaryEnabled: boolean;
+  };
+  featureFlags: {
+    MINOR_FEATURE_ACCESS_ENABLED: boolean;
+    PARENT_PROGRESS_SUMMARY_ENABLED: boolean;
+  };
+}
+
+/** Typed request body for POST /api/parent-portal/children/:childId/correction-request. */
+export interface ParentCorrectionRequestContract {
+  fields: string[];
+  note: string;
+}
+
+/** Typed response shape for a parent data correction request. */
+export interface ParentCorrectionResponseContract {
+  success: boolean;
+  status?: string;
+}
+
+/** Typed parent approval request body. */
+export interface ParentApprovalRequestContract {
+  childId: string;
+  consentVersion: string;
+  noticeHash: string;
+  reviewed: true;
+  explicitApproval: true;
+  progressAccess: boolean;
+}
+
+/** Other backend parental-access codes that also block content. */
+export const OTHER_BLOCKED_PARENTAL_CODES = [
+  "PARENTAL_ACCESS_ACCOUNT_RESTRICTED",
+  "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED",
+  "PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED",
+] as const;

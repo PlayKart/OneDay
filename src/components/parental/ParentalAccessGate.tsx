@@ -128,7 +128,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     if (errorCode) {
       return (
         <ParentalAccessLock
-          code={errorCode}
+          code={errorCode as any}
           onSignOut={handleSignOut}
           onCreateAccount={handleCreateAccount}
           onRetry={() => void handleRefresh()}

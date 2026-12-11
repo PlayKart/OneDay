@@ -9,6 +9,7 @@
 // stays authoritative for whether access is allowed.
 
 import type { ParentalAccessCode, ParentalAccess } from "../types/parental";
+import { OTHER_BLOCKED_PARENTAL_CODES } from "../types/parental";
 
 export const PARENTAL_ACCESS_CODES: ParentalAccessCode[] = [
   "PARENTAL_ACCESS_GUEST_RESTRICTED",
@@ -21,25 +22,38 @@ export const PARENTAL_ACCESS_CODES: ParentalAccessCode[] = [
   "PARENTAL_ACCESS_CHECK_FAILED",
 ];
 
+const OTHER_BLOCKED_SET = new Set<string>(OTHER_BLOCKED_PARENTAL_CODES as readonly string[]);
+
 const CODE_SET = new Set<string>(PARENTAL_ACCESS_CODES);
 
-/** True when a value is one of the known parental-access codes. */
-export function isParentalAccessCode(value: unknown): value is ParentalAccessCode {
-  return typeof value === "string" && CODE_SET.has(value.trim().toUpperCase());
+/** True when a value is any parental-access refusal code, documented or other blocked. */
+export function isBlockedParentalAccessCode(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toUpperCase();
+  if (CODE_SET.has(normalized)) return true;
+  if (OTHER_BLOCKED_SET.has(normalized)) return true;
+  return normalized.startsWith("PARENTAL_ACCESS_");
 }
 
-/** Uppercase and validate a code. Unknown values return null. */
-export function normalizeParentalAccessCode(value: unknown): ParentalAccessCode | null {
+/** True when a value is a parental-access refusal code (documented or other blocked). */
+export function isParentalAccessCode(value: unknown): value is ParentalAccessCode {
+  return isBlockedParentalAccessCode(value);
+}
+
+/** Uppercase and validate a code. Known and other blocked codes are returned; unknown non-parental values return null. */
+export function normalizeParentalAccessCode(value: unknown): ParentalAccessCode | string | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toUpperCase();
-  return CODE_SET.has(normalized) ? (normalized as ParentalAccessCode) : null;
+  if (!normalized) return null;
+  if (isBlockedParentalAccessCode(normalized)) return normalized;
+  return null;
 }
 
 /**
  * Find a parental-access code in an API error, an API payload, or a stored
  * error string. Returns null when no known code is present.
  */
-export function readParentalAccessCode(source: any, depth = 0): ParentalAccessCode | null {
+export function readParentalAccessCode(source: any, depth = 0): ParentalAccessCode | string | null {
   if (source === null || source === undefined || depth > 4) return null;
 
   if (typeof source === "string") return normalizeParentalAccessCode(source);
@@ -96,8 +110,13 @@ export function readParentalAccessCode(source: any, depth = 0): ParentalAccessCo
 }
 
 /** Map a backend code onto the screen state the UI understands. */
-export function accessFromParentalCode(code: ParentalAccessCode): ParentalAccess {
-  switch (code) {
+export function accessFromParentalCode(code: ParentalAccessCode | string): ParentalAccess {
+  const normalized = String(code || "").trim().toUpperCase();
+  if (isBlockedParentalAccessCode(normalized) && !PARENTAL_ACCESS_CODES.includes(normalized as ParentalAccessCode)) {
+    // Other blocked codes never unlock content.
+    return "check_failed";
+  }
+  switch (normalized) {
     case "PARENTAL_ACCESS_GUEST_RESTRICTED":
       return "guest_restricted";
     case "PARENTAL_ACCESS_NOT_CLASSIFIED":
@@ -118,8 +137,19 @@ export function accessFromParentalCode(code: ParentalAccessCode): ParentalAccess
   }
 }
 
+export const PARENTAL_ACCESS_HTTP_STATUS: Record<string, number> = {
+  PARENTAL_ACCESS_GUEST_RESTRICTED: 403,
+  PARENTAL_ACCESS_NOT_CLASSIFIED: 409,
+  PARENTAL_ACCESS_DOB_REQUIRED: 409,
+  PARENTAL_ACCESS_CONSENT_PENDING: 403,
+  PARENTAL_ACCESS_INELIGIBLE: 403,
+  PARENTAL_ACCESS_CONSENT_WITHDRAWN: 403,
+  PARENTAL_ACCESS_DELETION_PENDING: 403,
+  PARENTAL_ACCESS_CHECK_FAILED: 503,
+};
+
 export interface ParentalAccessFailure {
-  code: ParentalAccessCode;
+  code: ParentalAccessCode | string;
   access: ParentalAccess;
 }
 

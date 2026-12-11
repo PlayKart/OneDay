@@ -304,10 +304,12 @@ export function normalizeProgress(
   raw: any,
   policyEnabled?: boolean | null
 ): ParentProgressSummary | null {
-  if (policyEnabled === false) return emptyProgress(false);
+  const disabledFeature =
+    pick<string>(raw, ["disabledFeature", "disabled_feature", "disabledReason", "disabled_reason"]) || null;
+  if (policyEnabled === false) return emptyProgress(false, disabledFeature);
   if (raw === undefined || raw === null) return null;
-  if (raw === false) return emptyProgress(false);
-  if (raw === true) return emptyProgress(true);
+  if (raw === false) return emptyProgress(false, disabledFeature);
+  if (raw === true) return emptyProgress(true, disabledFeature);
   if (typeof raw !== "object") return null;
 
   const enabledRaw = pick<boolean>(raw, [
@@ -320,7 +322,7 @@ export function normalizeProgress(
   ]);
   const disabledRaw = pick<boolean>(raw, ["available", "isAvailable", "is_available"]);
   const enabled = enabledRaw !== false && disabledRaw !== false;
-  if (!enabled) return emptyProgress(false);
+  if (!enabled) return emptyProgress(false, disabledFeature);
 
   const num = (keys: string[]): number | null => {
     const value = pick<number>(raw, keys);
@@ -329,6 +331,7 @@ export function normalizeProgress(
 
   return {
     enabled: true,
+    disabledFeature: disabledFeature || null,
     totalHabits: num(["totalHabits", "total_habits"]),
     currentStreak: num(["currentStreak", "current_streak", "streak"]),
     longestStreak: num(["longestStreak", "longest_streak"]),
@@ -338,9 +341,10 @@ export function normalizeProgress(
   };
 }
 
-function emptyProgress(enabled: boolean): ParentProgressSummary {
+function emptyProgress(enabled: boolean, disabledFeature: string | null = null): ParentProgressSummary {
   return {
     enabled,
+    disabledFeature,
     totalHabits: null,
     currentStreak: null,
     longestStreak: null,
@@ -588,7 +592,53 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     }
   }
 
+  // Capability and feature flags live on the outer status response.
+  const capabilityRaw = pick<any>(outer, ["capability"]);
+  const capability =
+    capabilityRaw && typeof capabilityRaw === "object"
+      ? {
+          emailDeliveryConfigured: capabilityRaw.emailDeliveryConfigured === true,
+          minorFeaturesEnabled: capabilityRaw.minorFeaturesEnabled === true,
+          progressSummaryEnabled: capabilityRaw.progressSummaryEnabled === true,
+        }
+      : null;
+  const featureFlagsRaw = pick<any>(outer, ["featureFlags", "feature_flags"]);
+  const featureFlags =
+    featureFlagsRaw && typeof featureFlagsRaw === "object"
+      ? {
+          MINOR_FEATURE_ACCESS_ENABLED: featureFlagsRaw.MINOR_FEATURE_ACCESS_ENABLED === true,
+          PARENT_PROGRESS_SUMMARY_ENABLED: featureFlagsRaw.PARENT_PROGRESS_SUMMARY_ENABLED === true,
+        }
+      : null;
+  const successRaw = pick<boolean>(outer, ["success"]);
+  const outerStatusRaw = pick<string>(outer, ["status"]);
+  const childUserIdRaw =
+    pick<string>(source, ["childUserId", "child_user_id"]) ??
+    pick<string>(outer, ["childUserId", "child_user_id"]);
+  const classificationRaw =
+    pick<string>(source, ["classification"]) ?? pick<string>(outer, ["classification"]);
+  const requestedAtRaw =
+    pick<string>(source, ["requestedAt", "requested_at"]) ??
+    pick<string>(outer, ["requestedAt", "requested_at"]);
+  const invitationExpiresAtRaw =
+    pick<string>(source, ["invitationExpiresAt", "invitation_expires_at"]) ??
+    pick<string>(outer, ["invitationExpiresAt", "invitation_expires_at"]) ??
+    (source === consentContainer ? null : null);
+
   return {
+    success: typeof successRaw === "boolean" ? successRaw : undefined,
+    responseStatus: responseStatus,
+    outerStatus:
+      typeof outerStatusRaw === "string" &&
+      (outerStatusRaw === "success" || outerStatusRaw === "partial")
+        ? outerStatusRaw
+        : responseStatus,
+    capability,
+    featureFlags,
+    childUserId: childUserIdRaw ? String(childUserIdRaw) : null,
+    classification: classificationRaw ? String(classificationRaw) : null,
+    requestedAt: requestedAtRaw || null,
+    invitationExpiresAt: invitationExpiresAtRaw || null,
     status,
     consentStatus: status,
     ageBand,
@@ -650,7 +700,6 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     accessStatus,
     accessCode,
     emailDelivery,
-    responseStatus,
   };
 }
 
