@@ -23,6 +23,19 @@ export const PUBLIC_PATHS = ["/", "/landing", "/privacy", "/terms"] as const;
 /** Authenticated legal sub-views (rendered inside Settings). */
 export const AUTH_LEGAL_PATHS = ["/settings/privacy", "/settings/terms"] as const;
 
+/**
+ * Parent portal routes. These render outside the child application shell and
+ * never depend on the child's Firebase session, so they are valid paths even
+ * while signed out.
+ */
+export const PARENT_PATHS = ["/parent", "/parent/login", "/parent/consent", "/parent/dashboard"] as const;
+
+/** True for every pathname owned by the parent portal. */
+export function isParentRoutePath(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  return path === "/parent" || path.startsWith("/parent/");
+}
+
 /** Legacy aliases kept working for existing bookmarks. */
 export const LEGACY_PATH_ALIASES: Record<string, string> = {
   "/profile": "/settings/profile",
@@ -34,6 +47,7 @@ export const LEGACY_PATH_ALIASES: Record<string, string> = {
 const KNOWN_PATHS = new Set<string>([
   ...PUBLIC_PATHS,
   ...AUTH_LEGAL_PATHS,
+  ...PARENT_PATHS,
   ...Object.keys(LEGACY_PATH_ALIASES),
   "/onboarding",
   "/intro",
@@ -69,6 +83,7 @@ export function isUnknownPath(pathname: string): boolean {
 /** Map a pathname to the tab that owns it (unknown paths fall back to dashboard). */
 export function getTabForPath(pathname: string): TabState {
   const path = normalizePath(pathname);
+  if (path === "/parent" || path.startsWith("/parent/")) return "dashboard";
   if (path.startsWith("/settings") || path in LEGACY_PATH_ALIASES) return "settings";
   if (path === "/habits") return "habits";
   if (path === "/coach") return "coach";

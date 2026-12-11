@@ -92,6 +92,24 @@ const SETTINGS_SUBVIEWS: Record<string, PageMeta> = {
   },
 };
 
+const PARENT_META: Record<string, PageMeta> = {
+  "/parent/login": {
+    title: `Guardian sign-in — ${APP_TITLE_SUFFIX}`,
+    description: "Passwordless sign-in for parents and legal guardians reviewing a OneDay consent request.",
+    indexable: false,
+  },
+  "/parent/consent": {
+    title: `Consent request — ${APP_TITLE_SUFFIX}`,
+    description: "Review and decide a OneDay parental consent request.",
+    indexable: false,
+  },
+  "/parent/dashboard": {
+    title: `Parent dashboard — ${APP_TITLE_SUFFIX}`,
+    description: "Account status, approved progress summary and privacy controls for a linked child.",
+    indexable: false,
+  },
+};
+
 const NOT_FOUND_META: PageMeta = {
   title: `Page not found — ${APP_TITLE_SUFFIX}`,
   description: "The page you are looking for does not exist in OneDay.",
@@ -126,6 +144,11 @@ export function resolvePageMeta(
   options: { unknownRoute?: boolean } = {}
 ): PageMeta {
   const path = normalize(pathname);
+
+  // The parent portal is always private, whatever the child session state is.
+  if (path === "/parent" || path.startsWith("/parent/")) {
+    return PARENT_META[path] || PARENT_META["/parent/dashboard"];
+  }
 
   if (appState === "UNAUTHENTICATED") {
     if (path === "/privacy") return PUBLIC_META["/privacy"];

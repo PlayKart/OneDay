@@ -20,8 +20,15 @@ import {
   notifyRouteChange,
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
+import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
+import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
+import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
+import { normalizeParentalAccessCode, PARENTAL_ACCESS_CODES } from './utils/parentalAccess';
+import type { ParentalAccessCode } from './types/parental';
+import { REGISTRATION_PATH } from './constants/parental';
 import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
+import { userService } from './services/userService';
 import { ONEDAY_CONTACT } from './constants';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
@@ -139,8 +146,16 @@ function AppContent() {
 
   const isDev = Boolean((import.meta as any).env?.DEV);
 
+  // A sync failure can carry a parental-access refusal code. It decides the
+  // screen, and it never opens a protected route for a guest or a minor.
+  const parentalAccessCode = normalizeParentalAccessCode(backendError);
+
   // Current pathname (kept in state so 404 detection re-renders on navigation)
   const [currentPath, setCurrentPath] = useState<string>(() => getCurrentPath());
+
+  // The parent portal owns /parent/* and must render regardless of the child's
+  // authentication or sync state.
+  const isParentRoute = isParentPath(currentPath);
 
   useEffect(() => {
     const syncPath = () => setCurrentPath(getCurrentPath());
@@ -178,6 +193,8 @@ function AppContent() {
 
   // URL History Synchronization (telemetry logs gated to DEV)
   useEffect(() => {
+    if (isParentRoute) return;
+
     if (isDev) {
       const onboardingLogical: OnboardingLogicalStatus = user ? resolveOnboardingStatus(user) : "unknown";
       console.log(`[ONBOARDING STATUS] resolved = ${onboardingLogical} | state = ${appState}`);
@@ -276,6 +293,8 @@ function AppContent() {
   // Document title, meta description and robots directives.
   // Public pages stay indexable; every authenticated screen is noindex.
   useEffect(() => {
+    if (isParentRoute) return; // ParentPortal sets its own private page meta.
+
     const appStateGroup: "UNAUTHENTICATED" | "READY" | "OTHER" =
       appState === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : appState === "AUTHENTICATED_READY" ? "READY" : "OTHER";
 
@@ -296,6 +315,11 @@ function AppContent() {
 
     applyPageMeta(resolvePageMeta(currentPath, appStateGroup, activeTab, { unknownRoute }));
   }, [currentPath, appState, activeTab, firebaseUser]);
+
+  // ── PARENT PORTAL: /parent/* renders outside the child application ───────
+  if (isParentRoute) {
+    return <ParentPortal />;
+  }
 
   // ── BRANCH 1: INITIALIZING -> Splash Screen ──────────────────────────────
   if (appState === "INITIALIZING") {
@@ -340,6 +364,36 @@ function AppContent() {
 
   // ── BRANCH 3: AUTHENTICATED_SYNC_ERROR -> Sync Error Screen ───────────────
   if (appState === "AUTHENTICATED_SYNC_ERROR") {
+    if (parentalAccessCode) {
+      return (
+        <ParentalAccessLock
+          code={
+            parentalAccessCode && (PARENTAL_ACCESS_CODES as readonly string[]).includes(
+              String(parentalAccessCode).toUpperCase()
+            )
+              ? (String(parentalAccessCode).toUpperCase() as ParentalAccessCode)
+              : "PARENTAL_ACCESS_CHECK_FAILED"
+          }
+          onSignOut={() => {
+            void signOut(auth);
+          }}
+          onCreateAccount={() => {
+            void signOut(auth).finally(() => {
+              if (typeof window !== "undefined") window.location.assign(REGISTRATION_PATH);
+            });
+          }}
+          onRetry={() => {
+            useStore.setState({ backendError: null, loading: true, profileSynced: false });
+            void refreshFromBackend();
+          }}
+          onSaveDob={async (dob) => {
+            await userService.correctDateOfBirth(dob);
+            useStore.setState({ backendError: null, loading: true, profileSynced: false });
+            await refreshFromBackend();
+          }}
+        />
+      );
+    }
     const needsAccountReview = isIdentityReviewCode(backendError);
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center font-sans p-6 text-center">
@@ -495,7 +549,10 @@ function AppContent() {
   }
 
   // ── BRANCH 7: AUTHENTICATED_READY -> Main Protected App ──────────────────
+  // The parental consent gate wraps the protected app: a child session only
+  // mounts these screens when the backend reports access is allowed.
   return (
+    <ParentalAccessGate>
     <div className="min-h-screen relative overflow-hidden bg-[#050505]">
       <Toaster 
         position="top-center" 
@@ -540,6 +597,7 @@ function AppContent() {
         <ShareStreakModal isOpen={isShareStreakOpen} onClose={closeShareStreakModal} preselectedHabitId={shareStreakHabitId} />
       </div>
     </div>
+    </ParentalAccessGate>
   );
 }
 
