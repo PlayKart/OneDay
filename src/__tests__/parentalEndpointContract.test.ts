@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import axios from "axios";
 
 import { apiClient } from "../api/client";
-import { parentApi, parentClient } from "../api/parentClient";
+import { ALLOWED_CORRECTION_FIELDS, correctionBody, parentApi, parentClient } from "../api/parentClient";
 import { CSRF_HEADER_NAME, clearParentCsrfToken, setParentCsrfToken } from "../api/parentCsrf";
 import { parentalApi } from "../api/parental";
 import { CHILD_PARENTAL_PATHS, PARENT_PORTAL_PATHS } from "../api/parentalEndpoints";
@@ -404,5 +404,58 @@ describe("Endpoint contract · authenticated parent endpoints", () => {
     for (const attempt of attempts) await assert.rejects(attempt);
 
     assert.equal(calls.length, 0, "no write may leave the browser without the token");
+  });
+});
+
+describe("Endpoint contract · correction request fields", () => {
+  it("supports every declared correction field", async () => {
+    for (const field of ALLOWED_CORRECTION_FIELDS) {
+      const calls = mockParent();
+      await parentApi.requestDataCorrection("c_1", [field], "Please correct this value");
+      assert.deepEqual(calls[0].body, { fields: [field], note: "Please correct this value" });
+    }
+  });
+
+  it("rejects an unsupported correction field", () => {
+    assert.throws(
+      () => correctionBody({ childId: "c_1", fields: ["email"], note: "Please correct this" }),
+      (err: any) => err?.code === "INVALID_CORRECTION_FIELD"
+    );
+  });
+
+  it("rejects an empty field list", () => {
+    assert.throws(
+      () => correctionBody({ childId: "c_1", fields: [], note: "Please correct this" }),
+      (err: any) => err?.code === "CORRECTION_FIELDS_REQUIRED"
+    );
+  });
+
+  it("rejects a missing note", () => {
+    assert.throws(
+      () => correctionBody({ childId: "c_1", fields: ["full_name"], note: "" }),
+      (err: any) => err?.code === "CORRECTION_NOTE_REQUIRED"
+    );
+  });
+
+  it("rejects a too-short note", () => {
+    assert.throws(
+      () => correctionBody({ childId: "c_1", fields: ["full_name"], note: "hi" }),
+      (err: any) => err?.code === "CORRECTION_NOTE_REQUIRED"
+    );
+  });
+
+  it("sends no identity or arbitrary client-supplied fields", async () => {
+    const calls = mockParent();
+    await parentApi.requestDataCorrection("c_1", ["full_name"], "Please fix the spelling");
+    const body = calls[0].body;
+    assert.deepEqual(Object.keys(body).sort(), ["fields", "note"]);
+    for (const key of ["guardian_id", "guardianId", "child_user_id", "childUserId", "userId", "firebaseUid", "message"]) {
+      assert.equal(key in body, false, `must not send ${key}`);
+    }
+  });
+
+  it("deduplicates repeated fields", () => {
+    const body = correctionBody({ childId: "c_1", fields: ["full_name", "full_name"], note: "Please fix this" });
+    assert.deepEqual(body, { fields: ["full_name"], note: "Please fix this" });
   });
 });

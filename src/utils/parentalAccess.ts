@@ -35,9 +35,11 @@ export function isBlockedParentalAccessCode(value: unknown): boolean {
   return normalized.startsWith("PARENTAL_ACCESS_");
 }
 
-/** True when a value is a parental-access refusal code (documented or other blocked). */
+/** True when a value is one of the eight documented parental-access refusal codes. */
 export function isParentalAccessCode(value: unknown): value is ParentalAccessCode {
-  return isBlockedParentalAccessCode(value);
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toUpperCase();
+  return PARENTAL_ACCESS_CODES.includes(normalized as ParentalAccessCode);
 }
 
 /** Uppercase and validate a code. Known and other blocked codes are returned; unknown non-parental values return null. */

@@ -23,7 +23,8 @@ import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
 import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
 import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
 import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
-import { normalizeParentalAccessCode } from './utils/parentalAccess';
+import { normalizeParentalAccessCode, PARENTAL_ACCESS_CODES } from './utils/parentalAccess';
+import type { ParentalAccessCode } from './types/parental';
 import { REGISTRATION_PATH } from './constants/parental';
 import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
@@ -366,7 +367,13 @@ function AppContent() {
     if (parentalAccessCode) {
       return (
         <ParentalAccessLock
-          code={parentalAccessCode as any}
+          code={
+            parentalAccessCode && (PARENTAL_ACCESS_CODES as readonly string[]).includes(
+              String(parentalAccessCode).toUpperCase()
+            )
+              ? (String(parentalAccessCode).toUpperCase() as ParentalAccessCode)
+              : "PARENTAL_ACCESS_CHECK_FAILED"
+          }
           onSignOut={() => {
             void signOut(auth);
           }}

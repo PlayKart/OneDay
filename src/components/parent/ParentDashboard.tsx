@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
-import { parentApi } from "../../api/parentClient";
+import { ALLOWED_CORRECTION_FIELDS, parentApi } from "../../api/parentClient";
 import type { ParentChildSummary, ParentSession } from "../../types/parental";
 import {
   describeProgressState,
@@ -104,6 +104,7 @@ export function ParentDashboard({
   }, [confirmMode, confirmBusy]);
 
   const [correction, setCorrection] = useState("");
+  const [correctionField, setCorrectionField] = useState<string>(ALLOWED_CORRECTION_FIELDS[0] ?? "full_name");
   const [sendingCorrection, setSendingCorrection] = useState(false);
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
 
@@ -189,11 +190,11 @@ export function ParentDashboard({
   };
 
   const submitCorrection = async () => {
-    if (!selected || correction.trim().length < 5) return;
+    if (!selected || !correctionField || correction.trim().length < 5) return;
     setSendingCorrection(true);
     setCorrectionNotice(null);
     try {
-      await parentApi.requestDataCorrection(selected.childId, ["full_name"], correction);
+      await parentApi.requestDataCorrection(selected.childId, [correctionField], correction);
       setCorrection("");
       setCorrectionNotice("Request sent. Our team will review it and reply by email.");
     } catch (err: any) {
@@ -385,6 +386,21 @@ export function ParentDashboard({
               </a>
 
               <div className="space-y-2">
+                <label htmlFor="correction-field" className="block text-[12px] font-semibold text-neutral-300">
+                  Field to correct
+                </label>
+                <select
+                  id="correction-field"
+                  value={correctionField}
+                  onChange={(event) => setCorrectionField(event.target.value)}
+                  className="w-full rounded-xl border border-[#292929] bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-white outline-none focus:border-white/30 transition-colors"
+                >
+                  {ALLOWED_CORRECTION_FIELDS.map((field) => (
+                    <option key={field} value={field}>
+                      {field.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
                 <label htmlFor="correction" className="block text-[12px] font-semibold text-neutral-300">
                   Request a data correction
                 </label>
@@ -394,7 +410,7 @@ export function ParentDashboard({
                   onChange={(event) => setCorrection(event.target.value)}
                   rows={3}
                   maxLength={1000}
-                  placeholder="Describe what should be corrected, for example a date of birth or display name."
+                  placeholder="Describe what should be corrected."
                   className="w-full rounded-xl border border-[#292929] bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-white placeholder-neutral-600 outline-none focus:border-white/30 transition-colors resize-none"
                 />
                 <div className="flex items-center justify-between gap-3">
@@ -404,7 +420,7 @@ export function ParentDashboard({
                     variant="secondary"
                     onClick={() => void submitCorrection()}
                     isLoading={sendingCorrection}
-                    disabled={correction.trim().length < 5}
+                    disabled={!correctionField || correction.trim().length < 5}
                   >
                     Send request
                   </Button>

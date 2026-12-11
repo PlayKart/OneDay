@@ -20,7 +20,7 @@ import {
   ParentalStatusError,
 } from "./ParentalAccessScreens";
 import type { ParentalAccessCode } from "../../types/parental";
-import { accessFromParentalCode } from "../../utils/parentalAccess";
+import { accessFromParentalCode, PARENTAL_ACCESS_CODES } from "../../utils/parentalAccess";
 import { PARENTAL_ACCESS_COPY } from "../../constants/parental";
 
 export interface ParentalAccessLockProps {
@@ -42,7 +42,12 @@ export function ParentalAccessLock({
   onSaveDob,
 }: ParentalAccessLockProps) {
   const access = accessFromParentalCode(code);
-  const copy = PARENTAL_ACCESS_COPY[code];
+  const copy =
+    PARENTAL_ACCESS_COPY[
+      (PARENTAL_ACCESS_CODES as readonly string[]).includes(String(code).toUpperCase())
+        ? (String(code).toUpperCase() as ParentalAccessCode)
+        : "PARENTAL_ACCESS_CHECK_FAILED"
+    ];
 
   switch (access) {
     case "guest_restricted":

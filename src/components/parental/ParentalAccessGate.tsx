@@ -18,6 +18,8 @@ import { useStore } from "../../store/useStore";
 import { invalidateParentalStatus, useParentalStatus } from "../../hooks/useParentalStatus";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import { resolveParentalAccess, wasConsentEmailSent } from "../../utils/parentConsent";
+import { PARENTAL_ACCESS_CODES } from "../../utils/parentalAccess";
+import type { ParentalAccessCode } from "../../types/parental";
 import { userService } from "../../services/userService";
 import { REGISTRATION_PATH } from "../../constants/parental";
 import {
@@ -128,7 +130,11 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     if (errorCode) {
       return (
         <ParentalAccessLock
-          code={errorCode as any}
+          code={
+            errorCode && (PARENTAL_ACCESS_CODES as readonly string[]).includes(String(errorCode).toUpperCase())
+              ? (String(errorCode).toUpperCase() as ParentalAccessCode)
+              : "PARENTAL_ACCESS_CHECK_FAILED"
+          }
           onSignOut={handleSignOut}
           onCreateAccount={handleCreateAccount}
           onRetry={() => void handleRefresh()}
