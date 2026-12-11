@@ -14,7 +14,8 @@
 // localStorage, sessionStorage, Zustand persistence, analytics or console output.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parentApi, type ParentApiError } from "../api/parentClient";
+import { ensureParentCsrfToken, parentApi, type ParentApiError } from "../api/parentClient";
+import { clearParentCsrfToken } from "../api/parentCsrf";
 import {
   markParentTokenUsed,
   readParentTokenFromHash,
@@ -84,6 +85,9 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
     setSession(value);
     const state = resolveParentSessionState(value);
     setStatus(state === "authenticated" ? "authenticated" : state === "expired" ? "expired" : "anonymous");
+    // A cookie session restored after a reload has no token yet. Fetching it now
+    // means the first approval, decline or withdrawal can be sent safely.
+    if (state === "authenticated") void ensureParentCsrfToken();
   }, []);
 
   useEffect(() => {
@@ -189,6 +193,8 @@ export function useParentSession(options: ParentSessionOptions = {}): ParentSess
     setSuggestedEmail(null);
     setError(null);
     setStatus("anonymous");
+    // The token belongs to the session that just ended.
+    clearParentCsrfToken();
   }, []);
 
   const refreshSession = useCallback(async () => {

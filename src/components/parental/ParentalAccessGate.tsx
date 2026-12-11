@@ -11,7 +11,7 @@
 // session gets an account-creation prompt; the prompt never claims the guest is
 // an adult and never changes the backend decision.
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { useStore } from "../../store/useStore";
@@ -39,6 +39,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     uid,
     Boolean(uid)
   );
+  const access = snapshot ? resolveParentalAccess(snapshot) : null;
 
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
@@ -91,13 +92,24 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
   /** Save a corrected date of birth, then re-read the backend answer. */
   const handleSaveDob = useCallback(
     async (dob: string) => {
-      await userService.updateProfile({ dob, date_of_birth: dob });
+      await userService.correctDateOfBirth(dob);
       await useStore.getState().refreshFromBackend();
       invalidateParentalStatus(uid);
       await refresh();
     },
     [uid, refresh]
   );
+
+  // Re-check an allowed account at most once a minute. A guardian can withdraw
+  // consent from another browser, and no protected screen may stay stale.
+  useEffect(() => {
+    if (access !== "allow") return;
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void refresh();
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [access, refresh]);
 
   if (!uid) return <>{children}</>;
 
@@ -133,8 +145,6 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
       />
     );
   }
-
-  const access = resolveParentalAccess(snapshot);
 
   switch (access) {
     case "allow":

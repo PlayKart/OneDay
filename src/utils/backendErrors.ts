@@ -1,5 +1,5 @@
 import type { ParentalAccessCode } from "../types/parental";
-import { PARENTAL_ACCESS_CODES } from "./parentalAccess";
+import { PARENTAL_ACCESS_CODES, readParentalAccessCode } from "./parentalAccess";
 
 export type BackendAuthCode =
   | "SIGNUP_REQUIRED"
@@ -33,6 +33,12 @@ export function getBackendErrorCode(error: any): BackendAuthCode | undefined {
     const normalized = value.trim().toUpperCase();
     if (KNOWN_AUTH_CODES.has(normalized)) return normalized as BackendAuthCode;
   }
+
+  // Parental refusal codes can also arrive as a plain `error` string or inside
+  // the response body. Read them with the same tolerant parser the gate uses.
+  const parentalCode = readParentalAccessCode(error);
+  if (parentalCode) return parentalCode;
+
   return undefined;
 }
 

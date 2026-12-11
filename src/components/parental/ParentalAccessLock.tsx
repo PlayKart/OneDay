@@ -29,6 +29,8 @@ export interface ParentalAccessLockProps {
   onCreateAccount: () => void;
   onRetry: () => void;
   retrying?: boolean;
+  /** Optional DOB correction path, used where the session can save a new date. */
+  onSaveDob?: (dob: string) => Promise<void>;
 }
 
 export function ParentalAccessLock({
@@ -37,6 +39,7 @@ export function ParentalAccessLock({
   onCreateAccount,
   onRetry,
   retrying,
+  onSaveDob,
 }: ParentalAccessLockProps) {
   const access = accessFromParentalCode(code);
   const copy = PARENTAL_ACCESS_COPY[code];
@@ -53,7 +56,7 @@ export function ParentalAccessLock({
     case "declined":
       return <ParentalRestrictedScreen snapshot={null} onSignOut={onSignOut} />;
     case "missing_dob":
-      return <MissingDobScreen onSignOut={onSignOut} />;
+      return <MissingDobScreen onSignOut={onSignOut} onSaveDob={onSaveDob} />;
     case "not_classified":
       return (
         <ParentalNotClassifiedScreen

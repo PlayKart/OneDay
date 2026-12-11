@@ -155,6 +155,32 @@ export const userService = {
   },
 
   /**
+   * Correct the date of birth through the documented onboarding route.
+   *
+   * The backend contract for DOB correction is `POST /api/onboarding` with
+   * exactly `{ dob: "YYYY-MM-DD" }`. No client age, age band, adult flag or
+   * consent value is sent, and the backend decides the new classification.
+   * A 202 is not treated as a confirmed change.
+   */
+  async correctDateOfBirth(dob: string): Promise<void> {
+    const fbUser = auth.currentUser || useStore.getState().firebaseUser;
+    if (!fbUser) throw new Error("Not authenticated");
+
+    const value = String(dob || "").trim();
+    if (!value) {
+      throw Object.assign(new Error("Enter a valid date of birth."), { code: "DOB_REQUIRED" });
+    }
+
+    const response = await apiClient.post("/api/onboarding", { dob: value });
+    if (response?.status === 202) {
+      throw Object.assign(
+        new Error("The server did not confirm the new date of birth. Try again."),
+        { code: "DOB_NOT_CONFIRMED" }
+      );
+    }
+  },
+
+  /**
    * Retrieves current onboarding step via authoritative GET /api/onboarding/step endpoint.
    */
   async getOnboardingStep(): Promise<number> {

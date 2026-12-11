@@ -131,7 +131,7 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
   const handleSaveDob = useCallback(async (value: string) => {
     setSavingDob(true);
     try {
-      await userService.updateProfile({ dob: value, date_of_birth: value });
+      await userService.correctDateOfBirth(value);
       await useStore.getState().refreshFromBackend();
       const next = await parentalApi.getStatus();
       setSnapshot(next);

@@ -93,6 +93,16 @@ export function ParentDashboard({
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [withdrawReason, setWithdrawReason] = useState("");
 
+  // Confirmation dialog: Escape closes it and focus starts on the reason field.
+  useEffect(() => {
+    if (!confirmMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !confirmBusy) setConfirmMode(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmMode, confirmBusy]);
+
   const [correction, setCorrection] = useState("");
   const [sendingCorrection, setSendingCorrection] = useState(false);
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
@@ -473,6 +483,7 @@ export function ParentDashboard({
               </label>
               <input
                 id="confirm-reason"
+                autoFocus
                 value={withdrawReason}
                 onChange={(event) => setWithdrawReason(event.target.value)}
                 maxLength={300}

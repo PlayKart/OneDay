@@ -13,7 +13,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useParentSession } from "../../hooks/useParentSession";
-import { PARENT_CSRF_FAILED_EVENT, PARENT_SESSION_EXPIRED_EVENT } from "../../api/parentClient";
+import {
+  PARENT_CSRF_FAILED_EVENT,
+  PARENT_SESSION_EXPIRED_EVENT,
+  ensureParentCsrfToken,
+} from "../../api/parentClient";
 import { ParentLoginScreen } from "./ParentLoginScreen";
 import { ParentConsentApproval } from "./ParentConsentApproval";
 import { ParentDashboard } from "./ParentDashboard";
@@ -143,7 +147,9 @@ export function ParentPortal() {
     const onCsrfFailed = () => {
       if (csrfRefreshDone.current) return;
       csrfRefreshDone.current = true;
-      void refreshSession();
+      // Fetch a fresh token first, then re-read the session. Retrying the
+      // guardian's action is their choice; no write is ever sent unprotected.
+      void ensureParentCsrfToken().finally(() => refreshSession());
       window.setTimeout(() => {
         csrfRefreshDone.current = false;
       }, 5000);

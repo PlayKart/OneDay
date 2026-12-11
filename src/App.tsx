@@ -27,6 +27,7 @@ import { normalizeParentalAccessCode } from './utils/parentalAccess';
 import { REGISTRATION_PATH } from './constants/parental';
 import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
+import { userService } from './services/userService';
 import { ONEDAY_CONTACT } from './constants';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
@@ -377,6 +378,11 @@ function AppContent() {
           onRetry={() => {
             useStore.setState({ backendError: null, loading: true, profileSynced: false });
             void refreshFromBackend();
+          }}
+          onSaveDob={async (dob) => {
+            await userService.correctDateOfBirth(dob);
+            useStore.setState({ backendError: null, loading: true, profileSynced: false });
+            await refreshFromBackend();
           }}
         />
       );

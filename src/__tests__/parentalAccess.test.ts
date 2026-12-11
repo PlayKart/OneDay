@@ -16,7 +16,7 @@ import {
   resolveParentalAccess,
   wasConsentEmailSent,
 } from "../utils/parentConsent";
-import { getAuthErrorMessage } from "../utils/backendErrors";
+import { getAuthErrorMessage, getBackendErrorCode } from "../utils/backendErrors";
 import { resolveSyncFailureState } from "../utils/syncFailure";
 import { PARENTAL_ACCESS_COPY, REGISTRATION_PATH } from "../constants/parental";
 import { isKnownPath, isParentRoutePath } from "../utils/routes";
@@ -114,6 +114,17 @@ describe("Parental access · guest restriction", () => {
     assert.equal(isKnownPath(REGISTRATION_PATH), true);
     // The prompt must not tell a guest they are an adult.
     assert.doesNotMatch(copy.description, /you are an adult/i);
+  });
+
+  it("reads a guest refusal from any sync error envelope", () => {
+    assert.equal(
+      getBackendErrorCode({ response: { data: { error: "PARENTAL_ACCESS_GUEST_RESTRICTED" } } }),
+      "PARENTAL_ACCESS_GUEST_RESTRICTED"
+    );
+    assert.equal(
+      getBackendErrorCode({ response: { data: { code: "PARENTAL_ACCESS_DOB_REQUIRED" } } }),
+      "PARENTAL_ACCESS_DOB_REQUIRED"
+    );
   });
 
   it("turns a guest sync failure into a full blocking screen, not a loader", () => {

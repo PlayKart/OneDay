@@ -222,6 +222,23 @@ export async function refreshParentCsrfToken(): Promise<string | null> {
   return token;
 }
 
+/**
+ * Make sure an authenticated session has a CSRF token in memory.
+ *
+ * The login exchange usually returns one, but a reloaded cookie session does
+ * not. This fetches one through the CSRF endpoint before the guardian can act,
+ * so the first approval or withdrawal is not blocked for a missing token.
+ * Returns false when the endpoint failed; the next write reports the failure.
+ */
+export async function ensureParentCsrfToken(): Promise<boolean> {
+  if (getParentCsrfToken()) return true;
+  try {
+    return Boolean(await refreshParentCsrfToken());
+  } catch {
+    return false;
+  }
+}
+
 parentClient.interceptors.response.use(
   (response) => {
     const headers = (response.headers || {}) as Record<string, any>;
