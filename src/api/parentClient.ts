@@ -339,9 +339,9 @@ export function approvalBody(input: ParentApprovalInput): Record<string, unknown
 /** Allowed child-data fields a guardian may ask to correct. */
 export const ALLOWED_CORRECTION_FIELDS = [
   "full_name",
-  "display_name",
   "date_of_birth",
   "gender",
+  "email",
 ] as const;
 
 /** Body for POST /api/parent-portal/children/:childId/correction-request. */

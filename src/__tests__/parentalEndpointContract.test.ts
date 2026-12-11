@@ -418,7 +418,7 @@ describe("Endpoint contract · correction request fields", () => {
 
   it("rejects an unsupported correction field", () => {
     assert.throws(
-      () => correctionBody({ childId: "c_1", fields: ["email"], note: "Please correct this" }),
+      () => correctionBody({ childId: "c_1", fields: ["display_name"], note: "Please correct this" }),
       (err: any) => err?.code === "INVALID_CORRECTION_FIELD"
     );
   });
