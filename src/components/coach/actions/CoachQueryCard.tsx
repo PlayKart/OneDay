@@ -135,7 +135,7 @@ export const CoachQueryCard: React.FC<CoachQueryCardProps> = ({
         <div className="space-y-1">
           <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/10">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-blue-500 to-neutral-400 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, Math.max(5, progressPercent))}%` }}
             />
           </div>
@@ -161,11 +161,11 @@ export const CoachQueryCard: React.FC<CoachQueryCardProps> = ({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-neutral-500/15 border border-neutral-500/30 text-neutral-400 flex items-center justify-center">
               <User size={16} />
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 font-mono block">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400 font-mono block">
                 ATHLETE PROFILE
               </span>
               <span className="text-xs font-bold text-white block truncate">
