@@ -66,9 +66,24 @@ export function isUnknownPath(pathname: string): boolean {
   return !isKnownPath(pathname);
 }
 
+export type PublicLegalView = "privacy" | "terms";
+
+/**
+ * Map a public legal pathname to the page it opens, or null for other paths.
+ * Signed-out users see these pages on the landing experience, signed-in users
+ * see them inside Settings, so both entry points read the same answer.
+ */
+export function getPublicLegalView(pathname: string): PublicLegalView | null {
+  const path = normalizePath(pathname);
+  if (path === "/privacy") return "privacy";
+  if (path === "/terms") return "terms";
+  return null;
+}
+
 /** Map a pathname to the tab that owns it (unknown paths fall back to dashboard). */
 export function getTabForPath(pathname: string): TabState {
   const path = normalizePath(pathname);
+  if (getPublicLegalView(path)) return "settings";
   if (path.startsWith("/settings") || path in LEGACY_PATH_ALIASES) return "settings";
   if (path === "/habits") return "habits";
   if (path === "/coach") return "coach";

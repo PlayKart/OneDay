@@ -1,7 +1,7 @@
 // src/store/useStore.ts
 
 import { create } from 'zustand';
-import { notifyRouteChange } from "../utils/routes";
+import { getTabForPath, notifyRouteChange } from "../utils/routes";
 import toast from 'react-hot-toast';
 import { auth } from '../lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser, getRedirectResult } from 'firebase/auth';
@@ -142,20 +142,11 @@ let isSendChatMessageInFlight = false;
 let lastAuthenticatedUid: string | null = null;
 let lastTabRefreshAt = 0;
 
+// The route table owns the path -> tab mapping, so a direct load of /privacy or
+// /terms mounts Settings (which holds the legal pages) instead of the dashboard.
 const getInitialActiveTab = (): TabState => {
   if (typeof window !== "undefined") {
-    const path = window.location.pathname;
-    if (
-      path.startsWith("/settings") ||
-      path === "/profile" ||
-      path === "/progress" ||
-      path === "/account"
-    ) {
-      return "settings";
-    }
-    if (path === "/habits") return "habits";
-    if (path === "/coach") return "coach";
-    if (path === "/dashboard") return "dashboard";
+    return getTabForPath(window.location.pathname);
   }
   return "dashboard";
 };

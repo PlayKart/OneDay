@@ -26,6 +26,7 @@ import { PrivacyPage } from "../PrivacyPage";
 import { TermsPage } from "../TermsPage";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
+import { getPublicLegalView, notifyRouteChange } from "../../utils/routes";
 
 const FAQS = [
   {
@@ -69,9 +70,23 @@ interface LandingScreenProps {
   onLoginSuccess?: () => void;
 }
 
+type LandingView = "landing" | "privacy" | "terms";
+
+const VIEW_PATHS: Record<LandingView, string> = {
+  landing: "/landing",
+  privacy: "/privacy",
+  terms: "/terms",
+};
+
+/** Read the page to open from the URL, so a direct load or a refresh works. */
+function getInitialView(): LandingView {
+  if (typeof window === "undefined") return "landing";
+  return getPublicLegalView(window.location.pathname) ?? "landing";
+}
+
 export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [view, setView] = useState<"landing" | "privacy" | "terms">("landing");
+  const [view, setView] = useState<LandingView>(getInitialView);
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -134,10 +149,28 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     setShowAuthModal(true);
   };
 
-  const handleBack = () => {
-    setView("landing");
+  // Keep the view, the URL and browser history in step, so Back leaves the
+  // legal page and a refresh reopens the same page.
+  const navigateToView = (next: LandingView) => {
+    setView(next);
     window.scrollTo({ top: 0 });
+    const targetPath = VIEW_PATHS[next];
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view: next }, "", targetPath);
+      notifyRouteChange();
+    }
   };
+
+  const handleBack = () => {
+    navigateToView("landing");
+  };
+
+  // Browser Back and Forward reopen the page that belongs to the current URL.
+  useEffect(() => {
+    const handlePopState = () => setView(getInitialView());
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   // Mobile menu: Escape closes, outside tap/click closes, and it always
   // closes when the viewport grows to the desktop breakpoint.
@@ -173,6 +206,9 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   }, [mobileMenuOpen]);
 
   useEffect(() => {
+    // The legal pages take their document title from the app-level page meta.
+    if (view !== "landing") return;
+
     document.title = "OneDay — AI Habit Tracker";
 
     const handleScroll = () => {
@@ -200,7 +236,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [view]);
 
   const handleGoogleLogin = async () => {
     if (!termsAccepted) {
@@ -1027,14 +1063,14 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 </a>
                 <button 
                   type="button"
-                  onClick={() => { setView("privacy"); window.scrollTo({ top: 0 }); }} 
+                  onClick={() => navigateToView("privacy")} 
                   className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
                   Privacy Policy
                 </button>
                 <button 
                   type="button"
-                  onClick={() => { setView("terms"); window.scrollTo({ top: 0 }); }} 
+                  onClick={() => navigateToView("terms")} 
                   className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
                   Terms & Conditions
@@ -1103,7 +1139,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           I have read and agree to the{" "}
                           <button 
                             type="button"
-                            onClick={() => { setView("terms"); setShowAuthModal(false); window.scrollTo({ top: 0 }); }} 
+                            onClick={() => { setShowAuthModal(false); navigateToView("terms"); }} 
                             className="text-white hover:underline font-semibold cursor-pointer inline-block"
                           >
                             Terms & Conditions
@@ -1111,7 +1147,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           and{" "}
                           <button 
                             type="button"
-                            onClick={() => { setView("privacy"); setShowAuthModal(false); window.scrollTo({ top: 0 }); }} 
+                            onClick={() => { setShowAuthModal(false); navigateToView("privacy"); }} 
                             className="text-white hover:underline font-semibold cursor-pointer inline-block"
                           >
                             Privacy Policy

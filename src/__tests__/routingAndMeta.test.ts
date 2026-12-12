@@ -69,8 +69,25 @@ describe("Routing & Page Metadata", () => {
       assert.equal(getTabForPath("/profile"), "settings");
       assert.equal(getTabForPath("/progress"), "settings");
       assert.equal(getTabForPath("/account"), "settings");
+      // Direct loads of the public legal pages mount Settings for signed-in users.
+      assert.equal(getTabForPath("/privacy"), "settings");
+      assert.equal(getTabForPath("/terms"), "settings");
       // Unknown paths must not silently switch the visible tab.
       assert.equal(getTabForPath("/does-not-exist"), "dashboard");
+    });
+  });
+
+  describe("public legal pages", () => {
+    it("maps the legal paths to their page and leaves other paths alone", async () => {
+      const { getPublicLegalView } = await import("../utils/routes");
+
+      assert.equal(getPublicLegalView("/privacy"), "privacy");
+      assert.equal(getPublicLegalView("/terms"), "terms");
+      assert.equal(getPublicLegalView("/privacy/"), "privacy");
+      assert.equal(getPublicLegalView("/terms?x=1"), "terms");
+      assert.equal(getPublicLegalView("/landing"), null);
+      assert.equal(getPublicLegalView("/settings/privacy"), null);
+      assert.equal(getPublicLegalView("/dashboard"), null);
     });
   });
 

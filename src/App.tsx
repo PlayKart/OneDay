@@ -14,6 +14,7 @@ import { NotFoundScreen } from './components/screens/NotFoundScreen';
 import {
   ROUTE_CHANGE_EVENT,
   getCurrentPath,
+  getPublicLegalView,
   getTabForPath,
   isUnknownPath,
   TAB_PATHS,
@@ -227,6 +228,12 @@ function AppContent() {
       const path = window.location.pathname;
       if (isUnknownPath(path)) {
         // Leave the tab as-is; the 404 branch renders instead of a screen.
+        return;
+      }
+      // Public pages own their URL. Back/Forward to /privacy or /terms must
+      // reopen that page for signed-out and signed-in users, so it must not
+      // be rewritten to a tab URL.
+      if (path === "/" || path === "/landing" || getPublicLegalView(path)) {
         return;
       }
       const nextTab = getTabForPath(path);
