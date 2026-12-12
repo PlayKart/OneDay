@@ -43,7 +43,7 @@ export function SyncStatusBadge({ className = "", showAlways = false }: SyncStat
         onClick={handleManualRetry}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-md transition-all border ${
           status === 'syncing'
-            ? 'bg-purple-950/40 text-purple-300 border-purple-500/30'
+            ? 'bg-neutral-950/40 text-neutral-300 border-neutral-500/30'
             : status === 'retrying'
             ? 'bg-amber-950/40 text-amber-300 border-amber-500/30'
             : status === 'offline'
@@ -55,7 +55,7 @@ export function SyncStatusBadge({ className = "", showAlways = false }: SyncStat
       >
         {status === 'syncing' && (
           <>
-            <RefreshCw size={11} className="animate-spin text-purple-400 shrink-0" />
+            <RefreshCw size={11} className="animate-spin text-neutral-400 shrink-0" />
             <span>Syncing…</span>
           </>
         )}

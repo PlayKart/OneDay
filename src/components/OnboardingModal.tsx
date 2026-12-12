@@ -629,7 +629,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   return (
     <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl">
-      <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-black to-blue-950/20 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-tr from-neutral-950/20 via-black to-blue-950/20 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 20 }}
@@ -731,7 +731,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Identity</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Identity</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">What shall we call you?</h2>
                     <p className="text-slate-400 text-xs">Enter your preferred name or champion title.</p>
                   </div>
@@ -759,7 +759,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Chronology</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Chronology</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">When was your journey initiated?</h2>
                     <p className="text-slate-400 text-xs">Select your date of birth. Age is calculated automatically.</p>
                   </div>
@@ -820,7 +820,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Profile</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Profile</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">How do you identify?</h2>
                     <p className="text-slate-400 text-xs">Select the radio card that best represents you.</p>
                   </div>
@@ -861,7 +861,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6 flex flex-col h-full"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Interests</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Interests</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">What fuels your mind?</h2>
                     <p className="text-slate-400 text-xs">Select 2–10 hobbies that reflect your lifestyle, or skip this step ({hobbies.length} selected).</p>
                     <p className="text-[11px] text-slate-500 mt-1 font-medium italic">You can always add these later from Settings.</p>
@@ -919,7 +919,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           onClick={() => toggleHobby(hobby)}
                           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                             isSelected 
-                              ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-[0_0_15px_rgba(99,102,241,0.2)]' 
+                              ? 'bg-neutral-500/20 text-neutral-300 border-neutral-500/40 shadow-[0_0_15px_rgba(255,255,255,0.08)]' 
                               : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-slate-200'
                           }`}
                         >
@@ -943,7 +943,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6 flex flex-col h-full"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Athletics</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Athletics</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">Favorite Sports</h2>
                     <p className="text-slate-400 text-xs">Choose up to 5 favorite sports ({sports.length}/5 selected).</p>
                     <p className="text-[11px] text-slate-500 mt-1 font-medium italic">You can always add these later from Settings.</p>
@@ -1089,7 +1089,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Purpose & Commitment</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Purpose & Commitment</span>
                     <h2 className="text-2xl font-black text-white tracking-tight">Why did you choose OneDay?</h2>
                     <p className="text-slate-400 text-xs">Declare your core intention and commitment (5 – 500 characters).</p>
                   </div>

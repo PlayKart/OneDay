@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 interface SkiperGlowCardProps {
   children: ReactNode;
   className?: string;
-  glowColor?: "amber" | "cyan" | "purple" | "emerald";
+  glowColor?: "amber" | "cyan" | "neutral" | "emerald";
   onClick?: () => void;
 }
 
@@ -17,7 +17,7 @@ export const SkiperGlowCard: React.FC<SkiperGlowCardProps> = ({
   const glowStyles = {
     amber: "hover:border-amber-500/40 hover:shadow-[0_0_30px_rgba(251,191,36,0.12)]",
     cyan: "hover:border-cyan-500/40 hover:shadow-[0_0_30px_rgba(6,182,212,0.12)]",
-    purple: "hover:border-purple-500/40 hover:shadow-[0_0_30px_rgba(168,85,247,0.12)]",
+    neutral: "hover:border-neutral-500/40 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)]",
     emerald: "hover:border-emerald-500/40 hover:shadow-[0_0_30px_rgba(16,185,129,0.12)]",
   };
 

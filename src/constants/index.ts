@@ -19,11 +19,9 @@ export const DEFAULT_HABIT_COLORS = [
   "emerald",
   "cyan",
   "blue",
-  "purple",
   "rose",
   "amber",
   "orange",
-  "indigo",
 ];
 
 export const APP_NAME = "OneDay";
