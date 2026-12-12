@@ -25,4 +25,9 @@ describe("Gradient removal", () => {
     }
     assert.deepEqual(offenders, [], `Offending files: ${offenders.join(", ")}`);
   });
+
+  it("keeps a gold gradient on the Protocol Alpha dashboard", () => {
+    const dashboard = readFileSync("src/components/screens/DashboardScreen.tsx", "utf8");
+    assert.match(dashboard, /bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400/);
+  });
 });

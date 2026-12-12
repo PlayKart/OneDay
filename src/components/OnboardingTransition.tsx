@@ -274,7 +274,7 @@ export function OnboardingTransition({
 
             <div className="w-full bg-white/[0.02] border border-white/10 rounded-2xl p-4 mb-8 flex items-center justify-between text-left">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-neutral-500/20 flex items-center justify-center text-neutral-300">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500/30 to-amber-500/5 border border-amber-500/25 flex items-center justify-center text-amber-300">
                   <Terminal size={16} />
                 </div>
                 <div>
@@ -284,7 +284,7 @@ export function OnboardingTransition({
                   </div>
                 </div>
               </div>
-              <span className="text-xs font-black text-neutral-400">{effectiveProgress}%</span>
+              <span className="text-xs font-black bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 bg-clip-text text-transparent">{effectiveProgress}%</span>
             </div>
           </>
         )}

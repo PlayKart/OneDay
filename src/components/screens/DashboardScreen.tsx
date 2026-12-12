@@ -243,10 +243,13 @@ export function DashboardScreen() {
           whileHover={{ y: -2, borderColor: "#383838" }}
           className="bg-[#111111] border border-[#222222] p-5 sm:p-6 rounded-2xl flex flex-col justify-between select-none relative overflow-hidden transition-all duration-200 shadow-sm min-h-[160px]"
         >
+          {/* Gold accent wash */}
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-500/[0.07] via-transparent to-transparent pointer-events-none" aria-hidden="true" />
+          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" aria-hidden="true" />
           {/* Top Row: Icon + Pill */}
           <div className="flex justify-between items-center mb-4 relative z-10">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <CheckCircle2 size={18} aria-hidden="true" className="text-zinc-300 stroke-[2]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400">
+              <CheckCircle2 size={18} aria-hidden="true" className="text-amber-400 stroke-[2]" />
             </div>
             <span className="text-[10px] font-mono font-medium uppercase tracking-widest text-zinc-400 bg-white/[0.04] border border-white/[0.06] px-2.5 py-1 rounded-md">
               Today
@@ -265,7 +268,7 @@ export function DashboardScreen() {
             </div>
             <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
               <div 
-                className="h-full bg-white rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(245,158,11,0.35)]"
                 style={{ width: `${Math.min(100, Math.max(0, completionPercentage))}%` }}
               />
             </div>
@@ -387,12 +390,19 @@ export function DashboardScreen() {
                 className="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 mb-0.5"
               >
                 <svg aria-hidden="true" className="w-full h-full transform -rotate-90" viewBox="0 0 44 44">
+                  <defs>
+                    <linearGradient id="rankGoldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#f59e0b" />
+                      <stop offset="50%" stopColor="#fde68a" />
+                      <stop offset="100%" stopColor="#f59e0b" />
+                    </linearGradient>
+                  </defs>
                   <circle cx="22" cy="22" r="18" className="stroke-white/[0.08]" strokeWidth="2.5" fill="none" />
                   <circle
                     cx="22"
                     cy="22"
                     r="18"
-                    className="stroke-zinc-200"
+                    stroke="url(#rankGoldGradient)"
                     strokeWidth="2.5"
                     fill="none"
                     strokeDasharray="113.1"
@@ -400,14 +410,14 @@ export function DashboardScreen() {
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="absolute text-[9px] font-mono font-bold text-zinc-300 tabular-nums">
+                <span className="absolute text-[9px] font-mono font-bold text-amber-300 tabular-nums">
                   {Math.round(progressPercentage)}%
                 </span>
               </div>
             </div>
             <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
               <div 
-                className="h-full bg-white rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(245,158,11,0.35)]"
                 style={{ width: `${Math.min(100, Math.max(0, progressPercentage))}%` }}
               />
             </div>
@@ -420,8 +430,9 @@ export function DashboardScreen() {
       <div data-tour="today-mission" className="w-full relative z-10">
         <motion.div 
           whileHover={{ borderColor: "#2e2e2e" }}
-          className="w-full bg-[#111111] border border-[#222222] rounded-2xl p-5 sm:p-7 transition-all duration-200 shadow-sm"
+          className="w-full bg-[#111111] border border-[#222222] rounded-2xl p-5 sm:p-7 transition-all duration-200 shadow-sm relative overflow-hidden"
         >
+          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent pointer-events-none" aria-hidden="true" />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
             <div>
               <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-zinc-300">
