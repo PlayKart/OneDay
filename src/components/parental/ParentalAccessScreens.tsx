@@ -556,7 +556,7 @@ export function ParentalVerificationScreen({
       title={
         variant === "declined"
           ? "Your guardian did not approve this account"
-          : "You cannot use OneDay without parent verification"
+          : "You need parental verification to use OneDay"
       }
       description={
         variant === "declined"
@@ -602,7 +602,7 @@ export function ParentalVerificationScreen({
           }}
           leftIcon={<Trash2 size={15} />}
         >
-          Send account deletion request
+          Request account deletion
         </Button>
       </div>
 
