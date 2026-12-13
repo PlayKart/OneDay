@@ -12,6 +12,7 @@ export const CHILD_PARENTAL_PATHS = {
   status: "/api/parental-consent/status",
   request: "/api/parental-consent/request",
   resend: "/api/parental-consent/resend",
+  deletionRequest: "/api/parental-consent/deletion-request",
 } as const;
 
 /** Parent endpoints. Called with the separate cookie-session client. */
@@ -58,6 +59,7 @@ export const IMPLEMENTED_BACKEND_PATHS: string[] = [
   CHILD_PARENTAL_PATHS.status,
   CHILD_PARENTAL_PATHS.request,
   CHILD_PARENTAL_PATHS.resend,
+  CHILD_PARENTAL_PATHS.deletionRequest,
   PARENT_PORTAL_PATHS.invitationExchange,
   PARENT_PORTAL_PATHS.loginRequest,
   PARENT_PORTAL_PATHS.loginExchange,

@@ -29,8 +29,8 @@ import {
   ParentalIneligibleScreen,
   ParentalNotClassifiedScreen,
   ParentalPendingScreen,
-  ParentalRestrictedScreen,
   ParentalStatusError,
+  ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import { ParentalAccessLock } from "./ParentalAccessLock";
 
@@ -166,8 +166,23 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
           error={actionError}
         />
       );
+    case "consent_required":
+      return (
+        <ParentalVerificationScreen
+          childEmail={firebaseUser?.email}
+          onSnapshot={setSnapshot}
+          onSignOut={handleSignOut}
+        />
+      );
     case "declined":
-      return <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />;
+      return (
+        <ParentalVerificationScreen
+          childEmail={firebaseUser?.email}
+          variant="declined"
+          onSnapshot={setSnapshot}
+          onSignOut={handleSignOut}
+        />
+      );
     case "missing_dob":
       return <MissingDobScreen onSignOut={handleSignOut} onSaveDob={handleSaveDob} />;
     case "ineligible":
@@ -190,9 +205,11 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
         />
       );
     default:
+      // Every documented status is handled above. This branch only runs for a
+      // value the frontend does not know, and it stays locked on purpose.
       return (
         <ParentalStatusError
-          message="Our servers returned an account status this version of the app doesn't recognise."
+          message="We could not confirm whether this account may use OneDay. Access stays locked until our servers give a clear answer."
           onRetry={() => void refresh()}
           onSignOut={handleSignOut}
           retrying={refreshing}

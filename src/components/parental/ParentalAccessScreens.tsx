@@ -9,6 +9,7 @@ import {
   LifeBuoy,
   LogOut,
   ShieldAlert,
+  ShieldCheck,
   ShieldOff,
   Trash2,
   UserPlus,
@@ -18,9 +19,11 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { ConsentShell, ConsentCard } from "./ConsentShell";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
+import { ParentalConsentForm } from "./ParentalConsentForm";
+import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import { ONEDAY_CONTACT, APP_NAME } from "../../constants";
 import { MINIMUM_AGE, PARENTAL_ACCESS_COPY } from "../../constants/parental";
-import type { ParentalConsentSnapshot } from "../../types/parental";
+import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
 import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
 
 function SupportLink() {
@@ -380,6 +383,234 @@ export function ParentalDeletionPendingScreen({ onSignOut }: { onSignOut: () => 
         >
           <LifeBuoy size={15} /> Contact support
         </a>
+      </div>
+    </ConsentShell>
+  );
+}
+
+/**
+ * Main notice for an existing under-18 account that cannot use OneDay.
+ *
+ * It offers exactly two choices: verify a parent, or send an account deletion
+ * request. The notice, the form and the deletion request all go through the
+ * backend; none of them changes access locally.
+ */
+export function ParentalVerificationScreen({
+  childEmail,
+  variant = "notice",
+  onSnapshot,
+  onSignOut,
+}: {
+  childEmail?: string | null;
+  variant?: "notice" | "declined";
+  onSnapshot: (snapshot: ParentalConsentSnapshot) => void;
+  onSignOut: () => void;
+}) {
+  const [mode, setMode] = useState<"notice" | "form" | "delete_confirm" | "deletion_done">(
+    "notice"
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [requestingDeletion, setRequestingDeletion] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [deletionNote, setDeletionNote] = useState<string | null>(null);
+
+  const submitRequest = async (input: ConsentRequestInput) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const next = await parentalApi.requestConsent(input);
+      onSnapshot(next);
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const requestDeletion = async () => {
+    setRequestingDeletion(true);
+    setError(null);
+    try {
+      const result = await parentalApi.requestDeletion();
+      if (result.snapshot) onSnapshot(result.snapshot);
+      setDeletionNote(
+        result.alreadyRequested
+          ? "A deletion request was already recorded for this account. Our team will review it."
+          : "Your deletion request is recorded. Our team will review it and delete the account data."
+      );
+      setMode("deletion_done");
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+    } finally {
+      setRequestingDeletion(false);
+    }
+  };
+
+  if (mode === "form") {
+    return (
+      <ConsentShell
+        eyebrow="Guardian approval"
+        title="Ask a parent to approve"
+        description="OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it before you can use the app."
+      >
+        <ParentalConsentForm
+          childEmail={childEmail}
+          onSubmit={submitRequest}
+          submitting={submitting}
+          error={error}
+        />
+        <button
+          type="button"
+          onClick={() => setMode("notice")}
+          className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+        >
+          Back
+        </button>
+      </ConsentShell>
+    );
+  }
+
+  if (mode === "delete_confirm") {
+    return (
+      <ConsentShell
+        eyebrow="Account deletion"
+        title="Send an account deletion request?"
+        description="This records a request for our team to delete this account and its data. It does not delete anything right away, and you cannot undo it."
+      >
+        <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
+          <div className="flex items-start gap-3">
+            <Trash2 size={18} className="mt-0.5 shrink-0 text-amber-300" />
+            <p className="text-[13px] text-amber-100/90 leading-relaxed">
+              Your account stays locked while the request is reviewed. Signing out and back in does
+              not cancel it.
+            </p>
+          </div>
+        </ConsentCard>
+        {error && (
+          <p role="alert" className="text-[11px] font-medium text-rose-300">
+            {error}
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Button
+            size="lg"
+            fullWidth
+            onClick={() => void requestDeletion()}
+            isLoading={requestingDeletion}
+            leftIcon={<Trash2 size={15} />}
+          >
+            Send deletion request
+          </Button>
+          <Button
+            size="lg"
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              setError(null);
+              setMode("notice");
+            }}
+            disabled={requestingDeletion}
+          >
+            Keep my account
+          </Button>
+        </div>
+      </ConsentShell>
+    );
+  }
+
+  if (mode === "deletion_done") {
+    return (
+      <ConsentShell
+        eyebrow="Account deletion"
+        title="Deletion request received"
+        description={deletionNote || "Your request is recorded. Our team will review it."}
+      >
+        <ConsentCard>
+          <div className="flex items-start gap-3">
+            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-300" />
+            <p className="text-[13px] text-neutral-300 leading-relaxed">
+              Nothing on your device was changed. We only delete account data after our servers
+              confirm it.
+            </p>
+          </div>
+        </ConsentCard>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+            Sign out
+          </Button>
+        </div>
+        <p className="text-[11px] text-neutral-600">
+          Questions? <SupportLink />
+        </p>
+      </ConsentShell>
+    );
+  }
+
+  return (
+    <ConsentShell
+      eyebrow={variant === "declined" ? "Restricted account" : "Guardian approval needed"}
+      title={
+        variant === "declined"
+          ? "Your guardian did not approve this account"
+          : "You cannot use OneDay without parent verification"
+      }
+      description={
+        variant === "declined"
+          ? "A parent or guardian reviewed the request and did not approve it. You can ask a different parent or guardian to approve the account, or send an account deletion request."
+          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Choose one of the two options below."
+      }
+    >
+      <ConsentCard>
+        <div className="flex items-start gap-3">
+          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
+          <p className="text-[13px] text-neutral-300 leading-relaxed">
+            Your habits and progress are safe. If a parent approves, you can use OneDay again. If
+            you ask us to delete the account, we remove the account and its data.
+          </p>
+        </div>
+      </ConsentCard>
+
+      {error && (
+        <p role="alert" className="text-[11px] font-medium text-rose-300">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-3">
+        <Button
+          size="lg"
+          fullWidth
+          onClick={() => {
+            setError(null);
+            setMode("form");
+          }}
+          leftIcon={<UserPlus size={15} />}
+        >
+          Verify parent
+        </Button>
+        <Button
+          size="lg"
+          variant="secondary"
+          fullWidth
+          onClick={() => {
+            setError(null);
+            setMode("delete_confirm");
+          }}
+          leftIcon={<Trash2 size={15} />}
+        >
+          Send account deletion request
+        </Button>
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] text-neutral-600">
+        <SupportLink />
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex items-center gap-1.5 hover:text-neutral-300 transition-colors cursor-pointer"
+        >
+          <LogOut size={12} /> Sign out
+        </button>
       </div>
     </ConsentShell>
   );

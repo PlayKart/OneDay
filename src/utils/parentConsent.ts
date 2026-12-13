@@ -127,6 +127,26 @@ export function isDobAccepted(dob: string | null | undefined, now: Date = new Da
   return getDobValidationError(dob, now) === null;
 }
 
+/** Compare two emails the way the backend does: ignore case and spaces. */
+export function normalizeEmailForCompare(email: string | null | undefined): string {
+  // The backend ignores case and every space, including spaces inside the
+  // address, so " Child @Gmail.com " and "child@gmail.com" are the same.
+  return typeof email === "string" ? email.replace(/\s+/g, "").toLowerCase() : "";
+}
+
+/**
+ * True when the guardian email differs from the child's own email.
+ * The backend enforces this too; the form uses it for an early message.
+ */
+export function guardianEmailDiffers(
+  guardianEmail: string | null | undefined,
+  childEmail: string | null | undefined
+): boolean {
+  const child = normalizeEmailForCompare(childEmail);
+  if (!child) return true;
+  return normalizeEmailForCompare(guardianEmail) !== child;
+}
+
 /**
  * Mask an email for display. Fully masked values coming back from the backend
  * are kept as-is; a raw address is never rendered in full.
@@ -154,6 +174,7 @@ export function maskEmail(email: string | null | undefined): string {
 }
 
 const CONSENT_STATUSES: ConsentStatus[] = [
+  "not_requested",
   "not_required",
   "pending",
   "approved",
@@ -177,6 +198,7 @@ function pick<T>(source: any, keys: string[]): T | undefined {
 function normalizeConsentStatus(raw: unknown): ConsentStatus {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   if (value === "not_required" || value === "notrequired" || value === "adult") return "not_required";
+  if (value === "not_requested" || value === "notrequested") return "not_requested";
   if (value === "pending_consent" || value === "awaiting_guardian") return "pending";
   if ((CONSENT_STATUSES as string[]).includes(value)) return value as ConsentStatus;
   return "unknown";
@@ -441,6 +463,7 @@ function isConsentStatusValue(value: string): boolean {
   return (
     (CONSENT_STATUSES as string[]).includes(normalized) ||
     normalized === "notrequired" ||
+    normalized === "notrequested" ||
     normalized === "awaiting_guardian"
   );
 }
@@ -532,10 +555,15 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
   const consentContainer = isConsentContainer(nestedConsent) ? nestedConsent : null;
   const source = consentContainer || outer;
 
+  const classificationRaw =
+    pick<string>(source, ["classification"]) ?? pick<string>(outer, ["classification"]);
+  const classification =
+    typeof classificationRaw === "string" ? classificationRaw.trim().toUpperCase() : "";
+
   const ageBandRaw = String(
     pick<string>(source, ["ageBand", "age_band", "ageClassification", "age_classification"]) || "unknown"
   ).toLowerCase();
-  const ageBand: AgeBand =
+  let ageBand: AgeBand =
     ageBandRaw === "under_10" || ageBandRaw === "ineligible"
       ? "under_10"
       : ageBandRaw === "minor" || ageBandRaw === "child" || ageBandRaw === "teen"
@@ -543,6 +571,16 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
       : ageBandRaw === "adult"
       ? "adult"
       : "unknown";
+  // The backend also reports a classification. It fills in the age band when
+  // the band itself is missing, so both spellings agree.
+  if (ageBand === "unknown") {
+    if (classification === "ADULT") ageBand = "adult";
+    else if (classification === "MINOR") ageBand = "minor";
+    else if (classification === "INELIGIBLE") ageBand = "under_10";
+  }
+  const canRequestDeletionRaw =
+    pick<boolean>(source, ["canRequestDeletion", "can_request_deletion"]) ??
+    pick<boolean>(outer, ["canRequestDeletion", "can_request_deletion"]);
 
   const isMinorRaw = pick<boolean>(source, ["isMinor", "is_minor"]);
   const consentStatus = normalizeConsentStatus(
@@ -615,8 +653,6 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
   const childUserIdRaw =
     pick<string>(source, ["childUserId", "child_user_id"]) ??
     pick<string>(outer, ["childUserId", "child_user_id"]);
-  const classificationRaw =
-    pick<string>(source, ["classification"]) ?? pick<string>(outer, ["classification"]);
   const requestedAtRaw =
     pick<string>(source, ["requestedAt", "requested_at"]) ??
     pick<string>(outer, ["requestedAt", "requested_at"]);
@@ -636,7 +672,9 @@ export function normalizeParentalSnapshot(raw: any): ParentalConsentSnapshot | n
     capability,
     featureFlags,
     childUserId: childUserIdRaw ? String(childUserIdRaw) : null,
-    classification: classificationRaw ? String(classificationRaw) : null,
+    classification: classification || null,
+    canRequestDeletion:
+      typeof canRequestDeletionRaw === "boolean" ? canRequestDeletionRaw : undefined,
     requestedAt: requestedAtRaw || null,
     invitationExpiresAt: invitationExpiresAtRaw || null,
     status,
@@ -718,6 +756,17 @@ export function resolveParentalAccess(
   const accessCode = normalizeParentalAccessCode(snapshot.accessCode);
   if (accessCode) return accessFromParentalCode(accessCode);
 
+  // A classification that names a fixed account state wins over the next step:
+  // a guest, a below-minimum-age account and a deleting account all stay on
+  // their own screen even when the next step says something else.
+  const classification =
+    typeof snapshot.classification === "string"
+      ? snapshot.classification.trim().toUpperCase()
+      : "";
+  if (classification === "GUEST") return "guest_restricted";
+  if (classification === "INELIGIBLE") return "ineligible";
+  if (classification === "DELETION_PENDING") return "deletion_pending";
+
   // The backend's nextStep is authoritative when present.
   const nextStep =
     typeof snapshot.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
@@ -725,17 +774,45 @@ export function resolveParentalAccess(
     switch (nextStep) {
       case "active":
       case "none":
+      case "onboarding":
+      case "intro":
+      case "experience":
         return "allow";
       case "await_guardian":
       case "guardian_details":
+      case "wait_for_guardian":
         return "pending";
+      case "request_consent":
+        return "consent_required";
       case "blocked":
+      case "restricted":
         return "declined";
       case "dob":
         return "missing_dob";
       default:
         break;
     }
+  }
+
+  if (classification === "DOB_REQUIRED") return "missing_dob";
+
+  const accessStatus =
+    typeof snapshot.accessStatus === "string"
+      ? snapshot.accessStatus.trim().toLowerCase()
+      : "";
+  switch (accessStatus) {
+    case "allowed":
+      return "allow";
+    case "pending":
+      return "pending";
+    case "declined":
+      return "declined";
+    case "deletion_pending":
+      return "deletion_pending";
+    default:
+      // "restricted" and unknown values fall through: consent and
+      // classification still have to describe a settled, allowed account.
+      break;
   }
 
   switch (snapshot.status) {
@@ -748,14 +825,21 @@ export function resolveParentalAccess(
     case "declined":
     case "withdrawn":
       return "declined";
+    case "not_requested":
+      return "consent_required";
     case "missing_dob":
       return "missing_dob";
     case "ineligible":
       return "ineligible";
     default:
-      // An explicit backend "unknown" means the account cannot be classified yet.
-      return snapshot.ageBand === "under_10" ? "ineligible" : "unavailable";
+      break;
   }
+
+  // A minor with no settled consent status stays blocked. Only an explicit
+  // adult classification may pass this point.
+  if (classification === "ADULT") return "allow";
+  if (classification === "MINOR") return "consent_required";
+  return snapshot.ageBand === "under_10" ? "ineligible" : "unavailable";
 }
 
 /**

@@ -115,7 +115,14 @@ export function readParentalAccessCode(source: any, depth = 0): ParentalAccessCo
 export function accessFromParentalCode(code: ParentalAccessCode | string): ParentalAccess {
   const normalized = String(code || "").trim().toUpperCase();
   if (isBlockedParentalAccessCode(normalized) && !PARENTAL_ACCESS_CODES.includes(normalized as ParentalAccessCode)) {
-    // Other blocked codes never unlock content.
+    // Other blocked codes never unlock content. The ones that mean "restricted
+    // account" show the restricted screen; the rest stay a locked error state.
+    if (
+      normalized === "PARENTAL_ACCESS_ACCOUNT_RESTRICTED" ||
+      normalized === "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED"
+    ) {
+      return "declined";
+    }
     return "check_failed";
   }
   switch (normalized) {
@@ -130,6 +137,9 @@ export function accessFromParentalCode(code: ParentalAccessCode | string): Paren
     case "PARENTAL_ACCESS_INELIGIBLE":
       return "ineligible";
     case "PARENTAL_ACCESS_CONSENT_WITHDRAWN":
+      return "declined";
+    case "PARENTAL_ACCESS_ACCOUNT_RESTRICTED":
+    case "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED":
       return "declined";
     case "PARENTAL_ACCESS_DELETION_PENDING":
       return "deletion_pending";

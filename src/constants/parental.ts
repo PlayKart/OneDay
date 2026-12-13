@@ -192,6 +192,18 @@ export const PARENTAL_ACCESS_COPY: Record<
 
 /** Friendly copy for backend error codes returned by the consent endpoints. */
 export const CONSENT_ERROR_COPY: Record<string, string> = {
+  GUARDIAN_EMAIL_MUST_DIFFER:
+    "Enter a different email. The parent email must not be the child's own email address.",
+  GUARDIAN_EMAIL_REQUIRED: "Enter your parent or guardian's email address.",
+  INVALID_GUARDIAN_EMAIL: "Enter a valid email address for your parent or guardian.",
+  INVALID_GUARDIAN_NAME: "Enter a valid name for your parent or guardian, or leave it empty.",
+  INVALID_GUARDIAN_RELATIONSHIP:
+    "Choose a valid relationship, or leave it empty.",
+  ACCOUNT_INELIGIBLE: "OneDay is for ages 10 and older.",
+  CONSENT_NOT_REQUIRED: "This account does not need guardian approval.",
+  DOB_REQUIRED: "Add your date of birth before you ask for guardian approval.",
+  PARENTAL_CONSENT_PENDING:
+    "A parent or guardian must approve this account before you can continue.",
   RESEND_LIMIT_REACHED:
     "You have reached the limit of 5 invitations in 24 hours. Try again once the window resets.",
   NO_CONSENT_REQUEST:
@@ -203,8 +215,6 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   INVITATION_EXPIRED: "This invitation has expired. Send a new one to continue.",
   INVITATION_ALREADY_DECIDED: "A decision has already been recorded for this invitation.",
   CONSENT_ALREADY_APPROVED: "Consent is already approved for this account.",
-  INVALID_GUARDIAN_EMAIL: "Enter a valid email address for your parent or guardian.",
-  GUARDIAN_EMAIL_REQUIRED: "A parent or guardian email is required.",
   GUARDIAN_NAME_REQUIRED: "Enter your parent or guardian's full name.",
   RELATIONSHIP_REQUIRED: "Choose how this guardian is related to you.",
   PARENT_SESSION_EXPIRED: "Your parent session has expired. Request a new sign-in link.",

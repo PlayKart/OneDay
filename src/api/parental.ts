@@ -69,11 +69,16 @@ export const parentalApi = {
 
   /** POST /api/parental-consent/request — create the guardian invitation. */
   async requestConsent(input: ConsentRequestInput): Promise<ParentalConsentSnapshot> {
-    const response = await apiClient.post(CHILD_PARENTAL_PATHS.request, {
-      guardian_full_name: input.guardianName.trim(),
+    // The backend requires only the guardian email. Name and relationship are
+    // optional, so an empty value is left out instead of being sent blank.
+    const body: Record<string, string> = {
       guardian_email: input.guardianEmail.trim().toLowerCase(),
-      guardian_relationship: input.relationship,
-    });
+    };
+    const guardianName = input.guardianName?.trim();
+    if (guardianName) body.guardian_full_name = guardianName;
+    if (input.relationship) body.guardian_relationship = input.relationship;
+
+    const response = await apiClient.post(CHILD_PARENTAL_PATHS.request, body);
     const payload = response?.data?.data ?? response?.data;
     const snapshot = normalizeParentalSnapshot(payload);
     if (!snapshot) {
@@ -135,6 +140,42 @@ export const parentalApi = {
       snapshot.responseStatus = outerResponseStatus2;
     }
     return snapshot;
+  },
+
+  /**
+   * POST /api/parental-consent/deletion-request
+   *
+   * Records a deletion request for a blocked minor. It deletes nothing and it
+   * does not unlock the account. The backend answers 202 the first time and 200
+   * with `already_requested` after that.
+   */
+  async requestDeletion(reason?: string): Promise<{
+    alreadyRequested: boolean;
+    snapshot: ParentalConsentSnapshot | null;
+    statusCode?: number;
+  }> {
+    const body: Record<string, string> = {};
+    const cleanReason = reason?.trim();
+    if (cleanReason) body.reason = cleanReason;
+
+    const response = await apiClient.post(CHILD_PARENTAL_PATHS.deletionRequest, body);
+    const payload = response?.data?.data ?? response?.data;
+    const snapshot = normalizeParentalSnapshot(payload);
+    if (snapshot) {
+      snapshot.statusCode = response?.status;
+    }
+
+    const deletion = payload?.deletion;
+    const status =
+      typeof payload?.status === "string" ? payload.status.trim().toLowerCase() : "";
+    return {
+      alreadyRequested:
+        deletion?.alreadyRequested === true ||
+        deletion?.already_requested === true ||
+        status === "already_requested",
+      snapshot,
+      statusCode: response?.status,
+    };
   },
 
   /**
