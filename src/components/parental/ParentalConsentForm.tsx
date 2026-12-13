@@ -19,7 +19,7 @@ import {
   CONSENT_NOTICE_SECTIONS,
 } from "../../constants/parental";
 import type { ConsentRequestInput, ParentRelationship } from "../../types/parental";
-import { guardianEmailDiffers } from "../../utils/parentConsent";
+import { guardianEmailDiffers, isGmailAddress } from "../../utils/parentConsent";
 import { cn } from "../../lib/utils";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -53,12 +53,14 @@ export function ParentalConsentForm({
     ? null
     : !EMAIL_PATTERN.test(trimmedEmail)
     ? "Enter a valid email address."
+    : !isGmailAddress(trimmedEmail)
+    ? "Use your parent's Gmail address (it must end with @gmail.com)."
     : sameAsChild
     ? "Use a different email from your own."
     : null;
 
   const isValid =
-    EMAIL_PATTERN.test(trimmedEmail) && !sameAsChild;
+    EMAIL_PATTERN.test(trimmedEmail) && isGmailAddress(trimmedEmail) && !sameAsChild;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

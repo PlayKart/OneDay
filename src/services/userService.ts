@@ -196,6 +196,7 @@ export const userService = {
     dobRequired: boolean;
     status: string | null;
     nextRoute: string | null;
+    accessCode: string | null;
   }> {
     const fbUser = auth.currentUser || useStore.getState().firebaseUser;
     if (!fbUser) throw new Error("Not authenticated");
@@ -233,6 +234,7 @@ export const userService = {
         dobRequired: false,
         status,
         nextRoute,
+        accessCode: null,
       };
     } catch (err: any) {
       const code = readCode(err);
@@ -243,6 +245,7 @@ export const userService = {
           dobRequired: false,
           status: code,
           nextRoute: null,
+          accessCode: code,
         };
       }
       if (code === "PARENTAL_CONSENT_PENDING") {
@@ -252,6 +255,20 @@ export const userService = {
           dobRequired: false,
           status: code,
           nextRoute: "/parental-consent",
+          accessCode: code,
+        };
+      }
+      // Every other PARENTAL_* refusal opens the guardian gate. The gate reads
+      // the authoritative status and shows the matching screen (guest, pending,
+      // declined, deletion, ineligible). A guest reaches its account prompt here.
+      if (code.startsWith("PARENTAL_")) {
+        return {
+          guardianConsentRequired: true,
+          ineligible: code === "PARENTAL_ACCESS_INELIGIBLE",
+          dobRequired: false,
+          status: code,
+          nextRoute: "/parental-consent",
+          accessCode: code,
         };
       }
       if (code === "CONSENT_NOT_REQUIRED") {
@@ -262,6 +279,7 @@ export const userService = {
           dobRequired: false,
           status: code,
           nextRoute: null,
+          accessCode: null,
         };
       }
       if (code === "DOB_REQUIRED") {
@@ -271,6 +289,7 @@ export const userService = {
           dobRequired: true,
           status: code,
           nextRoute: null,
+          accessCode: code,
         };
       }
       // A failed or unknown answer never counts as a pass. The caller keeps the

@@ -135,6 +135,15 @@ export function normalizeEmailForCompare(email: string | null | undefined): stri
 }
 
 /**
+ * True for a Gmail address. The consent flow sends the guardian link through
+ * Gmail, so the form accepts only `@gmail.com` addresses.
+ */
+export function isGmailAddress(email: string | null | undefined): boolean {
+  if (typeof email !== "string") return false;
+  return /^[^\s@]+@gmail\.com$/i.test(email.trim());
+}
+
+/**
  * True when the guardian email differs from the child's own email.
  * The backend enforces this too; the form uses it for an early message.
  */

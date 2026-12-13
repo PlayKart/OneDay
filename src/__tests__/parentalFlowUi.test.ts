@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   guardianEmailDiffers,
+  isGmailAddress,
   normalizeParentalSnapshot,
   resolveParentalAccess,
 } from "../utils/parentConsent";
@@ -222,6 +223,15 @@ describe("Parental flow UI · guardian email", () => {
     assert.equal(guardianEmailDiffers("other@gmail.com", "parent@gmail.com"), true);
     // A guest with no email on the account has nothing to compare.
     assert.equal(guardianEmailDiffers("child@gmail.com", null), true);
+  });
+
+  it("accepts only a Gmail address for the guardian", () => {
+    assert.equal(isGmailAddress(" parent@gmail.com "), true);
+    assert.equal(isGmailAddress("parent@GMAIL.com"), true);
+    assert.equal(isGmailAddress("parent@yahoo.com"), false);
+    assert.equal(isGmailAddress("parent@gmail.com.evil.test"), false);
+    assert.equal(isGmailAddress("gmail.com"), false);
+    assert.equal(isGmailAddress(null), false);
   });
 
   it("has friendly copy for every new backend code", () => {
