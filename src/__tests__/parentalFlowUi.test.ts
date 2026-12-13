@@ -6,6 +6,7 @@ import {
   normalizeParentalSnapshot,
   resolveParentalAccess,
 } from "../utils/parentConsent";
+import { accessFromParentalCode } from "../utils/parentalAccess";
 import { CHILD_PARENTAL_PATHS } from "../api/parentalEndpoints";
 import { CONSENT_ERROR_COPY } from "../constants/parental";
 import type { ParentalConsentSnapshot } from "../types/parental";
@@ -163,6 +164,38 @@ describe("Parental flow UI · backend status values", () => {
     assert.equal(resolve(statusPayload({ nextStep: "experience" })), "allow");
     assert.equal(resolve(statusPayload({ nextStep: "restricted" })), "declined");
     assert.equal(resolve(statusPayload({ nextStep: "request_consent" })), "consent_required");
+  });
+
+  it("blocks an approved minor while minor features are switched off", () => {
+    const approved = statusPayload({
+      consentStatus: "approved",
+      accessStatus: "allowed",
+      nextStep: "experience",
+    });
+    approved.capability.minorFeaturesEnabled = false;
+    assert.equal(resolve(approved), "minor_features_disabled");
+
+    // The same flag does not block an adult account.
+    const adult = statusPayload({
+      classification: "ADULT",
+      ageBand: "adult",
+      consentStatus: "not_required",
+      accessStatus: "allowed",
+      nextStep: "experience",
+    });
+    adult.capability.minorFeaturesEnabled = false;
+    assert.equal(resolve(adult), "allow");
+  });
+
+  it("maps the minor-features refusal code to its own blocked screen", () => {
+    assert.equal(
+      accessFromParentalCode("PARENTAL_ACCESS_MINOR_FEATURES_DISABLED"),
+      "minor_features_disabled"
+    );
+    assert.notEqual(
+      accessFromParentalCode("PARENTAL_ACCESS_MINOR_FEATURES_DISABLED"),
+      "allow"
+    );
   });
 
   it("never grants access to an unknown or failed status", () => {

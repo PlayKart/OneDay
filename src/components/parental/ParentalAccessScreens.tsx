@@ -22,7 +22,11 @@ import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
 import { ParentalConsentForm } from "./ParentalConsentForm";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import { ONEDAY_CONTACT, APP_NAME } from "../../constants";
-import { MINIMUM_AGE, PARENTAL_ACCESS_COPY } from "../../constants/parental";
+import {
+  MINIMUM_AGE,
+  MINOR_FEATURES_DISABLED_COPY,
+  PARENTAL_ACCESS_COPY,
+} from "../../constants/parental";
 import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
 import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
 
@@ -435,8 +439,8 @@ export function ParentalVerificationScreen({
       if (result.snapshot) onSnapshot(result.snapshot);
       setDeletionNote(
         result.alreadyRequested
-          ? "A deletion request was already recorded for this account. Our team will review it."
-          : "Your deletion request is recorded. Our team will review it and delete the account data."
+          ? "We received your deletion request earlier. Our team will review it."
+          : "We received your deletion request. Our team will review it."
       );
       setMode("deletion_done");
     } catch (err: any) {
@@ -475,7 +479,7 @@ export function ParentalVerificationScreen({
       <ConsentShell
         eyebrow="Account deletion"
         title="Send an account deletion request?"
-        description="This records a request for our team to delete this account and its data. It does not delete anything right away, and you cannot undo it."
+        description="This sends a request for our team to review this account. It does not delete anything right away, and you cannot undo it."
       >
         <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
           <div className="flex items-start gap-3">
@@ -523,7 +527,7 @@ export function ParentalVerificationScreen({
       <ConsentShell
         eyebrow="Account deletion"
         title="Deletion request received"
-        description={deletionNote || "Your request is recorded. Our team will review it."}
+        description={deletionNote || "We received your request. Our team will review it."}
       >
         <ConsentCard>
           <div className="flex items-start gap-3">
@@ -612,6 +616,83 @@ export function ParentalVerificationScreen({
           <LogOut size={12} /> Sign out
         </button>
       </div>
+    </ConsentShell>
+  );
+}
+
+/**
+ * Shown when the backend reports that the under-18 feature set is switched off,
+ * even for an account a guardian approved. Nothing here unlocks the app.
+ */
+export function ParentalMinorFeaturesDisabledScreen({
+  onSignOut,
+  onRequestDeletion,
+  requestingDeletion,
+  deletionReceived,
+  error,
+}: {
+  onSignOut: () => void;
+  onRequestDeletion?: () => void;
+  requestingDeletion?: boolean;
+  deletionReceived?: boolean;
+  error?: string | null;
+}) {
+  return (
+    <ConsentShell
+      eyebrow="Account restricted"
+      title={MINOR_FEATURES_DISABLED_COPY.title}
+      description={MINOR_FEATURES_DISABLED_COPY.description}
+    >
+      <ConsentCard>
+        <div className="flex items-start gap-3">
+          <ShieldOff size={18} className="mt-0.5 shrink-0 text-neutral-400" />
+          <p className="text-[13px] text-neutral-300 leading-relaxed">
+            Your account is safe. Personal features stay locked until the backend allows them for
+            minors. This is not a problem with your device or browser.
+          </p>
+        </div>
+      </ConsentCard>
+
+      {error && (
+        <p role="alert" className="text-[11px] font-medium text-rose-300">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        {onRequestDeletion && !deletionReceived && (
+          <Button
+            size="lg"
+            variant="secondary"
+            onClick={onRequestDeletion}
+            isLoading={requestingDeletion}
+            leftIcon={<Trash2 size={15} />}
+          >
+            Request account deletion
+          </Button>
+        )}
+        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+          Sign out
+        </Button>
+        <a
+          href={ONEDAY_CONTACT.emailMailto}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
+        >
+          <LifeBuoy size={15} /> Contact support
+        </a>
+      </div>
+
+      {deletionReceived && (
+        <ConsentCard className="border-emerald-500/20 bg-emerald-500/[0.04]">
+          <p role="status" className="text-[13px] text-emerald-200/90 leading-relaxed">
+            We received your deletion request. Our team will review it.
+          </p>
+        </ConsentCard>
+      )}
+
+      <p className="text-[11px] text-neutral-600">
+        {APP_NAME} privacy team · {ONEDAY_CONTACT.email}
+      </p>
     </ConsentShell>
   );
 }

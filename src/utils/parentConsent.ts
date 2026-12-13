@@ -767,6 +767,21 @@ export function resolveParentalAccess(
   if (classification === "INELIGIBLE") return "ineligible";
   if (classification === "DELETION_PENDING") return "deletion_pending";
 
+  const accessStatus =
+    typeof snapshot.accessStatus === "string"
+      ? snapshot.accessStatus.trim().toLowerCase()
+      : "";
+
+  // An approved minor still cannot use the features while the backend keeps
+  // under-18 feature access switched off. The account screen stays reachable.
+  if (
+    classification === "MINOR" &&
+    snapshot.capability?.minorFeaturesEnabled === false &&
+    (accessStatus === "allowed" || snapshot.status === "approved")
+  ) {
+    return "minor_features_disabled";
+  }
+
   // The backend's nextStep is authoritative when present.
   const nextStep =
     typeof snapshot.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
@@ -796,10 +811,6 @@ export function resolveParentalAccess(
 
   if (classification === "DOB_REQUIRED") return "missing_dob";
 
-  const accessStatus =
-    typeof snapshot.accessStatus === "string"
-      ? snapshot.accessStatus.trim().toLowerCase()
-      : "";
   switch (accessStatus) {
     case "allowed":
       return "allow";

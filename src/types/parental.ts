@@ -174,6 +174,7 @@ export type ParentalAccess =
   | "missing_dob"
   | "ineligible"
   | "guest_restricted"
+  | "minor_features_disabled"
   | "not_classified"
   | "deletion_pending"
   | "check_failed"

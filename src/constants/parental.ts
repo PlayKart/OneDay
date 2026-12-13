@@ -190,6 +190,16 @@ export const PARENTAL_ACCESS_COPY: Record<
   },
 };
 
+/**
+ * Shown when the backend keeps the under-18 feature set switched off, even
+ * after a guardian approved the account.
+ */
+export const MINOR_FEATURES_DISABLED_COPY = {
+  title: "This feature is turned off for minors",
+  description:
+    "OneDay has not yet opened the under-18 experience. Your parent or guardian approved this account, but features stay off until OneDay turns that experience on for minors.",
+};
+
 /** Friendly copy for backend error codes returned by the consent endpoints. */
 export const CONSENT_ERROR_COPY: Record<string, string> = {
   GUARDIAN_EMAIL_MUST_DIFFER:

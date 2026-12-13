@@ -117,10 +117,10 @@ export function accessFromParentalCode(code: ParentalAccessCode | string): Paren
   if (isBlockedParentalAccessCode(normalized) && !PARENTAL_ACCESS_CODES.includes(normalized as ParentalAccessCode)) {
     // Other blocked codes never unlock content. The ones that mean "restricted
     // account" show the restricted screen; the rest stay a locked error state.
-    if (
-      normalized === "PARENTAL_ACCESS_ACCOUNT_RESTRICTED" ||
-      normalized === "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED"
-    ) {
+    if (normalized === "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED") {
+      return "minor_features_disabled";
+    }
+    if (normalized === "PARENTAL_ACCESS_ACCOUNT_RESTRICTED") {
       return "declined";
     }
     return "check_failed";
@@ -139,7 +139,6 @@ export function accessFromParentalCode(code: ParentalAccessCode | string): Paren
     case "PARENTAL_ACCESS_CONSENT_WITHDRAWN":
       return "declined";
     case "PARENTAL_ACCESS_ACCOUNT_RESTRICTED":
-    case "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED":
       return "declined";
     case "PARENTAL_ACCESS_DELETION_PENDING":
       return "deletion_pending";

@@ -27,6 +27,7 @@ import {
   ParentalDeletionPendingScreen,
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalMinorFeaturesDisabledScreen,
   ParentalNotClassifiedScreen,
   ParentalPendingScreen,
   ParentalStatusError,
@@ -46,6 +47,9 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [requestingDeletion, setRequestingDeletion] = useState(false);
+  const [deletionReceived, setDeletionReceived] = useState(false);
+  const [deletionError, setDeletionError] = useState<string | null>(null);
 
   const handleSignOut = useCallback(() => {
     void signOut(auth);
@@ -90,6 +94,21 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
       setResending(false);
     }
   }, [refresh, setSnapshot]);
+
+  /** Record a deletion request. It deletes nothing and it changes no access. */
+  const handleRequestDeletion = useCallback(async () => {
+    setRequestingDeletion(true);
+    setDeletionError(null);
+    try {
+      const result = await parentalApi.requestDeletion();
+      if (result.snapshot) setSnapshot(result.snapshot);
+      setDeletionReceived(true);
+    } catch (err: any) {
+      setDeletionError(getConsentErrorMessage(err));
+    } finally {
+      setRequestingDeletion(false);
+    }
+  }, [setSnapshot]);
 
   /** Save a corrected date of birth, then re-read the backend answer. */
   const handleSaveDob = useCallback(
@@ -181,6 +200,16 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
           variant="declined"
           onSnapshot={setSnapshot}
           onSignOut={handleSignOut}
+        />
+      );
+    case "minor_features_disabled":
+      return (
+        <ParentalMinorFeaturesDisabledScreen
+          onSignOut={handleSignOut}
+          onRequestDeletion={() => void handleRequestDeletion()}
+          requestingDeletion={requestingDeletion}
+          deletionReceived={deletionReceived}
+          error={deletionError}
         />
       );
     case "missing_dob":

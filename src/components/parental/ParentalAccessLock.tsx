@@ -15,6 +15,7 @@ import {
   ParentalDeletionPendingScreen,
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalMinorFeaturesDisabledScreen,
   ParentalNotClassifiedScreen,
   ParentalStatusError,
   ParentalVerificationScreen,
@@ -66,6 +67,8 @@ export function ParentalAccessLock({
           onSignOut={onSignOut}
         />
       );
+    case "minor_features_disabled":
+      return <ParentalMinorFeaturesDisabledScreen onSignOut={onSignOut} />;
     case "missing_dob":
       return <MissingDobScreen onSignOut={onSignOut} onSaveDob={onSaveDob} />;
     case "not_classified":
