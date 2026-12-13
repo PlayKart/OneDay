@@ -20,6 +20,12 @@ export type ParentalAccessCode =
 /** Next step reported by the child-facing parental consent status endpoint. */
 export type ConsentNextStep =
   | "dob"
+  | "request_consent"
+  | "wait_for_guardian"
+  | "onboarding"
+  | "intro"
+  | "experience"
+  | "restricted"
   | "guardian_details"
   | "await_guardian"
   | "active"
@@ -31,6 +37,7 @@ export type AgeBand = "under_10" | "minor" | "adult" | "unknown";
 
 /** Consent lifecycle for a child account. */
 export type ConsentStatus =
+  | "not_requested" // minor account, no guardian request sent yet
   | "not_required" // adult account, no consent needed
   | "pending" // invitation sent, waiting for guardian
   | "approved" // guardian approved
@@ -136,6 +143,8 @@ export interface ParentalConsentSnapshot {
   accessStatus?: string | null;
   /** Backend refusal code, when the payload or the error carries one. */
   accessCode?: ParentalAccessCode | string | null;
+  /** True when a blocked minor may ask for account deletion. */
+  canRequestDeletion?: boolean;
   /** Guardian details reported by the child consent endpoints, when present. */
   guardian?: Record<string, unknown> | null;
   /** Email delivery result reported by request/resend endpoints. */
@@ -159,11 +168,13 @@ export interface ParentalConsentSnapshot {
 /** Decision the child session resolves to, derived only from the backend snapshot. */
 export type ParentalAccess =
   | "allow"
+  | "consent_required"
   | "pending"
   | "declined"
   | "missing_dob"
   | "ineligible"
   | "guest_restricted"
+  | "minor_features_disabled"
   | "not_classified"
   | "deletion_pending"
   | "check_failed"
@@ -241,9 +252,12 @@ export interface ParentSession {
 }
 
 export interface ConsentRequestInput {
-  guardianName: string;
+  /** Guardian email. The only required field. */
   guardianEmail: string;
-  relationship: ParentRelationship;
+  /** Optional. The backend accepts the request without a name. */
+  guardianName?: string;
+  /** Optional. The backend accepts the request without a relationship. */
+  relationship?: ParentRelationship;
 }
 
 /**
@@ -286,6 +300,7 @@ export interface ChildConsentStatusContract {
     withdrawnAt: string | null;
     invitationExpiresAt: string | null;
     nextStep: string | null;
+    canRequestDeletion?: boolean | null;
   };
   capability: {
     emailDeliveryConfigured: boolean;

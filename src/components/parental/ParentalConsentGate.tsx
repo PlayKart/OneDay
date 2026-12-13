@@ -25,7 +25,7 @@ import {
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
   ParentalNotClassifiedScreen,
-  ParentalRestrictedScreen,
+  ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import type {
@@ -56,7 +56,11 @@ export interface ParentalConsentGateProps {
   onBack: () => void;
 }
 
-const PENDING_STEPS: ConsentNextStep[] = ["await_guardian", "guardian_details"];
+const PENDING_STEPS: ConsentNextStep[] = [
+  "await_guardian",
+  "guardian_details",
+  "wait_for_guardian",
+];
 
 export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalConsentGateProps) {
   const band = getAgeBand(age);
@@ -83,7 +87,8 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     Boolean(snapshot?.invitation) ||
     Boolean(requestedEmail) ||
     PENDING_STEPS.includes(nextStep as ConsentNextStep) ||
-    snapshot?.status === "pending";
+    snapshot?.status === "pending" ||
+    access === "pending";
 
   const approved = access === "allow";
 
@@ -224,7 +229,12 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
   if (access === "declined") {
     return (
       <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
-        <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />
+        <ParentalVerificationScreen
+          variant="declined"
+          childEmail={auth.currentUser?.email}
+          onSnapshot={setSnapshot}
+          onSignOut={handleSignOut}
+        />
       </div>
     );
   }
@@ -311,7 +321,12 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
               </p>
             </div>
 
-            <ParentalConsentForm onSubmit={handleSubmit} submitting={submitting} error={error} />
+            <ParentalConsentForm
+              childEmail={auth.currentUser?.email}
+              onSubmit={handleSubmit}
+              submitting={submitting}
+              error={error}
+            />
           </>
         )}
 

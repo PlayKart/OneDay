@@ -15,9 +15,10 @@ import {
   ParentalDeletionPendingScreen,
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalMinorFeaturesDisabledScreen,
   ParentalNotClassifiedScreen,
-  ParentalRestrictedScreen,
   ParentalStatusError,
+  ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import type { ParentalAccessCode } from "../../types/parental";
 import { accessFromParentalCode, PARENTAL_ACCESS_CODES } from "../../utils/parentalAccess";
@@ -59,7 +60,15 @@ export function ParentalAccessLock({
     case "ineligible":
       return <ParentalIneligibleScreen onSignOut={onSignOut} />;
     case "declined":
-      return <ParentalRestrictedScreen snapshot={null} onSignOut={onSignOut} />;
+      return (
+        <ParentalVerificationScreen
+          variant="declined"
+          onSnapshot={() => onRetry()}
+          onSignOut={onSignOut}
+        />
+      );
+    case "minor_features_disabled":
+      return <ParentalMinorFeaturesDisabledScreen onSignOut={onSignOut} />;
     case "missing_dob":
       return <MissingDobScreen onSignOut={onSignOut} onSaveDob={onSaveDob} />;
     case "not_classified":

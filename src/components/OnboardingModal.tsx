@@ -15,7 +15,7 @@ import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { MonolithLogo } from './MonolithLogo';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
-import { ADULT_AGE, MAX_SUPPORTED_AGE, MINIMUM_AGE } from '../constants/parental';
+import { MAX_SUPPORTED_AGE, MINIMUM_AGE } from '../constants/parental';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -196,6 +196,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   // Parental consent gate (10–17): shown after a valid DOB and before step 3.
   // It never changes the seven-step numbering; the step counter stays on 2.
   const [consentGateOpen, setConsentGateOpen] = useState(false);
+  const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [consentApproved, setConsentApproved] = useState(false);
 
   const [isCompletedState, setIsCompletedState] = useState(false);
@@ -411,7 +412,46 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     }
   };
 
-  const handleNext = () => {
+  /**
+   * Ask the backend about the name and date of birth entered so far.
+   *
+   * The backend decides the age band and the access path. A 10–17 account opens
+   * the guardian gate; a below-10 account opens the gate's ineligible screen; an
+   * adult continues with the remaining steps. A failed answer keeps the user on
+   * this step and never counts as a pass.
+   */
+  const runEligibilityCheck = async (): Promise<boolean> => {
+    if (checkingEligibility) return false;
+    setCheckingEligibility(true);
+    try {
+      const decision = await userService.checkOnboardingEligibility({
+        fullName: name,
+        dob,
+      });
+      if (
+        decision.guardianConsentRequired ||
+        decision.ineligible ||
+        decision.dobRequired
+      ) {
+        // The gate re-reads the backend status and shows the matching screen,
+        // including the under-10 block and the missing-DOB form.
+        setConsentGateOpen(true);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.message ||
+        "We couldn't check your account. Check your connection and try again.";
+      toast.error(message);
+      return false;
+    } finally {
+      setCheckingEligibility(false);
+    }
+  };
+
+  const handleNext = async () => {
     if (!validateStep(step)) {
       if (step === 1) toast.error("Please enter a valid name (at least 2 characters).");
       if (step === 2) {
@@ -455,19 +495,11 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
     setImprovementValidationError(null);
 
-    // Parental consent gate: a signed-in minor (10–17) cannot leave the DOB step
-    // until the guardian's decision is settled. The local age only decides when
-    // to *ask*; the backend still decides the account's actual permissions.
-    if (
-      step === 2 &&
-      age !== null &&
-      age >= MINIMUM_AGE &&
-      age < ADULT_AGE &&
-      !consentApproved &&
-      !isEditing
-    ) {
-      setConsentGateOpen(true);
-      return;
+    // After name and date of birth, the backend decides the next path. This runs
+    // for every new account, so the frontend never guesses who is a minor.
+    if (step === 2 && !isEditing && !consentApproved) {
+      const canContinue = await runEligibilityCheck();
+      if (!canContinue) return;
     }
 
     if (step < totalSteps) {
@@ -1166,10 +1198,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                 <button
                   type="button"
                   onClick={handleNext}
-                  disabled={saving}
+                  disabled={saving || checkingEligibility}
                   className="bg-white text-black hover:bg-slate-200 px-6 py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  {saving ? (
+                  {saving || checkingEligibility ? (
                     <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
                   ) : step === totalSteps ? (
                     <>Complete <Check size={14} /></>

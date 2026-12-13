@@ -234,12 +234,24 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       }
     } catch (error: any) {
       console.error("[AUTH Error] Google login failed:", error);
-      if (error.code === "auth/unauthorized-domain") {
+      const code = String(error?.code || "");
+      if (code === "auth/unauthorized-domain") {
         toast.error(`Please add ${window.location.hostname} to your Firebase authorized domains.`);
-      } else if (error.code === "auth/popup-blocked") {
-        toast.error("Popup blocked by browser. Please allow popups or try again.");
-      } else if (error.code === "auth/popup-closed-by-user") {
+      } else if (code === "auth/popup-blocked") {
+        toast.error(
+          window.self !== window.top
+            ? "The preview frame blocks the sign-in popup. Open the app in its own browser tab, then try again."
+            : "Popup blocked by browser. Please allow popups or try again."
+        );
+      } else if (code === "auth/popup-closed-by-user") {
         toast.error("Sign-in cancelled.");
+      } else if (
+        code === "auth/operation-not-supported-in-this-environment" ||
+        code === "auth/web-storage-unsupported"
+      ) {
+        toast.error("This browser blocks Google sign-in. Open the app in a normal browser tab.");
+      } else if (code === "auth/operation-not-allowed") {
+        toast.error("Google sign-in is turned off for this Firebase project. Turn it on in the Firebase console.");
       } else {
         toast.error(error.message || "Google Login failed. Please retry.");
       }
@@ -275,7 +287,21 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       }
     } catch (error: any) {
       console.error("[Auth Error] Guest login failed:", error);
-      toast.error(error.message || "Guest login failed.");
+      const guestCode = String(error?.code || "");
+      const guestMessage = String(error?.message || "");
+      if (
+        guestCode === "auth/admin-restricted-operation" ||
+        guestCode === "auth/operation-not-allowed" ||
+        guestMessage.includes("ADMIN_ONLY_OPERATION")
+      ) {
+        toast.error(
+          "Guest sign-in is off for this Firebase project. Turn on the Anonymous sign-in method, or continue with Google."
+        );
+      } else if (guestCode === "auth/unauthorized-domain") {
+        toast.error(`Please add ${window.location.hostname} to your Firebase authorized domains.`);
+      } else {
+        toast.error(guestMessage || "Guest login failed.");
+      }
     } finally {
       setAuthLoading(false);
     }

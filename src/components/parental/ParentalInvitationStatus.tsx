@@ -25,6 +25,7 @@ import {
   formatTimestamp,
   getResendAvailability,
   isInvitationExpired,
+  maskEmail,
 } from "../../utils/parentConsent";
 import { RESEND_LIMIT_PER_WINDOW } from "../../constants/parental";
 import { cn } from "../../lib/utils";
@@ -71,6 +72,16 @@ export function ParentalInvitationStatus({
   const resend = getResendAvailability(invitation);
   const expired = isInvitationExpired(invitation);
   const approved = snapshot?.status === "approved";
+  // The current backend contract sends the guardian email inside the consent
+  // payload and no invitation object. Fall back to it so the screen still tells
+  // the child where the link went.
+  const guardianEmail =
+    invitation?.parentEmailMasked ||
+    maskEmail(
+      typeof (snapshot?.guardian as any)?.email === "string"
+        ? String((snapshot?.guardian as any).email)
+        : ""
+    );
 
   return (
     <div className="space-y-5">
@@ -118,14 +129,24 @@ export function ParentalInvitationStatus({
         </div>
       ) : (
         <ConsentCard>
-          No invitation details were returned by the server yet. Refresh to load the current
-          status.
+          <p className="text-[13px] text-neutral-300 leading-relaxed">
+            {approved
+              ? "Our servers recorded the approval."
+              : `We sent a private approval link to ${
+                  guardianEmail || "your parent or guardian"
+                }. Ask them to check their inbox.`}
+          </p>
+          {!approved && (
+            <p className="mt-2 text-[11px] text-neutral-500 leading-relaxed">
+              The link opens the parent dashboard. Your account stays paused until they decide.
+            </p>
+          )}
         </ConsentCard>
       )}
 
       <ConsentError>{error}</ConsentError>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className={cn("grid grid-cols-1 gap-3", invitation && "sm:grid-cols-2")}>
         <Button
           variant="secondary"
           size="lg"
@@ -136,30 +157,34 @@ export function ParentalInvitationStatus({
         >
           Refresh status
         </Button>
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          onClick={onResend}
-          isLoading={resending}
-          disabled={!resend.allowed || resending}
-          leftIcon={<Send size={15} />}
-        >
-          {resend.remaining > 0 ? "Resend invitation" : "Resend limit reached"}
-        </Button>
+        {invitation && (
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={onResend}
+            isLoading={resending}
+            disabled={!resend.allowed || resending}
+            leftIcon={<Send size={15} />}
+          >
+            {resend.remaining > 0 ? "Resend invitation" : "Resend limit reached"}
+          </Button>
+        )}
       </div>
 
-      {resend.reason && !approved && (
+      {invitation && resend.reason && !approved && (
         <p className="text-[11px] text-neutral-500 leading-relaxed">
           {resend.reason}
           {resend.nextAvailableAt ? ` Next resend available ${formatTimestamp(resend.nextAvailableAt)}.` : ""}
         </p>
       )}
 
-      <p className="text-[11px] text-neutral-600 leading-relaxed">
-        Each new invitation replaces the previous one immediately, and expires after 24 hours. The
-        limit of {RESEND_LIMIT_PER_WINDOW} resends per 24 hours is enforced by our servers.
-      </p>
+      {invitation && (
+        <p className="text-[11px] text-neutral-600 leading-relaxed">
+          Each new invitation replaces the previous one immediately, and expires after 24 hours. The
+          limit of {RESEND_LIMIT_PER_WINDOW} resends per 24 hours is enforced by our servers.
+        </p>
+      )}
 
       {approved && onContinue && (
         <Button size="lg" fullWidth onClick={onContinue}>
