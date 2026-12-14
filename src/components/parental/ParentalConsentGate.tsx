@@ -36,7 +36,6 @@ import type {
 } from "../../types/parental";
 import {
   formatTimestamp,
-  getAgeBand,
   maskEmail,
   resolveParentalAccess,
   wasConsentEmailSent,
@@ -63,8 +62,7 @@ const PENDING_STEPS: ConsentNextStep[] = [
 ];
 
 export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalConsentGateProps) {
-  const band = getAgeBand(age);
-  const eligible = band === "minor" || band === "adult";
+  // Age is decided by the backend; this gate only displays the backend answer.
 
   const [snapshot, setSnapshot] = useState<ParentalConsentSnapshot | null>(null);
   const [failure, setFailure] = useState<ParentalAccessFailure | null>(null);
@@ -275,38 +273,7 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
       </div>
 
       <div className="flex-1 px-6 sm:px-8 py-6 space-y-5">
-        {!eligible && (
-          <>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-black tracking-tight text-white">
-                OneDay is for ages 10 and older
-              </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                The date of birth you entered places this account below our minimum age, so
-                onboarding can't continue. Check the date — exactly 10 years old is allowed.
-              </p>
-            </div>
-            <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
-              <p className="text-[13px] text-amber-100/90 leading-relaxed">
-                If the date is correct, this account can't be created. A parent or guardian can
-                contact our team if they believe it is wrong.
-              </p>
-            </ConsentCard>
-            <div className="flex flex-col gap-2">
-              <Button size="lg" fullWidth onClick={onBack}>
-                Change date of birth
-              </Button>
-              <a
-                href={ONEDAY_CONTACT.emailMailto}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-xs font-bold uppercase tracking-wider text-slate-300 hover:bg-white/5 transition-colors"
-              >
-                <LifeBuoy size={14} /> Contact support
-              </a>
-            </div>
-          </>
-        )}
-
-        {eligible && !invitationSent && (
+        {!invitationSent && (
           <>
             <div className="space-y-2">
               <h2 className="text-2xl font-black tracking-tight text-white">
@@ -330,7 +297,7 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
           </>
         )}
 
-        {eligible && invitationSent && (
+        {invitationSent && (
           <>
             {!approved && (
               <div className="space-y-2">

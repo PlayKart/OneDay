@@ -52,6 +52,27 @@ const AppIntroFlow = lazy(() => import('./components/AppIntroFlow').then(m => ({
 const ShareStreakModal = lazy(() => import('./components/ShareStreakModal').then(m => ({ default: m.ShareStreakModal })));
 const ProductTour = lazy(() => import('./components/ProductTour').then(m => ({ default: m.ProductTour })));
 
+const ONBOARDED_MARKER_PREFIX = "oneday_onboarded_";
+
+function onboardedMarkerKey(uid: string): string {
+  return `${ONBOARDED_MARKER_PREFIX}${uid}`;
+}
+
+/**
+ * True when this device has already seen a completed backend sync for the
+ * account. The marker is written only after the backend reported a finished
+ * onboarding, so it is a routing hint, never authorization: every screen the
+ * hint leads to still asks the backend for the access answer.
+ */
+export function readOnboardedHint(uid: string | null | undefined): boolean {
+  if (!uid) return false;
+  try {
+    return localStorage.getItem(onboardedMarkerKey(uid)) === "true";
+  } catch (_) {
+    return false;
+  }
+}
+
 export type AppState =
   | "INITIALIZING"
   | "UNAUTHENTICATED"
@@ -71,6 +92,7 @@ export function getAppState({
   loading,
   profileSynced,
   backendError,
+  onboardedHint = false,
 }: {
   initialized: boolean;
   firebaseUser: any;
@@ -78,6 +100,8 @@ export function getAppState({
   loading: boolean;
   profileSynced: boolean;
   backendError: string | null;
+  /** True when this device already saw a completed onboarding for the account. */
+  onboardedHint?: boolean;
 }): AppState {
   // 1. Auth not yet initialized -> "Calibrating Your System"
   if (!initialized) {
@@ -91,6 +115,18 @@ export function getAppState({
 
   const uid = firebaseUser.uid || user?.id || "";
 
+  // A user who has not finished onboarding has no saved date of birth yet. The
+  // backend refuses the first sync with PARENTAL_ACCESS_DOB_REQUIRED in that
+  // case, and that answer must open onboarding (name, then date of birth). The
+  // "correct your date of birth" screen is only for an account that already
+  // finished onboarding and lost its saved date, so it needs the marker below.
+  const isDobRefusal =
+    typeof backendError === "string" &&
+    backendError.trim().toUpperCase() === "PARENTAL_ACCESS_DOB_REQUIRED";
+  if (isDobRefusal && !profileSynced && !onboardedHint) {
+    return "AUTHENTICATED_ONBOARDING_INCOMPLETE";
+  }
+
   // A cached profile/intro flag is never authorization to mount the protected
   // app: a successful backend sync must happen for this authenticated session.
   if (backendError && !profileSynced) {
@@ -100,7 +136,7 @@ export function getAppState({
   const onboardingStatus: OnboardingLogicalStatus = user ? resolveOnboardingStatus(user) : "unknown";
   if (profileSynced && onboardingStatus === "complete") {
     if (uid) {
-      try { localStorage.setItem(`oneday_onboarded_${uid}`, "true"); } catch (_) {}
+      try { localStorage.setItem(onboardedMarkerKey(uid), "true"); } catch (_) {}
     }
     return "AUTHENTICATED_READY";
   }
@@ -135,6 +171,10 @@ function AppContent() {
     closeShareStreakModal
   } = useStore();
 
+  // Routing hint only: it decides between onboarding and the DOB correction
+  // screen. It never unlocks a screen; the parental gate still asks the backend.
+  const onboardedHint = readOnboardedHint(firebaseUser?.uid);
+
   const appState = getAppState({
     initialized,
     firebaseUser,
@@ -142,6 +182,7 @@ function AppContent() {
     loading,
     profileSynced,
     backendError,
+    onboardedHint,
   });
 
   const isDev = Boolean((import.meta as any).env?.DEV);

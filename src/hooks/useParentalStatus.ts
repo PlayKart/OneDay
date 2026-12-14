@@ -62,7 +62,12 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
 
       if (inFlight.current) return inFlight.current;
 
-      setState("loading");
+      // Keep showing a cached snapshot while a fresh one loads, so a blocked
+      // screen does not flash a loading spinner or stay stale after a change.
+      const hadCache = Boolean(current);
+      if (!hadCache) {
+        setState("loading");
+      }
       setError(null);
       setErrorCode(null);
 
@@ -93,7 +98,17 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
 
   useEffect(() => {
     if (!uid || !enabled) return;
-    void load(false);
+    const current = cache.get(uid);
+    const fresh = Boolean(current && Date.now() - current.at < CACHE_TTL_MS);
+    if (current && fresh) {
+      // Show the cached answer now, then refresh in the background so a status
+      // change (approval, withdrawal, deletion) cannot stay on screen.
+      setSnapshotState(current.snapshot);
+      setState("ready");
+      void load(true);
+    } else {
+      void load(false);
+    }
   }, [uid, enabled, load]);
 
   // Re-read when the tab regains focus: a guardian may have approved meanwhile.
