@@ -155,6 +155,150 @@ export const userService = {
   },
 
   /**
+   * Correct the date of birth through the documented onboarding route.
+   *
+   * The backend contract for DOB correction is `POST /api/onboarding` with
+   * exactly `{ dob: "YYYY-MM-DD" }`. No client age, age band, adult flag or
+   * consent value is sent, and the backend decides the new classification.
+   * A 202 is not treated as a confirmed change.
+   */
+  async correctDateOfBirth(dob: string): Promise<void> {
+    const fbUser = auth.currentUser || useStore.getState().firebaseUser;
+    if (!fbUser) throw new Error("Not authenticated");
+
+    const value = String(dob || "").trim();
+    if (!value) {
+      throw Object.assign(new Error("Enter a valid date of birth."), { code: "DOB_REQUIRED" });
+    }
+
+    const response = await apiClient.post("/api/onboarding", { dob: value });
+    if (response?.status === 202) {
+      throw Object.assign(
+        new Error("The server did not confirm the new date of birth. Try again."),
+        { code: "DOB_NOT_CONFIRMED" }
+      );
+    }
+  },
+
+  /**
+   * Sends the first two onboarding fields (name and date of birth) to the
+   * backend and reads its decision. The backend decides the age band and the
+   * access path, so the caller never derives either from a local age value.
+   *
+   * Returned paths:
+   * - `guardianConsentRequired`: the account is 10–17 and onboarding is paused.
+   * - `ineligible`: the account is below the minimum age.
+   * - neither: the account may continue with the remaining onboarding steps.
+   */
+  async checkOnboardingEligibility(input: { fullName: string; dob: string }): Promise<{
+    guardianConsentRequired: boolean;
+    ineligible: boolean;
+    dobRequired: boolean;
+    status: string | null;
+    nextRoute: string | null;
+    accessCode: string | null;
+  }> {
+    const fbUser = auth.currentUser || useStore.getState().firebaseUser;
+    if (!fbUser) throw new Error("Not authenticated");
+
+    const readCode = (value: any): string => {
+      const raw = value?.response?.data;
+      const candidates = [raw?.code, raw?.error?.code, raw?.errorCode, raw?.error_code];
+      for (const candidate of candidates) {
+        if (typeof candidate === "string" && candidate.trim()) {
+          return candidate.trim().toUpperCase();
+        }
+      }
+      return "";
+    };
+
+    try {
+      const response = await apiClient.post("/api/onboarding", {
+        fullName: input.fullName.trim(),
+        dob: input.dob.trim(),
+      });
+      const payload = response?.data?.data ?? response?.data ?? {};
+      const parentalConsent =
+        payload?.parentalConsent ?? payload?.parental_consent ?? null;
+      const status =
+        typeof payload?.status === "string" ? payload.status.trim() : null;
+      const nextRoute =
+        typeof payload?.nextRoute === "string" ? payload.nextRoute.trim() : null;
+
+      return {
+        guardianConsentRequired:
+          parentalConsent?.required === true ||
+          status === "parental_consent_required" ||
+          nextRoute === "/parental-consent",
+        ineligible: false,
+        dobRequired: false,
+        status,
+        nextRoute,
+        accessCode: null,
+      };
+    } catch (err: any) {
+      const code = readCode(err);
+      if (code === "ACCOUNT_INELIGIBLE") {
+        return {
+          guardianConsentRequired: false,
+          ineligible: true,
+          dobRequired: false,
+          status: code,
+          nextRoute: null,
+          accessCode: code,
+        };
+      }
+      if (code === "PARENTAL_CONSENT_PENDING") {
+        return {
+          guardianConsentRequired: true,
+          ineligible: false,
+          dobRequired: false,
+          status: code,
+          nextRoute: "/parental-consent",
+          accessCode: code,
+        };
+      }
+      // Every other PARENTAL_* refusal opens the guardian gate. The gate reads
+      // the authoritative status and shows the matching screen (guest, pending,
+      // declined, deletion, ineligible). A guest reaches its account prompt here.
+      if (code.startsWith("PARENTAL_")) {
+        return {
+          guardianConsentRequired: true,
+          ineligible: code === "PARENTAL_ACCESS_INELIGIBLE",
+          dobRequired: false,
+          status: code,
+          nextRoute: "/parental-consent",
+          accessCode: code,
+        };
+      }
+      if (code === "CONSENT_NOT_REQUIRED") {
+        // The backend reports an adult account. Onboarding continues normally.
+        return {
+          guardianConsentRequired: false,
+          ineligible: false,
+          dobRequired: false,
+          status: code,
+          nextRoute: null,
+          accessCode: null,
+        };
+      }
+      if (code === "DOB_REQUIRED") {
+        return {
+          guardianConsentRequired: false,
+          ineligible: false,
+          dobRequired: true,
+          status: code,
+          nextRoute: null,
+          accessCode: code,
+        };
+      }
+      // A failed or unknown answer never counts as a pass. The caller keeps the
+      // user on the current step and shows a retry message.
+      throw err;
+    }
+  },
+
+  /**
    * Retrieves current onboarding step via authoritative GET /api/onboarding/step endpoint.
    */
   async getOnboardingStep(): Promise<number> {
