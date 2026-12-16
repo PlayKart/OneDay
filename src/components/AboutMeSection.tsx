@@ -107,7 +107,7 @@ export function AboutMeSection() {
       <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6" id="about-me-section">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <div className="w-10 h-10 rounded-xl bg-neutral-500/10 border border-neutral-500/30 flex items-center justify-center text-neutral-400">
               <UserIcon size={20} />
             </div>
             <div>
@@ -159,7 +159,7 @@ export function AboutMeSection() {
           {Array.isArray(activeUser.hobbies) && activeUser.hobbies.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {activeUser.hobbies.map((h: string, i: number) => (
-                <span key={i} className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-indigo-300 text-xs font-bold">
+                <span key={i} className="px-3 py-1 bg-neutral-500/10 border border-neutral-500/20 rounded-lg text-neutral-300 text-xs font-bold">
                   {h}
                 </span>
               ))}

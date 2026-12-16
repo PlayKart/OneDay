@@ -267,8 +267,8 @@ export function HabitTrendsView() {
         level: "14-29",
         title: "14-DAY INSIGHTS",
         label: `${availableDaysCount} DAYS OF DATA`,
-        badgeBg: "bg-purple-500/10 border-purple-500/20",
-        badgeText: "text-purple-400",
+        badgeBg: "bg-neutral-500/10 border-neutral-500/20",
+        badgeText: "text-neutral-400",
       };
     }
     return {
@@ -413,7 +413,7 @@ export function HabitTrendsView() {
     "Studies": "#3b82f6",           // Blue
     "Health & Fitness": "#14b8a6", // Teal
     "Mind & Focus": "#06b6d4",     // Cyan
-    "Productivity": "#a855f7",     // Purple
+    "Productivity": "#a3a3a3",     // neutral
     "Lifestyle": "#f59e0b",        // Amber
   };
 
@@ -663,7 +663,7 @@ export function HabitTrendsView() {
             <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
               Peak Discipline
             </span>
-            <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+            <div className="w-7 h-7 rounded-lg bg-neutral-500/10 border border-neutral-500/20 flex items-center justify-center text-neutral-400">
               <Award size={14} />
             </div>
           </div>
@@ -671,7 +671,7 @@ export function HabitTrendsView() {
             <div className="text-xl font-black text-white">
               {bestDay ? bestDay.dayName : "NOT ENOUGH DATA"}
             </div>
-            <div className="text-[10px] font-bold text-purple-400 mt-1">
+            <div className="text-[10px] font-bold text-neutral-400 mt-1">
               {bestDay
                 ? `${bestDay.avgPercentage}% rate (${bestDay.totalCompleted}/${bestDay.totalScheduled})`
                 : "Requires 2+ scheduled sessions"}
@@ -849,10 +849,10 @@ export function HabitTrendsView() {
           <div>
             <div className="flex items-center justify-between mb-1">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <Calendar size={16} aria-hidden="true" className="text-purple-400" />
+                <Calendar size={16} aria-hidden="true" className="text-neutral-400" />
                 Day-of-Week Pattern Reliability
               </h3>
-              <span className="text-[10px] font-mono font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-mono font-bold text-neutral-400 bg-neutral-500/10 border border-neutral-500/20 px-2 py-0.5 rounded-full">
                 {maturityState.label}
               </span>
             </div>
@@ -875,7 +875,7 @@ export function HabitTrendsView() {
                 const barFill = isHigh
                   ? "bg-gradient-to-t from-emerald-600 to-emerald-400 border border-emerald-300/40 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
                   : isMid
-                  ? "bg-gradient-to-t from-purple-600 to-purple-400 border border-purple-300/40"
+                  ? "bg-gradient-to-t from-neutral-600 to-neutral-400 border border-neutral-300/40"
                   : isLow
                   ? "bg-gradient-to-t from-amber-600 to-amber-400 border border-amber-300/40"
                   : isZero
@@ -914,7 +914,7 @@ export function HabitTrendsView() {
                         : rate >= 80
                         ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                         : rate >= 50
-                        ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                        ? "bg-neutral-500/10 text-neutral-400 border border-neutral-500/20"
                         : rate > 0
                         ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                         : "bg-rose-500/10 text-rose-400 border border-rose-500/20"

@@ -4,6 +4,7 @@ import { auth } from "../../lib/firebase";
 import { signOut } from "firebase/auth";
 import { clearClientSessionStorage } from "../../utils/sessionCleanup";
 import { quoteService } from "../../services/quoteService";
+import { soundManager } from "../../lib/soundManager";
 import {
   User as UserIcon,
   ShieldCheck,
@@ -18,6 +19,8 @@ import {
   Instagram,
   Mail,
   ExternalLink,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "react-hot-toast";
@@ -61,6 +64,7 @@ export function SettingsScreen() {
 
   // Sign out confirmation modal (for direct inline access)
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(soundManager.isMuted());
 
   // Synchronize internal view navigation with browser URL and history
   const handleViewChange = (view: SettingsSubView) => {
@@ -421,6 +425,38 @@ export function SettingsScreen() {
         </div>
       </section>
 
+      {/* Sound toggle */}
+      <section className="space-y-2.5">
+        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
+          PREFERENCES
+        </h2>
+        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => {
+              const next = soundManager.toggleMute();
+              setSoundMuted(next);
+            }}
+            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
+                {soundMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-white tracking-tight">
+                  Sound Effects
+                </h3>
+                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
+                  {soundMuted ? "Muted" : "On"}
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-neutral-300">{soundMuted ? "Off" : "On"}</span>
+          </button>
+        </div>
+      </section>
+
       {/* 4. ACCOUNT (DISTINCT SCREEN -> /settings/account) */}
       <section className="space-y-2.5">
         <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
@@ -434,7 +470,7 @@ export function SettingsScreen() {
             className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
           >
             <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-neutral-500/10 border border-neutral-500/20 flex items-center justify-center text-neutral-400 shrink-0 mt-0.5">
                 <UserIcon size={16} aria-hidden="true" />
               </div>
               <div className="min-w-0">

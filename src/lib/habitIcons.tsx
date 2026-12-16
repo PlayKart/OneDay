@@ -305,11 +305,9 @@ export const HABIT_COLORS: HabitColorOption[] = [
   { id: "emerald", name: "Emerald", bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30", ring: "ring-emerald-500", glow: "shadow-emerald-500/20" },
   { id: "cyan", name: "Cyan", bg: "bg-cyan-500/15", text: "text-cyan-400", border: "border-cyan-500/30", ring: "ring-cyan-500", glow: "shadow-cyan-500/20" },
   { id: "blue", name: "Blue", bg: "bg-blue-500/15", text: "text-blue-400", border: "border-blue-500/30", ring: "ring-blue-500", glow: "shadow-blue-500/20" },
-  { id: "purple", name: "Purple", bg: "bg-purple-500/15", text: "text-purple-400", border: "border-purple-500/30", ring: "ring-purple-500", glow: "shadow-purple-500/20" },
   { id: "rose", name: "Rose", bg: "bg-rose-500/15", text: "text-rose-400", border: "border-rose-500/30", ring: "ring-rose-500", glow: "shadow-rose-500/20" },
   { id: "amber", name: "Amber", bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30", ring: "ring-amber-500", glow: "shadow-amber-500/20" },
   { id: "orange", name: "Orange", bg: "bg-orange-500/15", text: "text-orange-400", border: "border-orange-500/30", ring: "ring-orange-500", glow: "shadow-orange-500/20" },
-  { id: "indigo", name: "Indigo", bg: "bg-indigo-500/15", text: "text-indigo-400", border: "border-indigo-500/30", ring: "ring-indigo-500", glow: "shadow-indigo-500/20" },
 ];
 
 // ==========================================
@@ -613,7 +611,7 @@ export function getHabitColorTheme(colorId?: string, habitName: string = ""): Ha
     if (cleanId === "sports" || cleanId.includes("sport")) return HABIT_COLORS[0]; // emerald
     if (cleanId.includes("fitness") || cleanId.includes("health")) return HABIT_COLORS[0]; // emerald
     if (cleanId.includes("mind") || cleanId.includes("focus")) return HABIT_COLORS[1]; // cyan
-    if (cleanId.includes("productivity")) return HABIT_COLORS[3]; // purple
+    if (cleanId.includes("productivity")) return HABIT_COLORS[3]; // rose
     if (cleanId.includes("lifestyle")) return HABIT_COLORS[5]; // amber
   }
 
@@ -621,7 +619,7 @@ export function getHabitColorTheme(colorId?: string, habitName: string = ""): Ha
   if (nameLower.includes("cricket") || nameLower.includes("football") || nameLower.includes("sport") || nameLower.includes("gym") || nameLower.includes("workout") || nameLower.includes("run") || nameLower.includes("fit")) return HABIT_COLORS[0]; // emerald
   if (nameLower.includes("water") || nameLower.includes("drink") || nameLower.includes("hydrate") || nameLower.includes("clean") || nameLower.includes("dish")) return HABIT_COLORS[1]; // cyan
   if (nameLower.includes("math") || nameLower.includes("physics") || nameLower.includes("chem") || nameLower.includes("bio") || nameLower.includes("study") || nameLower.includes("read") || nameLower.includes("code") || nameLower.includes("geography") || nameLower.includes("history") || nameLower.includes("civic") || nameLower.includes("economic") || nameLower.includes("social")) return HABIT_COLORS[2]; // blue
-  if (nameLower.includes("meditat") || nameLower.includes("journal") || nameLower.includes("mind") || nameLower.includes("sleep") || nameLower.includes("bed")) return HABIT_COLORS[3]; // purple
+  if (nameLower.includes("meditat") || nameLower.includes("journal") || nameLower.includes("mind") || nameLower.includes("sleep") || nameLower.includes("bed")) return HABIT_COLORS[3]; // rose
   if (nameLower.includes("heart") || nameLower.includes("love") || nameLower.includes("gratitude")) return HABIT_COLORS[4]; // rose
   if (nameLower.includes("sun") || nameLower.includes("morning") || nameLower.includes("eat") || nameLower.includes("food")) return HABIT_COLORS[5]; // amber
   if (nameLower.includes("fire") || nameLower.includes("streak") || nameLower.includes("focus")) return HABIT_COLORS[6]; // orange

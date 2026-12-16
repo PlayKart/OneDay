@@ -155,7 +155,7 @@ export function OnboardingTransition({
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] bg-emerald-600/10 rounded-full blur-[120px]" />
         )}
         {variant === "protocol" && (
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] bg-purple-600/15 rounded-full blur-[140px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] bg-neutral-600/15 rounded-full blur-[140px]" />
         )}
         {variant === "one-day" && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] bg-amber-500/10 rounded-full blur-[130px]" />
@@ -256,12 +256,12 @@ export function OnboardingTransition({
            ========================================================== */}
         {variant === "protocol" && (
           <>
-            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6 shadow-[0_0_40px_rgba(168,85,247,0.2)]">
+            <div className="w-16 h-16 rounded-2xl bg-neutral-500/10 border border-neutral-500/30 flex items-center justify-center text-neutral-400 mb-6 shadow-[0_0_40px_rgba(255,255,255,0.08)]">
               <ShieldCheck size={28} />
             </div>
 
             <div className="space-y-2 mb-8">
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-purple-400">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-400">
                 Security & Sync
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
@@ -274,7 +274,7 @@ export function OnboardingTransition({
 
             <div className="w-full bg-white/[0.02] border border-white/10 rounded-2xl p-4 mb-8 flex items-center justify-between text-left">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-300">
+                <div className="w-8 h-8 rounded-xl bg-neutral-500/20 flex items-center justify-center text-neutral-300">
                   <Terminal size={16} />
                 </div>
                 <div>
@@ -284,7 +284,7 @@ export function OnboardingTransition({
                   </div>
                 </div>
               </div>
-              <span className="text-xs font-black text-purple-400">{effectiveProgress}%</span>
+              <span className="text-xs font-black text-neutral-400">{effectiveProgress}%</span>
             </div>
           </>
         )}

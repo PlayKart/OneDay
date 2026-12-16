@@ -31,6 +31,7 @@ import {
 } from '../types';
 import { CoachPendingAction, HabitPreviewState } from '../components/coach/actions/types';
 import { useAchievementStore } from './achievementStore';
+import { playCompletionSound, playLevelUpSound } from '../lib/soundManager';
 import { progressionService, normalizeLevelUpEvent } from '../services/progressionService';
 
 export { apiRequest, normalizeCompletedDates };
@@ -446,8 +447,13 @@ export const useStore = create<StoreState>((set, get) => {
         if (filtered.length === 0) return {};
 
         const updatedQueue = [...state.pendingLevelUpEvents, ...filtered];
+        const hadActive = !!state.activeLevelUpEvent;
         const nextActive = state.activeLevelUpEvent || updatedQueue[0];
         const nextQueue = state.activeLevelUpEvent ? updatedQueue : updatedQueue.slice(1);
+
+        if (!hadActive && nextActive) {
+          try { playLevelUpSound(); } catch { /* fail silently */ }
+        }
 
         return {
           pendingLevelUpEvents: nextQueue,
@@ -648,6 +654,21 @@ export const useStore = create<StoreState>((set, get) => {
         const userObj = root?.user || root;
         const targetTitle = root?.title || userObj?.title || root?.unlockedTitle;
         const currentUserId = userObj?.id || userObj?.userId || get().user?.id || get().user?.userId;
+
+        // Sound feedback on confirmed completion (never on failure)
+        try {
+          const prevLevel = originalUser?.level ?? 1;
+          const newLevel =
+            typeof root?.level === "number"
+              ? root.level
+              : typeof userObj?.level === "number"
+              ? userObj.level
+              : prevLevel;
+          playCompletionSound();
+          if (newLevel > prevLevel) playLevelUpSound();
+        } catch {
+          // fail silently
+        }
 
         // Check for newlyUnlockedTitles from backend
         let newTitlesToProcess: any[] = [];

@@ -174,7 +174,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
         <div className="space-y-6">
           {/* Identity Hub Header Card */}
           <div className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-6 sm:p-7 flex items-center gap-5 relative overflow-hidden shadow-xl">
-            <div className="absolute inset-0 bg-purple-500/5 blur-3xl rounded-full -top-12 -left-12 w-48 h-48 pointer-events-none" />
+            <div className="absolute inset-0 bg-neutral-500/5 blur-3xl rounded-full -top-12 -left-12 w-48 h-48 pointer-events-none" />
             <div className="w-16 h-16 rounded-2xl bg-neutral-900 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
               {userPhoto ? (
                 <img src={userPhoto} alt={`${activeUser.name || "User"}'s profile picture`} className="w-full h-full object-cover" />
@@ -306,7 +306,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
           {/* Hobbies & Interests Card */}
           <div className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4 shadow-md">
             <div className="flex items-center gap-2 text-neutral-400">
-              <Sparkles size={14} className="text-indigo-400" />
+              <Sparkles size={14} className="text-neutral-400" />
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-300">
                 Hobbies & Interests
               </span>
@@ -316,7 +316,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
                 {activeUser.hobbies.map((h: string, i: number) => (
                   <span
                     key={i}
-                    className="px-3.5 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-300 text-xs font-bold transition-all"
+                    className="px-3.5 py-1.5 bg-neutral-500/10 border border-neutral-500/20 rounded-xl text-neutral-300 text-xs font-bold transition-all"
                   >
                     {h}
                   </span>

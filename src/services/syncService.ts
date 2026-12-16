@@ -10,6 +10,7 @@ import { normalizeUser, safeArray, getLocalCalendarDate } from "../utils";
 import { perfLogger } from "../utils/perfLogger";
 import { isSignupRequiredConflict, signupRequiredAccount } from "./authSignupService";
 import { getBackendErrorCode } from "../utils/backendErrors";
+import { playWelcomeSound } from "../lib/soundManager";
 import { resolveSyncFailureState } from "../utils/syncFailure";
 
 import {
@@ -225,6 +226,7 @@ class SyncService {
           1
         );
         let data;
+        let didSignup = false;
         try {
           data = await fetchDashboard();
         } catch (error: any) {
@@ -233,6 +235,7 @@ class SyncService {
           // network failures and server errors are surfaced without signup.
           if (!isSignupRequiredConflict(error)) throw error;
           await signupRequiredAccount(activeFbUser.uid, () => activeFbUser.getIdToken());
+          didSignup = true;
           // Re-run the full authoritative dashboard sync after account creation.
           data = await fetchDashboard();
         }
@@ -288,6 +291,9 @@ class SyncService {
         this.setStatus("success");
         perfLogger.mark("syncEnd");
         perfLogger.mark("habitsReady");
+        if (didSignup) {
+          try { playWelcomeSound(); } catch { /* fail silently */ }
+        }
         return data;
       } catch (err: any) {
         console.error("[SYNC ERROR] syncUserData failed:", err?.message || err);

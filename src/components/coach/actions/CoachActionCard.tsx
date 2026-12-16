@@ -516,11 +516,11 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
       <div className="mt-3 w-full">
         <div className="p-3.5 rounded-2xl bg-[#0e0e14] border border-white/10 shadow-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-neutral-500/15 border border-neutral-500/30 text-neutral-400 flex items-center justify-center shrink-0">
               <UserCircle size={18} />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 font-mono block">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400 font-mono block">
                 PROFILE EDITOR
               </span>
               <span className="text-xs font-bold text-white truncate block">
