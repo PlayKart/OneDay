@@ -335,7 +335,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
           
           {/* Subtle Apple-style Ambient Vignette */}
           <div className="fixed inset-0 pointer-events-none z-0">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-white/[0.04] to-transparent rounded-full blur-[140px]" />
           </div>
 
           {/* REFINED NAVIGATION */}

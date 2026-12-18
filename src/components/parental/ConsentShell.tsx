@@ -27,7 +27,6 @@ export function ConsentShell({
 }) {
   return (
     <div className="min-h-[100dvh] w-full bg-[#000000] text-white font-sans flex flex-col items-center px-5 py-10 sm:py-14 selection:bg-white/20">
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_60%)]" />
       <div className={cn("relative w-full", maxWidth, className)}>
         <div className="flex items-center gap-2 mb-8">
           <MonolithLogo size={22} />

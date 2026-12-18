@@ -178,7 +178,6 @@ export const MotivationalQuote = () => {
     <div id="mindset-component-wrapper" className="relative z-10 w-full my-1 sm:my-4">
       <SkiperGlowCard glowColor="amber">
         {/* Subtle decorative glow in background */}
-        <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.03),transparent_65%)] pointer-events-none" />
         
         {/* Small label & Timer Row */}
         <div className="relative z-10 flex flex-row items-center justify-between mb-4 sm:mb-6 text-[10px] font-bold uppercase tracking-widest text-zinc-500 select-none">

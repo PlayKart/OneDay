@@ -51,7 +51,6 @@ export function HabitsScreen() {
           className="relative z-10 bg-[#080C14] border border-cyan-500/30 rounded-2xl p-4 sm:p-5 text-left shadow-[0_4px_30px_rgba(6,182,212,0.08)] ring-1 ring-cyan-500/20 backdrop-blur-xl overflow-hidden"
         >
           {/* Frosted perimeter glow accent */}
-          <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/[0.07] via-transparent to-cyan-500/[0.03] pointer-events-none" />
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">

@@ -199,7 +199,7 @@ export function AchievementDetailModal() {
             <div
               className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${
                 isUnlocked
-                  ? "bg-gradient-to-br from-amber-500/20 to-amber-500/5 border-amber-500/35 shadow-[0_0_25px_rgba(245,158,11,0.2)]"
+                  ? "bg-amber-500/15 border-amber-500/35 shadow-[0_0_25px_rgba(245,158,11,0.2)]"
                   : status === "IN_PROGRESS"
                   ? "bg-white/[0.04] border-white/15 text-neutral-300"
                   : "bg-white/[0.02] border-white/5 text-neutral-600"
@@ -310,8 +310,8 @@ export function AchievementDetailModal() {
                   isAlreadyEquipped
                     ? "bg-amber-400/20 text-amber-300 border border-amber-500/30 cursor-default shadow-sm"
                     : equipping
-                    ? "bg-gradient-to-r from-amber-500 to-amber-600 text-black opacity-80 cursor-wait"
-                    : "bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-[0.98] cursor-pointer"
+                    ? "bg-amber-500 text-black opacity-80 cursor-wait"
+                    : "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-[0.98] cursor-pointer"
                 }`}
               >
                 {equipping ? (

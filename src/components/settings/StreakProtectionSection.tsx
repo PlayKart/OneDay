@@ -525,7 +525,6 @@ export function StreakProtectionSection() {
               transition={{ type: "spring", damping: 25, stiffness: 320 }}
               className="relative bg-[#070A0F] border border-cyan-500/40 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_60px_rgba(6,182,212,0.25)] text-center space-y-5 z-10 overflow-hidden"
             >
-              <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 via-transparent to-transparent pointer-events-none" />
 
               <div className="w-16 h-16 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center mx-auto text-3xl text-cyan-300 shadow-[0_0_30px_rgba(6,182,212,0.3)]">
                 <Snowflake size={32} className="text-cyan-300" />

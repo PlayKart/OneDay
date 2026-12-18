@@ -240,7 +240,7 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
       </header>
 
       {/* 1. HERO LEVEL & XP CARD */}
-      <section className="bg-gradient-to-b from-[#141419] to-[#0A0A0E] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xl space-y-6">
+      <section className="bg-[#0A0A0E] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xl space-y-6">
         <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-3xl rounded-full pointer-events-none" />
         
         <div className="flex items-center justify-between gap-4">

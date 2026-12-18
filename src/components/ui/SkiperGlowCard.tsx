@@ -30,7 +30,6 @@ export const SkiperGlowCard: React.FC<SkiperGlowCardProps> = ({
         onClick ? "cursor-pointer" : ""
       } ${className}`}
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent rounded-2xl pointer-events-none" />
       <div className="relative z-10">{children}</div>
     </motion.div>
   );

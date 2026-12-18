@@ -129,7 +129,6 @@ export function DashboardScreen() {
           animate={{ opacity: 1, y: 0 }}
           className="relative z-10 bg-[#0a0e14] border border-cyan-500/30 rounded-2xl p-6 sm:p-7 shadow-[0_4px_35px_rgba(6,182,212,0.12)] ring-1 ring-cyan-500/20 backdrop-blur-xl overflow-hidden text-left space-y-5"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/[0.06] via-transparent to-cyan-500/[0.02] pointer-events-none" />
           
           {/* Card Top: ❄ STREAK PROTECTION + Lock Indicator */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cyan-500/20 relative z-10">
@@ -512,7 +511,6 @@ export function DashboardScreen() {
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="relative bg-[#0c0c0c] border border-amber-500/35 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_50px_rgba(245,158,11,0.25)] space-y-6 z-10 text-center overflow-hidden"
             >
-              <div className="absolute inset-0 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent pointer-events-none" />
               <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center justify-center mx-auto text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.15)]">
                 <Trophy size={32} strokeWidth={2.5} aria-hidden="true" />
               </div>

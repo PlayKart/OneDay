@@ -52,7 +52,7 @@ export const DashboardCampaignBanner: React.FC<DashboardCampaignBannerProps> = (
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.3 }}
-        className="relative w-full mb-6 sm:mb-8 bg-gradient-to-r from-neutral-900 via-[#111111] to-neutral-900 border border-white/10 rounded-3xl p-5 sm:p-6 overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.5)] group"
+        className="relative w-full mb-6 sm:mb-8 bg-[#111111] border border-white/10 rounded-3xl p-5 sm:p-6 overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.5)] group"
       >
         {/* Subtle Ambient Glow */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
