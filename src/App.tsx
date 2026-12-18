@@ -20,8 +20,7 @@ import {
   notifyRouteChange,
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
-import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
-import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
+import { isParentPath } from './utils/parentRoutes';
 import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
 import { normalizeParentalAccessCode, PARENTAL_ACCESS_CODES } from './utils/parentalAccess';
 import type { ParentalAccessCode } from './types/parental';
@@ -51,6 +50,8 @@ const OnboardingModal = lazy(() => import('./components/OnboardingModal').then(m
 const AppIntroFlow = lazy(() => import('./components/AppIntroFlow').then(m => ({ default: m.AppIntroFlow })));
 const ShareStreakModal = lazy(() => import('./components/ShareStreakModal').then(m => ({ default: m.ShareStreakModal })));
 const ProductTour = lazy(() => import('./components/ProductTour').then(m => ({ default: m.ProductTour })));
+const ParentPortal = lazyWithRetry(() => import('./components/parent/ParentPortal'), 'ParentPortal');
+const ParentalAccessGate = lazyWithRetry(() => import('./components/parental/ParentalAccessGate'), 'ParentalAccessGate');
 
 const ONBOARDED_MARKER_PREFIX = "oneday_onboarded_";
 
@@ -362,7 +363,15 @@ function AppContent() {
 
   // ── PARENT PORTAL: /parent/* renders outside the child application ───────
   if (isParentRoute) {
-    return <ParentPortal />;
+    return (
+      <Suspense fallback={
+        <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+        </div>
+      }>
+        <ParentPortal />
+      </Suspense>
+    );
   }
 
   // ── BRANCH 1: INITIALIZING -> Splash Screen ──────────────────────────────
@@ -596,6 +605,11 @@ function AppContent() {
   // The parental consent gate wraps the protected app: a child session only
   // mounts these screens when the backend reports access is allowed.
   return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+      </div>
+    }>
     <ParentalAccessGate>
     <div className="min-h-screen relative overflow-hidden bg-[#050505]">
       <Toaster 
@@ -642,6 +656,7 @@ function AppContent() {
       </div>
     </div>
     </ParentalAccessGate>
+    </Suspense>
   );
 }
 
