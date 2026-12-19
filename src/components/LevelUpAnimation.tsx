@@ -161,11 +161,7 @@ export function LevelUpAnimation({
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: isHighLevel ? 0.35 : isMidLevel ? 0.25 : 0.18, scale: 1 }}
           transition={{ duration: 1.2, ease: "easeOut" }}
-          className={`absolute w-96 h-96 rounded-full blur-3xl pointer-events-none ${
-            isHighLevel 
-              ? "bg-gradient-to-tr from-amber-500/40 via-amber-400/20 to-transparent" 
-              : "bg-gradient-to-tr from-amber-500/30 via-white/10 to-transparent"
-          }`}
+          className="absolute w-96 h-96 rounded-full blur-3xl pointer-events-none bg-amber-500/20"
         />
 
         {/* Modal Card */}
@@ -344,7 +340,7 @@ export function LevelUpAnimation({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 1.55 }}
             onClick={onClose}
-            className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_20px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_20px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
           >
             Keep Going
             <ArrowRight size={14} />
@@ -372,7 +368,6 @@ export function LevelUpModal() {
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative bg-[#0c0c0c] border border-amber-500/35 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_50px_rgba(245,158,11,0.25)] space-y-6 z-10 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent pointer-events-none" />
         <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center justify-center mx-auto text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.15)]">
           <Trophy size={32} strokeWidth={2.5} />
         </div>

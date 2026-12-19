@@ -102,7 +102,7 @@ export function AchievementUnlockModal() {
           )}
           <button
             onClick={dismissActiveUnlock}
-            className="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider cursor-pointer"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider cursor-pointer"
           >
             {achievementUnlockQueue.length > 0 ? "Next Achievement" : "Claim & Continue"}
           </button>
@@ -184,7 +184,7 @@ export function AchievementUnlockModal() {
             transition={{ type: "spring", damping: 18, stiffness: 300, delay: 0.2 }}
             className="relative mb-5"
           >
-            <div className="w-18 h-18 rounded-3xl bg-gradient-to-br from-amber-500/25 via-amber-500/10 to-transparent border border-amber-500/40 flex items-center justify-center shadow-[0_0_35px_rgba(245,158,11,0.3)]">
+            <div className="w-18 h-18 rounded-3xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shadow-[0_0_35px_rgba(245,158,11,0.3)]">
               {renderIcon()}
             </div>
             <motion.div
@@ -269,7 +269,7 @@ export function AchievementUnlockModal() {
             <button
               id="claim-achievement-btn"
               onClick={dismissActiveUnlock}
-              className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
+              className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
             >
               {achievementUnlockQueue.length > 0 ? (
                 <>

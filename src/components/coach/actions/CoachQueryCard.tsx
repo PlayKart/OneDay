@@ -85,7 +85,7 @@ export const CoachQueryCard: React.FC<CoachQueryCardProps> = ({
       <motion.div
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mt-3 w-full rounded-2xl bg-gradient-to-r from-amber-500/10 via-[#0e0e14] to-orange-500/10 border border-amber-500/20 p-4 shadow-xl flex items-center justify-between"
+        className="mt-3 w-full rounded-2xl bg-[#0e0e14] border border-amber-500/20 p-4 shadow-xl flex items-center justify-between"
       >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center shadow-md">

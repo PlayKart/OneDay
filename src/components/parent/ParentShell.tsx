@@ -28,7 +28,6 @@ export function ParentShell({
 }) {
   return (
     <div className="min-h-[100dvh] w-full bg-[#000000] text-white font-sans selection:bg-white/20">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.04),transparent_55%)]" />
       <header className="relative border-b border-white/5">
         <div className={cn("mx-auto w-full px-5 sm:px-8 py-4 flex items-center gap-3", maxWidth)}>
           <MonolithLogo size={22} />

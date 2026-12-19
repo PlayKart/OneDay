@@ -661,7 +661,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   return (
     <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl">
-      <div className="absolute inset-0 bg-gradient-to-tr from-neutral-950/20 via-black to-blue-950/20 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 20 }}

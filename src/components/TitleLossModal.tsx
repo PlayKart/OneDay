@@ -10,7 +10,6 @@ export function TitleLossModal() {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
-      <div className="absolute inset-0 bg-gradient-to-t from-red-500/10 via-transparent to-transparent pointer-events-none" />
       
       <motion.div
         initial={{ opacity: 0, scale: 0.85, y: 20 }}
@@ -48,7 +47,7 @@ export function TitleLossModal() {
 
         <button
           onClick={() => setTitleLossData(null)}
-          className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(239,68,68,0.4)] active:scale-95 cursor-pointer text-sm uppercase tracking-wider"
+          className="w-full bg-red-600 hover:bg-red-500 text-white font-extrabold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(239,68,68,0.4)] active:scale-95 cursor-pointer text-sm uppercase tracking-wider"
         >
           Continue
           <ArrowRight size={16} />

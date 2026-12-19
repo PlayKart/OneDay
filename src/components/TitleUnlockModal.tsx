@@ -107,7 +107,7 @@ export function TitleUnlockModal() {
             <button
               onClick={handleEquip}
               disabled={isEquipped || equipping}
-              className={`w-full bg-gradient-to-r from-amber-500 to-amber-600 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs uppercase tracking-wider ${
+              className={`w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs uppercase tracking-wider ${
                 equipping ? "opacity-75 cursor-wait" : "cursor-pointer active:scale-95"
               }`}
             >
@@ -275,7 +275,7 @@ export function TitleUnlockModal() {
               id="equip-title-btn"
               onClick={handleEquip}
               disabled={isEquipped || equipping}
-              className={`w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(245,158,11,0.35)] text-xs uppercase tracking-wider ${
+              className={`w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(245,158,11,0.35)] text-xs uppercase tracking-wider ${
                 equipping ? "opacity-75 cursor-wait" : "cursor-pointer active:scale-95"
               }`}
             >

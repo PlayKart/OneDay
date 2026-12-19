@@ -15,6 +15,15 @@ export function isRetryableHttpMethod(method?: string): boolean {
   return IDEMPOTENT_HTTP_METHODS.has(normalized);
 }
 
+function getClientTimezone(): string | undefined {
+  try {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return timezone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BACKEND_URL,
   timeout: 30000,
@@ -89,6 +98,10 @@ apiClient.interceptors.request.use(
     }
 
     config.headers["x-local-date"] = getLocalCalendarDate();
+    const timezone = getClientTimezone();
+    if (timezone) {
+      config.headers["x-timezone"] = timezone;
+    }
     return config;
   },
   (error) => Promise.reject(error)
