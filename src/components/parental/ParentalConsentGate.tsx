@@ -23,19 +23,20 @@ import {
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
   ParentalMinorFeaturesDisabledScreen,
+  ParentalManualReviewScreen,
   ParentalNotClassifiedScreen,
   ParentalStatusError,
   ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import type {
-  ConsentNextStep,
   ConsentRequestInput,
   ParentalAccess,
   ParentalConsentSnapshot,
 } from "../../types/parental";
 import {
   formatTimestamp,
+  hasConsentRequest,
   maskEmail,
   resolveParentalAccess,
   wasConsentEmailSent,
@@ -53,12 +54,6 @@ export interface ParentalConsentGateProps {
   onApproved: () => void;
   onBack: () => void;
 }
-
-const PENDING_STEPS: ConsentNextStep[] = [
-  "await_guardian",
-  "guardian_details",
-  "wait_for_guardian",
-];
 
 export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsentGateProps) {
   // Age is decided by the backend; this gate only displays the backend answer.
@@ -80,13 +75,7 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
     ? resolveParentalAccess(snapshot)
     : failure?.access ?? null;
 
-  const nextStep =
-    typeof snapshot?.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
-  const invitationSent =
-    Boolean(requestedEmail) ||
-    PENDING_STEPS.includes(nextStep as ConsentNextStep) ||
-    snapshot?.status === "pending" ||
-    access === "pending";
+  const invitationSent = hasConsentRequest(snapshot) || Boolean(requestedEmail);
 
   const approved = access === "allow";
 
@@ -157,7 +146,7 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
       setSnapshot(next);
       setFailure(null);
       const delivered = wasConsentEmailSent(next);
-      setEmailSent(delivered === null ? true : delivered);
+      setEmailSent(delivered === true);
     } catch (err: any) {
       setFailure(getParentalAccessFailure(err));
       setError(getConsentErrorMessage(err));
@@ -259,6 +248,19 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
     );
   }
 
+  if (access === "manual_review") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalManualReviewScreen
+          snapshot={snapshot}
+          accountId={auth.currentUser?.uid}
+          onSignOut={handleSignOut}
+          onSnapshot={setSnapshot}
+        />
+      </div>
+    );
+  }
+
   if (access === "minor_features_disabled") {
     return (
       <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
@@ -346,15 +348,20 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
             {!approved && (
               <div className="space-y-2">
                 <h2 className="text-2xl font-black tracking-tight text-white">
-                  Waiting for parental approval
+                  {emailSent === true
+                    ? "Invitation sent"
+                    : emailSent === false
+                    ? "The invitation email did not send"
+                    : "Waiting for parental approval"}
                 </h2>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   {emailSent === false
                     ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
-                    : `We sent a private approval link${
+                    : emailSent === true
+                    ? `We sent a private approval link${
                         requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
-                      }.`}
-                  You can finish the rest of onboarding once they approve.
+                      }.`
+                    : "Your account stays paused until a parent or guardian decides."}
                 </p>
               </div>
             )}
@@ -367,6 +374,8 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
               resending={resending}
               error={error}
               onContinue={approved ? advance : undefined}
+              requestExists={invitationSent}
+              deliveryError={emailSent === false}
             />
 
             {approved && snapshot?.consent?.approvedAt && (

@@ -29,7 +29,14 @@ import {
   PARENTAL_FLOW_COPY,
 } from "../../constants/parental";
 import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
-import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
+import {
+  formatTimestamp,
+  getDobValidationError,
+  hasConsentRequest,
+  isDobAccepted,
+  maskEmail,
+  wasConsentEmailSent,
+} from "../../utils/parentConsent";
 
 function SupportLink() {
   return (
@@ -118,6 +125,132 @@ export function ParentalPendingScreen({
         resending={resending}
         error={error}
       />
+    </ConsentShell>
+  );
+}
+
+/**
+ * Entry screen for a minor whose backend status needs guardian approval.
+ *
+ * When the status shows no consent request and no guardian, this screen shows
+ * the guardian-email form instead of the waiting screen. After the request is
+ * sent, it shows the invitation status with resend. Access still unlocks only
+ * when the backend reports approval.
+ */
+export function ParentalConsentRequestScreen({
+  snapshot,
+  childEmail,
+  onSnapshot,
+  onRefresh,
+  refreshing,
+  onSignOut,
+}: {
+  snapshot: ParentalConsentSnapshot | null;
+  childEmail?: string | null;
+  onSnapshot: (snapshot: ParentalConsentSnapshot) => void;
+  onRefresh: () => void;
+  refreshing?: boolean;
+  onSignOut?: () => void;
+}) {
+  const [submitted, setSubmitted] = useState(false);
+  const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const showWaiting = submitted || hasConsentRequest(snapshot);
+
+  const submitRequest = async (input: ConsentRequestInput) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const next = await parentalApi.requestConsent(input);
+      setRequestedEmail(input.guardianEmail);
+      setSubmitted(true);
+      onSnapshot(next);
+      const delivered = wasConsentEmailSent(next);
+      setEmailSent(delivered === null ? true : delivered);
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resendInvitation = async () => {
+    setResending(true);
+    setError(null);
+    try {
+      const next = await parentalApi.resendInvitation();
+      onSnapshot(next);
+      if (wasConsentEmailSent(next) === false) {
+        setError("We could not send the email. Use Resend invitation to try again.");
+      }
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+      onRefresh();
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (!showWaiting) {
+    return (
+      <ConsentShell
+        eyebrow="Guardian approval"
+        title="A grown-up needs to approve this"
+        description="You're under 18, so we ask a parent or legal guardian to approve your account before you continue. We'll email them a private link — it expires in 24 hours."
+      >
+        <ParentalConsentForm
+          childEmail={childEmail}
+          onSubmit={submitRequest}
+          submitting={submitting}
+          error={error}
+        />
+        {onSignOut && (
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+          >
+            <LogOut size={12} /> Sign out
+          </button>
+        )}
+      </ConsentShell>
+    );
+  }
+
+  return (
+    <ConsentShell
+      eyebrow="Guardian approval"
+      title="Waiting for parental approval"
+      description={
+        emailSent === false
+          ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
+          : `We sent a private approval link${
+              requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
+            }. You can continue once they approve.`
+      }
+    >
+      <ParentalInvitationStatus
+        snapshot={snapshot}
+        onRefresh={onRefresh}
+        onResend={() => void resendInvitation()}
+        refreshing={refreshing}
+        resending={resending}
+        error={error}
+        requestExists
+      />
+      {onSignOut && (
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+        >
+          <LogOut size={12} /> Sign out
+        </button>
+      )}
     </ConsentShell>
   );
 }

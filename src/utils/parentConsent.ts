@@ -865,6 +865,46 @@ export function resolveParentalAccess(
 }
 
 /**
+ * True when the backend status shows that a consent request or guardian
+ * invitation already exists. The status contract reports this through the
+ * guardian object and the request timestamp, plus the invitation fields when
+ * the backend includes them. A minor classified as pending_guardian with no
+ * request and no guardian has none of these, so no invitation was sent.
+ */
+export function hasConsentRequest(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): boolean {
+  if (!snapshot) return false;
+  if (snapshot.invitation) return true;
+  if (snapshot.consent) return true;
+  if (
+    snapshot.guardian &&
+    typeof snapshot.guardian === "object" &&
+    Object.keys(snapshot.guardian).length > 0
+  ) {
+    return true;
+  }
+  if (typeof snapshot.requestedAt === "string" && snapshot.requestedAt.trim()) return true;
+  if (
+    typeof snapshot.invitationExpiresAt === "string" &&
+    snapshot.invitationExpiresAt.trim()
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Decide what a blocked minor sees: the guardian-email form when no request
+ * exists, or the waiting screen when an invitation was already sent.
+ */
+export function resolvePendingConsentView(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): "request_form" | "waiting" {
+  return hasConsentRequest(snapshot) ? "waiting" : "request_form";
+}
+
+/**
  * Whether a request/resend actually delivered its email.
  *
  * A 202 or a "partial" outer response is a delivery failure even when the
