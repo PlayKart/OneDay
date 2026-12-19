@@ -71,8 +71,14 @@ export function getAuthErrorMessage(error: string | null | undefined): string {
       return "This account is below the minimum age for OneDay.";
     case "PARENTAL_ACCESS_CONSENT_WITHDRAWN":
       return "Guardian consent was withdrawn, so this account stays restricted.";
+    case "PARENTAL_ACCESS_ACCOUNT_RESTRICTED":
+      return "This account is restricted. You can request account deletion or contact support.";
     case "PARENTAL_ACCESS_DELETION_PENDING":
-      return "This account is being deleted, so access stays locked.";
+      return "We received a deletion request for this account, so access stays locked while it is reviewed.";
+    case "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED":
+      return "Under-18 features are turned off for this account right now.";
+    case "PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED":
+      return "This feature is not available for this account.";
     default:
       return "We couldn't load your account. Check your connection and retry.";
   }

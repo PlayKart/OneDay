@@ -18,7 +18,10 @@ export const PARENTAL_ACCESS_CODES: ParentalAccessCode[] = [
   "PARENTAL_ACCESS_CONSENT_PENDING",
   "PARENTAL_ACCESS_INELIGIBLE",
   "PARENTAL_ACCESS_CONSENT_WITHDRAWN",
+  "PARENTAL_ACCESS_ACCOUNT_RESTRICTED",
   "PARENTAL_ACCESS_DELETION_PENDING",
+  "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED",
+  "PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED",
   "PARENTAL_ACCESS_CHECK_FAILED",
 ];
 
@@ -35,7 +38,7 @@ export function isBlockedParentalAccessCode(value: unknown): boolean {
   return normalized.startsWith("PARENTAL_ACCESS_");
 }
 
-/** True when a value is one of the eight documented parental-access refusal codes. */
+/** True when a value is one of the documented parental-access refusal codes. */
 export function isParentalAccessCode(value: unknown): value is ParentalAccessCode {
   if (typeof value !== "string") return false;
   const normalized = value.trim().toUpperCase();
@@ -114,17 +117,6 @@ export function readParentalAccessCode(source: any, depth = 0): ParentalAccessCo
 /** Map a backend code onto the screen state the UI understands. */
 export function accessFromParentalCode(code: ParentalAccessCode | string): ParentalAccess {
   const normalized = String(code || "").trim().toUpperCase();
-  if (isBlockedParentalAccessCode(normalized) && !PARENTAL_ACCESS_CODES.includes(normalized as ParentalAccessCode)) {
-    // Other blocked codes never unlock content. The ones that mean "restricted
-    // account" show the restricted screen; the rest stay a locked error state.
-    if (normalized === "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED") {
-      return "minor_features_disabled";
-    }
-    if (normalized === "PARENTAL_ACCESS_ACCOUNT_RESTRICTED") {
-      return "declined";
-    }
-    return "check_failed";
-  }
   switch (normalized) {
     case "PARENTAL_ACCESS_GUEST_RESTRICTED":
       return "guest_restricted";
@@ -142,8 +134,12 @@ export function accessFromParentalCode(code: ParentalAccessCode | string): Paren
       return "declined";
     case "PARENTAL_ACCESS_DELETION_PENDING":
       return "deletion_pending";
+    case "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED":
+      return "minor_features_disabled";
+    case "PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED":
     case "PARENTAL_ACCESS_CHECK_FAILED":
     default:
+      // Unknown or other blocked parental codes never unlock content.
       return "check_failed";
   }
 }
@@ -155,7 +151,10 @@ export const PARENTAL_ACCESS_HTTP_STATUS: Record<string, number> = {
   PARENTAL_ACCESS_CONSENT_PENDING: 403,
   PARENTAL_ACCESS_INELIGIBLE: 403,
   PARENTAL_ACCESS_CONSENT_WITHDRAWN: 403,
+  PARENTAL_ACCESS_ACCOUNT_RESTRICTED: 403,
   PARENTAL_ACCESS_DELETION_PENDING: 403,
+  PARENTAL_ACCESS_MINOR_FEATURES_DISABLED: 403,
+  PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED: 403,
   PARENTAL_ACCESS_CHECK_FAILED: 503,
 };
 

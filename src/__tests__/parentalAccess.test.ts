@@ -31,13 +31,16 @@ const EXPECTED_ACCESS: Record<ParentalAccessCode, string> = {
   PARENTAL_ACCESS_CONSENT_PENDING: "pending",
   PARENTAL_ACCESS_INELIGIBLE: "ineligible",
   PARENTAL_ACCESS_CONSENT_WITHDRAWN: "declined",
+  PARENTAL_ACCESS_ACCOUNT_RESTRICTED: "declined",
   PARENTAL_ACCESS_DELETION_PENDING: "deletion_pending",
+  PARENTAL_ACCESS_MINOR_FEATURES_DISABLED: "minor_features_disabled",
+  PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED: "check_failed",
   PARENTAL_ACCESS_CHECK_FAILED: "check_failed",
 };
 
 describe("Parental access · backend refusal codes", () => {
-  it("knows exactly the eight documented codes", () => {
-    assert.equal(PARENTAL_ACCESS_CODES.length, 8);
+  it("knows every documented guard and check code", () => {
+    assert.equal(PARENTAL_ACCESS_CODES.length, 11);
     for (const code of PARENTAL_ACCESS_CODES) {
       assert.equal(isParentalAccessCode(code), true);
       assert.equal(isParentalAccessCode(code.toLowerCase()), true);

@@ -26,6 +26,7 @@ import {
   getResendAvailability,
   isInvitationExpired,
   maskEmail,
+  wasConsentEmailSent,
 } from "../../utils/parentConsent";
 import { RESEND_LIMIT_PER_WINDOW } from "../../constants/parental";
 import { cn } from "../../lib/utils";
@@ -72,6 +73,8 @@ export function ParentalInvitationStatus({
   const resend = getResendAvailability(invitation);
   const expired = isInvitationExpired(invitation);
   const approved = snapshot?.status === "approved";
+  const emailSent = wasConsentEmailSent(snapshot);
+  const deliveryFailed = !approved && emailSent === false;
   // The current backend contract sends the guardian email inside the consent
   // payload and no invitation object. Fall back to it so the screen still tells
   // the child where the link went.
@@ -86,16 +89,28 @@ export function ParentalInvitationStatus({
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-start gap-3">
-        <StatusPill tone={approved ? "emerald" : expired ? "rose" : "amber"}>
-          {approved ? <CheckCircle2 size={12} /> : expired ? <AlertTriangle size={12} /> : <Clock size={12} />}
-          {approved ? "Approved" : expired ? "Invitation expired" : "Waiting for parental approval"}
+        <StatusPill tone={approved ? "emerald" : deliveryFailed || expired ? "rose" : "amber"}>
+          {approved ? <CheckCircle2 size={12} /> : deliveryFailed || expired ? <AlertTriangle size={12} /> : <Clock size={12} />}
+          {approved
+            ? "Approved"
+            : deliveryFailed
+            ? "Email not sent"
+            : expired
+            ? "Invitation expired"
+            : "Waiting for parental approval"}
         </StatusPill>
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-          {approved ? "Your guardian approved your account" : "We've contacted your guardian"}
+          {approved
+            ? "Your guardian approved your account"
+            : deliveryFailed
+            ? "We saved the request, but the email did not send"
+            : "We've contacted your guardian"}
         </h1>
         <p className="text-sm text-neutral-400 leading-relaxed max-w-prose">
           {approved
             ? "Your account is cleared to continue. The status below came from our servers, not from this screen."
+            : deliveryFailed
+            ? "Your account stays paused. We could not send the email to your parent yet. Use Resend invitation to try again, or contact support."
             : "Your account stays paused until a parent or guardian approves. You can refresh this screen at any time — nothing changes here until our servers confirm it."}
         </p>
       </div>
@@ -132,13 +147,19 @@ export function ParentalInvitationStatus({
           <p className="text-[13px] text-neutral-300 leading-relaxed">
             {approved
               ? "Our servers recorded the approval."
+              : deliveryFailed
+              ? `Your request was saved, but we could not send the email to ${
+                  guardianEmail || "your parent or guardian"
+                }. Use Resend invitation to try again, or contact support.`
               : `We sent a private approval link to ${
                   guardianEmail || "your parent or guardian"
                 }. Ask them to check their inbox.`}
           </p>
           {!approved && (
             <p className="mt-2 text-[11px] text-neutral-500 leading-relaxed">
-              The link opens the parent dashboard. Your account stays paused until they decide.
+              {deliveryFailed
+                ? "Your account stays paused until the email is delivered and your guardian decides."
+                : "The link opens the parent dashboard. Your account stays paused until they decide."}
             </p>
           )}
         </ConsentCard>
@@ -146,7 +167,7 @@ export function ParentalInvitationStatus({
 
       <ConsentError>{error}</ConsentError>
 
-      <div className={cn("grid grid-cols-1 gap-3", invitation && "sm:grid-cols-2")}>
+      <div className={cn("grid grid-cols-1 gap-3", (invitation || deliveryFailed) && "sm:grid-cols-2")}>
         <Button
           variant="secondary"
           size="lg"
@@ -157,17 +178,17 @@ export function ParentalInvitationStatus({
         >
           Refresh status
         </Button>
-        {invitation && (
+        {(invitation || deliveryFailed) && (
           <Button
             variant="primary"
             size="lg"
             fullWidth
             onClick={onResend}
             isLoading={resending}
-            disabled={!resend.allowed || resending}
+            disabled={(invitation ? !resend.allowed : false) || resending}
             leftIcon={<Send size={15} />}
           >
-            {resend.remaining > 0 ? "Resend invitation" : "Resend limit reached"}
+            {invitation && resend.remaining === 0 ? "Resend limit reached" : "Resend invitation"}
           </Button>
         )}
       </div>

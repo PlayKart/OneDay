@@ -85,4 +85,3 @@ export function toPathShape(url: string): string {
     "/children/:childId$1"
   );
 }
-

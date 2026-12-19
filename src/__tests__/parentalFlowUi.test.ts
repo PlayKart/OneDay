@@ -59,6 +59,77 @@ describe("Parental flow UI · backend status values", () => {
     assert.equal(resolve(statusPayload({})), "consent_required");
   });
 
+  it("opens onboarding for a new Google or guest account before any DOB is saved", () => {
+    assert.equal(
+      resolve(
+        statusPayload({
+          classification: "DOB_REQUIRED",
+          ageBand: "unknown",
+          consentStatus: "missing_dob",
+          accessStatus: "restricted",
+          nextStep: "onboarding",
+          canRequestDeletion: false,
+        })
+      ),
+      "allow"
+    );
+    assert.equal(
+      resolve(
+        statusPayload({
+          classification: "GUEST",
+          ageBand: "unknown",
+          consentStatus: "unknown",
+          accessStatus: "restricted",
+          nextStep: "onboarding",
+          canRequestDeletion: false,
+        })
+      ),
+      "allow"
+    );
+  });
+
+  it("sends a not-onboarded adult with a saved DOB to the remaining onboarding steps", () => {
+    assert.equal(
+      resolve(
+        statusPayload({
+          classification: "ADULT",
+          ageBand: "adult",
+          consentStatus: "not_required",
+          accessStatus: "allowed",
+          nextStep: "onboarding",
+          canRequestDeletion: false,
+        })
+      ),
+      "allow"
+    );
+  });
+
+  it("lets an approved minor with onboarded=false finish onboarding", () => {
+    assert.equal(
+      resolve(
+        statusPayload({
+          consentStatus: "approved",
+          accessStatus: "allowed",
+          nextStep: "onboarding",
+        })
+      ),
+      "allow"
+    );
+  });
+
+  it("sends an approved minor with onboarded=true to the normal experience", () => {
+    assert.equal(
+      resolve(
+        statusPayload({
+          consentStatus: "approved",
+          accessStatus: "allowed",
+          nextStep: "experience",
+        })
+      ),
+      "allow"
+    );
+  });
+
   it("reads canRequestDeletion from the status payload", () => {
     const snapshot = normalizeParentalSnapshot(statusPayload({})) as ParentalConsentSnapshot;
     assert.equal(snapshot.canRequestDeletion, true);

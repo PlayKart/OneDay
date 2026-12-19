@@ -26,6 +26,7 @@ import {
   MINIMUM_AGE,
   MINOR_FEATURES_DISABLED_COPY,
   PARENTAL_ACCESS_COPY,
+  PARENTAL_FLOW_COPY,
 } from "../../constants/parental";
 import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
 import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
@@ -251,7 +252,7 @@ export function MissingDobScreen({
       await onSaveDob(dob.trim());
       setSaved(true);
     } catch (err: any) {
-      setError(err?.message || "We couldn't save that date. Try again.");
+      setError(getConsentErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -402,17 +403,18 @@ export function ParentalDeletionPendingScreen({ onSignOut }: { onSignOut: () => 
 export function ParentalVerificationScreen({
   childEmail,
   variant = "notice",
+  audience = "existing",
   onSnapshot,
   onSignOut,
 }: {
   childEmail?: string | null;
   variant?: "notice" | "declined";
+  /** "new" means this screen opened during onboarding, before the first finish. */
+  audience?: "new" | "existing";
   onSnapshot: (snapshot: ParentalConsentSnapshot) => void;
   onSignOut: () => void;
 }) {
-  const [mode, setMode] = useState<"notice" | "form" | "delete_confirm" | "deletion_done">(
-    "notice"
-  );
+  const [mode, setMode] = useState<"main" | "delete_confirm" | "deletion_done">("main");
   const [submitting, setSubmitting] = useState(false);
   const [requestingDeletion, setRequestingDeletion] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -440,7 +442,7 @@ export function ParentalVerificationScreen({
       setDeletionNote(
         result.alreadyRequested
           ? "We received your deletion request earlier. Our team will review it."
-          : "We received your deletion request. Our team will review it."
+          : PARENTAL_FLOW_COPY.deletionRequestReceived
       );
       setMode("deletion_done");
     } catch (err: any) {
@@ -449,30 +451,6 @@ export function ParentalVerificationScreen({
       setRequestingDeletion(false);
     }
   };
-
-  if (mode === "form") {
-    return (
-      <ConsentShell
-        eyebrow="Guardian approval"
-        title="Ask a parent to approve"
-        description="OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it before you can use the app."
-      >
-        <ParentalConsentForm
-          childEmail={childEmail}
-          onSubmit={submitRequest}
-          submitting={submitting}
-          error={error}
-        />
-        <button
-          type="button"
-          onClick={() => setMode("notice")}
-          className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-        >
-          Back
-        </button>
-      </ConsentShell>
-    );
-  }
 
   if (mode === "delete_confirm") {
     return (
@@ -511,7 +489,7 @@ export function ParentalVerificationScreen({
             fullWidth
             onClick={() => {
               setError(null);
-              setMode("notice");
+              setMode("main");
             }}
             disabled={requestingDeletion}
           >
@@ -550,48 +528,48 @@ export function ParentalVerificationScreen({
     );
   }
 
+  const title =
+    variant === "declined"
+      ? audience === "new"
+        ? PARENTAL_FLOW_COPY.newMinorDeclinedTitle
+        : PARENTAL_FLOW_COPY.existingMinorDeclinedTitle
+      : PARENTAL_FLOW_COPY.existingMinorNoticeTitle;
+
   return (
     <ConsentShell
       eyebrow={variant === "declined" ? "Restricted account" : "Guardian approval needed"}
-      title={
-        variant === "declined"
-          ? "Your guardian did not approve this account"
-          : "You need parental verification to use OneDay"
-      }
+      title={title}
       description={
         variant === "declined"
-          ? "A parent or guardian reviewed the request and did not approve it. You can ask a different parent or guardian to approve the account, or send an account deletion request."
-          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Choose one of the two options below."
+          ? "You can request account deletion below. Signing out and back in will not change this decision."
+          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Enter your parent's Gmail below, or request account deletion."
       }
     >
       <ConsentCard>
         <div className="flex items-start gap-3">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
           <p className="text-[13px] text-neutral-300 leading-relaxed">
-            Your habits and progress are safe. If a parent approves, you can use OneDay again. If
-            you ask us to delete the account, we remove the account and its data.
+            {variant === "declined"
+              ? "Your account stays locked. If you ask us to delete the account, we send a deletion request for our team to review."
+              : "Your habits and progress stay safe while the account is locked. Enter your parent's Gmail so we can email them a private link to approve or decline this account."}
           </p>
         </div>
       </ConsentCard>
 
-      {error && (
+      {variant === "notice" ? (
+        <ParentalConsentForm
+          childEmail={childEmail}
+          onSubmit={submitRequest}
+          submitting={submitting}
+          error={error}
+        />
+      ) : error ? (
         <p role="alert" className="text-[11px] font-medium text-rose-300">
           {error}
         </p>
-      )}
+      ) : null}
 
       <div className="flex flex-col gap-3">
-        <Button
-          size="lg"
-          fullWidth
-          onClick={() => {
-            setError(null);
-            setMode("form");
-          }}
-          leftIcon={<UserPlus size={15} />}
-        >
-          Verify parent
-        </Button>
         <Button
           size="lg"
           variant="secondary"

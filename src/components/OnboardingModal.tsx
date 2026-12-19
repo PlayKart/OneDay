@@ -673,7 +673,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         {/* Parental consent gate (10–17) — overlays the step, no renumbering */}
         {consentGateOpen && !isCompletedState && (
           <ParentalConsentGate
-            age={age}
             dob={dob}
             onBack={() => setConsentGateOpen(false)}
             onApproved={() => {

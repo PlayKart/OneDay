@@ -1,10 +1,11 @@
-// New Google user: onboarding must come before the parental gate.
+// New Google or Guest user: onboarding must come before the parental gate.
 //
 // A user who has not finished onboarding has no saved date of birth, so the
-// backend refuses the very first sync with PARENTAL_ACCESS_DOB_REQUIRED. That
-// refusal must open onboarding (name, then date of birth). It must never show
-// the "We need your date of birth" correction screen, which is only for an
-// account that already finished onboarding and lost its saved date.
+// backend refuses the first sync with PARENTAL_ACCESS_DOB_REQUIRED (Google) or
+// PARENTAL_ACCESS_GUEST_RESTRICTED (Guest). Both refusals must open onboarding
+// (name, then date of birth). The "We need your date of birth" correction
+// screen is only for an account that already finished onboarding and lost its
+// saved date.
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -67,16 +68,35 @@ describe("New user routing after login", () => {
     assert.equal(state, "AUTHENTICATED_SYNC_ERROR");
   });
 
+  it("opens onboarding when a new guest first sync is guest-restricted", async () => {
+    const { getAppState, readOnboardedHint } = await import("../App");
+
+    localStorage.clear();
+    assert.equal(readOnboardedHint("new-guest-user"), false);
+
+    const state = getAppState({
+      initialized: true,
+      firebaseUser: { uid: "new-guest-user" },
+      user: null,
+      loading: false,
+      profileSynced: false,
+      backendError: "PARENTAL_ACCESS_GUEST_RESTRICTED",
+      onboardedHint: readOnboardedHint("new-guest-user"),
+    });
+
+    assert.equal(state, "AUTHENTICATED_ONBOARDING_INCOMPLETE");
+  });
+
   it("still locks every other parental refusal before onboarding", async () => {
     const { getAppState } = await import("../App");
 
     localStorage.clear();
 
     for (const code of [
-      "PARENTAL_ACCESS_GUEST_RESTRICTED",
       "PARENTAL_ACCESS_INELIGIBLE",
       "PARENTAL_ACCESS_DELETION_PENDING",
       "PARENTAL_ACCESS_CHECK_FAILED",
+      "PARENTAL_ACCESS_CONSENT_WITHDRAWN",
     ]) {
       assert.equal(
         getAppState({

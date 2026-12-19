@@ -13,18 +13,18 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "firebase/auth";
-import { ArrowLeft, LifeBuoy, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { auth } from "../../lib/firebase";
-import { Button } from "../ui/Button";
 import { ParentalConsentForm } from "./ParentalConsentForm";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
-import { ConsentCard } from "./ConsentShell";
 import {
   MissingDobScreen,
   ParentalDeletionPendingScreen,
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalMinorFeaturesDisabledScreen,
   ParentalNotClassifiedScreen,
+  ParentalStatusError,
   ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
@@ -46,10 +46,9 @@ import {
 } from "../../utils/parentalAccess";
 import { userService } from "../../services/userService";
 import { useStore } from "../../store/useStore";
-import { ONEDAY_CONTACT } from "../../constants";
+import { PARENTAL_FLOW_COPY } from "../../constants/parental";
 
 export interface ParentalConsentGateProps {
-  age: number | null;
   dob: string;
   onApproved: () => void;
   onBack: () => void;
@@ -61,11 +60,13 @@ const PENDING_STEPS: ConsentNextStep[] = [
   "wait_for_guardian",
 ];
 
-export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalConsentGateProps) {
+export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsentGateProps) {
   // Age is decided by the backend; this gate only displays the backend answer.
 
   const [snapshot, setSnapshot] = useState<ParentalConsentSnapshot | null>(null);
   const [failure, setFailure] = useState<ParentalAccessFailure | null>(null);
+  const [statusLoaded, setStatusLoaded] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
@@ -82,7 +83,6 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
   const nextStep =
     typeof snapshot?.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
   const invitationSent =
-    Boolean(snapshot?.invitation) ||
     Boolean(requestedEmail) ||
     PENDING_STEPS.includes(nextStep as ConsentNextStep) ||
     snapshot?.status === "pending" ||
@@ -110,10 +110,14 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
         if (cancelled) return;
         setSnapshot(next);
         setFailure(null);
+        setStatusError(null);
         if (next.emailDelivery) setEmailSent(next.emailDelivery.sent === true);
       } catch (err: any) {
         if (cancelled) return;
         setFailure(getParentalAccessFailure(err));
+        setStatusError(getConsentErrorMessage(err));
+      } finally {
+        if (!cancelled) setStatusLoaded(true);
       }
     })();
     return () => {
@@ -169,8 +173,10 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
       const next = await parentalApi.getConsentStatus();
       setSnapshot(next);
       setFailure(null);
+      setStatusError(null);
     } catch (err: any) {
       setFailure(getParentalAccessFailure(err));
+      setStatusError(getConsentErrorMessage(err));
       setError(getConsentErrorMessage(err));
     } finally {
       setRefreshing(false);
@@ -195,6 +201,35 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
       setResending(false);
     }
   };
+
+  if (!statusLoaded) {
+    return (
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[#0d0d0d] px-6 text-center">
+        <div className="w-8 h-8 border-2 border-white/10 border-t-white rounded-full animate-spin" />
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+          Checking your account…
+        </p>
+      </div>
+    );
+  }
+
+  // A failed or unknown status never shows a request form or advances.
+  if (
+    access === "check_failed" ||
+    access === "unavailable" ||
+    (!snapshot && !failure && Boolean(statusError))
+  ) {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalStatusError
+          message={statusError || "We couldn't confirm your account status."}
+          onRetry={() => void handleRefresh()}
+          onSignOut={handleSignOut}
+          retrying={refreshing}
+        />
+      </div>
+    );
+  }
 
   // A refusal code decides the whole screen.
   if (failure?.access === "guest_restricted" || access === "guest_restricted") {
@@ -224,11 +259,20 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
     );
   }
 
+  if (access === "minor_features_disabled") {
+    return (
+      <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
+        <ParentalMinorFeaturesDisabledScreen onSignOut={handleSignOut} />
+      </div>
+    );
+  }
+
   if (access === "declined") {
     return (
       <div className="absolute inset-0 z-20 overflow-y-auto bg-[#0d0d0d]">
         <ParentalVerificationScreen
           variant="declined"
+          audience="new"
           childEmail={auth.currentUser?.email}
           onSnapshot={setSnapshot}
           onSignOut={handleSignOut}
@@ -277,14 +321,14 @@ export function ParentalConsentGate({ age, dob, onApproved, onBack }: ParentalCo
           <>
             <div className="space-y-2">
               <h2 className="text-2xl font-black tracking-tight text-white">
-                A grown-up needs to approve this
+                {PARENTAL_FLOW_COPY.newMinorVerificationTitle}
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
                 You're under 18, so we ask a parent or legal guardian to approve your account before
                 you continue. We'll email them a private link — it expires in 24 hours.
               </p>
               <p className="text-[11px] text-slate-500">
-                Confirm your date of birth: {dob} · age {age}
+                Date of birth: {dob}
               </p>
             </div>
 

@@ -2,10 +2,11 @@
 //
 // Loads the authoritative parental consent snapshot for the signed-in child.
 //
-// A short in-memory cache keeps the gate from refetching on every remount
-// (route changes, tab switches), and `refresh()` always bypasses it. Nothing is
-// written to localStorage or the Zustand store, so a stale client value can
-// never be mistaken for an approval.
+// A mount always asks the backend before it shows any account screen. A short
+// in-memory cache only avoids a spinner during later in-session refreshes; it is
+// never used as an initial authorization answer. Nothing is written to
+// localStorage or the Zustand store, so a stale client value can never be
+// mistaken for an approval.
 //
 // There is no permissive fallback: if the backend cannot answer, the gate shows
 // an error state and stays closed. A missing backend capability must never grant
@@ -32,11 +33,8 @@ export function invalidateParentalStatus(uid?: string | null): void {
 }
 
 export function useParentalStatus(uid: string | null | undefined, enabled = true) {
-  const cached = uid ? cache.get(uid) : undefined;
-  const [snapshot, setSnapshotState] = useState<ParentalConsentSnapshot | null>(
-    cached?.snapshot ?? null
-  );
-  const [state, setState] = useState<ParentalStatusState>(cached ? "ready" : "idle");
+  const [snapshot, setSnapshotState] = useState<ParentalConsentSnapshot | null>(null);
+  const [state, setState] = useState<ParentalStatusState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<ParentalAccessCode | string | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
@@ -98,17 +96,12 @@ export function useParentalStatus(uid: string | null | undefined, enabled = true
 
   useEffect(() => {
     if (!uid || !enabled) return;
-    const current = cache.get(uid);
-    const fresh = Boolean(current && Date.now() - current.at < CACHE_TTL_MS);
-    if (current && fresh) {
-      // Show the cached answer now, then refresh in the background so a status
-      // change (approval, withdrawal, deletion) cannot stay on screen.
-      setSnapshotState(current.snapshot);
-      setState("ready");
-      void load(true);
-    } else {
-      void load(false);
-    }
+    // Always verify with the backend on mount. A cached answer is never shown
+    // before this fresh check, so back, refresh and direct URLs cannot mount a
+    // protected screen from stale state.
+    setSnapshotState(null);
+    setState("loading");
+    void load(true);
   }, [uid, enabled, load]);
 
   // Re-read when the tab regains focus: a guardian may have approved meanwhile.

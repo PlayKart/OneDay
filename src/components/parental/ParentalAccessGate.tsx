@@ -34,6 +34,7 @@ import {
   ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
 import { ParentalAccessLock } from "./ParentalAccessLock";
+import { OnboardingModal } from "../OnboardingModal";
 
 export function ParentalAccessGate({ children }: { children: React.ReactNode }) {
   const firebaseUser = useStore((state) => state.firebaseUser);
@@ -43,6 +44,8 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     Boolean(uid)
   );
   const access = snapshot ? resolveParentalAccess(snapshot) : null;
+  const nextStep =
+    typeof snapshot?.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
 
   const [refreshing, setRefreshing] = useState(false);
   const [resending, setResending] = useState(false);
@@ -173,6 +176,20 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
 
   switch (access) {
     case "allow":
+      // An adult or an approved minor who has not finished onboarding gets the
+      // remaining onboarding steps, even on a direct URL or refresh.
+      if (nextStep === "onboarding") {
+        return (
+          <OnboardingModal
+            isOpen={true}
+            onComplete={() => {
+              invalidateParentalStatus(uid);
+              void useStore.getState().refreshFromBackend();
+              void refresh();
+            }}
+          />
+        );
+      }
       return <>{children}</>;
     case "pending":
       return (

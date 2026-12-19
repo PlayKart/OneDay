@@ -772,7 +772,11 @@ export function resolveParentalAccess(
     typeof snapshot.classification === "string"
       ? snapshot.classification.trim().toUpperCase()
       : "";
-  if (classification === "GUEST") return "guest_restricted";
+  const nextStep =
+    typeof snapshot.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
+  // A new guest starts with onboarding (the backend reports nextStep
+  // "onboarding"). Every other guest state stays on the account-creation screen.
+  if (classification === "GUEST" && nextStep !== "onboarding") return "guest_restricted";
   if (classification === "INELIGIBLE") return "ineligible";
   if (classification === "DELETION_PENDING") return "deletion_pending";
 
@@ -792,8 +796,6 @@ export function resolveParentalAccess(
   }
 
   // The backend's nextStep is authoritative when present.
-  const nextStep =
-    typeof snapshot.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
   if (nextStep) {
     switch (nextStep) {
       case "active":

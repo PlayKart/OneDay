@@ -115,15 +115,18 @@ export function getAppState({
 
   const uid = firebaseUser.uid || user?.id || "";
 
-  // A user who has not finished onboarding has no saved date of birth yet. The
-  // backend refuses the first sync with PARENTAL_ACCESS_DOB_REQUIRED in that
-  // case, and that answer must open onboarding (name, then date of birth). The
-  // "correct your date of birth" screen is only for an account that already
-  // finished onboarding and lost its saved date, so it needs the marker below.
-  const isDobRefusal =
-    typeof backendError === "string" &&
-    backendError.trim().toUpperCase() === "PARENTAL_ACCESS_DOB_REQUIRED";
-  if (isDobRefusal && !profileSynced && !onboardedHint) {
+  // A new user has no finished onboarding yet. The first sync can refuse with
+  // PARENTAL_ACCESS_DOB_REQUIRED (Google, no date of birth) or
+  // PARENTAL_ACCESS_GUEST_RESTRICTED (guest, no date of birth). Both must open
+  // onboarding (name, then date of birth). The "correct your date of birth"
+  // screen is only for an account that already finished onboarding and lost its
+  // saved date, so it needs the marker below.
+  const normalizedBackendError =
+    typeof backendError === "string" ? backendError.trim().toUpperCase() : "";
+  const opensOnboardingOnFirstSync =
+    normalizedBackendError === "PARENTAL_ACCESS_DOB_REQUIRED" ||
+    normalizedBackendError === "PARENTAL_ACCESS_GUEST_RESTRICTED";
+  if (opensOnboardingOnFirstSync && !profileSynced && !onboardedHint) {
     return "AUTHENTICATED_ONBOARDING_INCOMPLETE";
   }
 

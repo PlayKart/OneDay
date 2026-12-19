@@ -115,6 +115,15 @@ export const CONSENT_NOTICE_SECTIONS: ConsentNoticeSection[] = [
   },
 ];
 
+/** Exact child-facing copy for each step of the login and consent flow. */
+export const PARENTAL_FLOW_COPY = {
+  newMinorVerificationTitle: "We need parental verification.",
+  existingMinorNoticeTitle: "We need parent verification for you to use OneDay.",
+  newMinorDeclinedTitle: "Sorry, your parent didn't accept, so you can't use OneDay.",
+  existingMinorDeclinedTitle: "Your request was rejected, you can't use OneDay.",
+  deletionRequestReceived: "We received your deletion request. Our team will review it.",
+} as const;
+
 /** Plain-language summary used on the child-facing consent screen. */
 export const CHILD_CONSENT_EXPLAINER = [
   {
@@ -178,10 +187,25 @@ export const PARENTAL_ACCESS_COPY: Record<
     description:
       "The guardian who approved this account has since withdrawn consent. Access is paused and the account stays restricted.",
   },
-  PARENTAL_ACCESS_DELETION_PENDING: {
-    title: "This account is being deleted",
+  PARENTAL_ACCESS_ACCOUNT_RESTRICTED: {
+    title: "This account is restricted",
     description:
-      "A deletion request is in progress, so personal features stay locked. We will only report the account as deleted once our servers confirm it.",
+      "This account cannot use OneDay while it is restricted. You can request account deletion or contact support.",
+  },
+  PARENTAL_ACCESS_DELETION_PENDING: {
+    title: "Deletion request received",
+    description:
+      "We received a deletion request for this account. It stays locked while our team reviews it. We only report the account as deleted after our servers confirm it.",
+  },
+  PARENTAL_ACCESS_MINOR_FEATURES_DISABLED: {
+    title: "This feature is turned off for minors",
+    description:
+      "OneDay has not yet opened the under-18 experience. Your parent or guardian approved this account, but features stay off until OneDay turns that experience on for minors.",
+  },
+  PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED: {
+    title: "This feature is not available for this account",
+    description:
+      "OneDay keeps this feature locked for this account. No refresh or direct link will unlock it.",
   },
   PARENTAL_ACCESS_CHECK_FAILED: {
     title: "We couldn't confirm your account status",
@@ -214,6 +238,10 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   DOB_REQUIRED: "Add your date of birth before you ask for guardian approval.",
   PARENTAL_CONSENT_PENDING:
     "A parent or guardian must approve this account before you can continue.",
+  ONBOARDING_PROFILE_REQUIRED:
+    "Finish onboarding before you correct your date of birth.",
+  PARENTAL_CONSENT_SCHEMA_UNAVAILABLE:
+    "The date-of-birth check is unavailable right now. Try again shortly.",
   RESEND_LIMIT_REACHED:
     "You have reached the limit of 5 invitations in 24 hours. Try again once the window resets.",
   NO_CONSENT_REQUEST:
@@ -224,7 +252,10 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
     "There is no pending consent request to resend.",
   INVITATION_EXPIRED: "This invitation has expired. Send a new one to continue.",
   INVITATION_ALREADY_DECIDED: "A decision has already been recorded for this invitation.",
+  CONSENT_ALREADY_DECIDED: "A decision has already been recorded for this request.",
   CONSENT_ALREADY_APPROVED: "Consent is already approved for this account.",
+  GUARDIAN_MISMATCH:
+    "This parent email does not match the invitation. Use the email address that received the invitation.",
   GUARDIAN_NAME_REQUIRED: "Enter your parent or guardian's full name.",
   RELATIONSHIP_REQUIRED: "Choose how this guardian is related to you.",
   PARENT_SESSION_EXPIRED: "Your parent session has expired. Request a new sign-in link.",
@@ -235,6 +266,7 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   INVITATION_INVALID: "That invitation link is not valid. Ask your child to send a new one.",
   CSRF_TOKEN_INVALID: "Your security check expired. Reload the page and try again.",
   CSRF_TOKEN_MISSING: "Your security check expired. Reload the page and try again.",
+  PARENT_CSRF_INVALID: "Your security check expired. Reload the page and try again.",
   PARENT_PROGRESS_SUMMARY_DISABLED:
     "Progress sharing is turned off for this account right now.",
   PARENTAL_ACCESS_GUEST_RESTRICTED:
@@ -249,8 +281,14 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
     "This account is below the minimum age for OneDay.",
   PARENTAL_ACCESS_CONSENT_WITHDRAWN:
     "Guardian consent was withdrawn, so this account stays restricted.",
+  PARENTAL_ACCESS_ACCOUNT_RESTRICTED:
+    "This account is restricted. You can request account deletion or contact support.",
   PARENTAL_ACCESS_DELETION_PENDING:
-    "This account is being deleted, so access stays locked.",
+    "We received a deletion request for this account, so access stays locked while it is reviewed.",
+  PARENTAL_ACCESS_MINOR_FEATURES_DISABLED:
+    "Under-18 features are turned off for this account right now.",
+  PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED:
+    "This feature is not available for this account.",
   PARENTAL_ACCESS_CHECK_FAILED:
     "We couldn't confirm your account status. Retry in a moment.",
   RATE_LIMITED: "Too many attempts. Please wait a moment and try again.",

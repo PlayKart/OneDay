@@ -14,7 +14,10 @@ export type ParentalAccessCode =
   | "PARENTAL_ACCESS_CONSENT_PENDING"
   | "PARENTAL_ACCESS_INELIGIBLE"
   | "PARENTAL_ACCESS_CONSENT_WITHDRAWN"
+  | "PARENTAL_ACCESS_ACCOUNT_RESTRICTED"
   | "PARENTAL_ACCESS_DELETION_PENDING"
+  | "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED"
+  | "PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED"
   | "PARENTAL_ACCESS_CHECK_FAILED";
 
 /** Next step reported by the child-facing parental consent status endpoint. */
@@ -335,7 +338,7 @@ export interface ParentApprovalRequestContract {
   progressAccess: boolean;
 }
 
-/** Other backend parental-access codes that also block content. */
+/** Additional blocked codes kept as a named export for older imports. */
 export const OTHER_BLOCKED_PARENTAL_CODES = [
   "PARENTAL_ACCESS_ACCOUNT_RESTRICTED",
   "PARENTAL_ACCESS_MINOR_FEATURES_DISABLED",
