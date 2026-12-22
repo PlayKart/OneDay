@@ -31,18 +31,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const helperId = `${id}-helper`;
 
     return (
-      <div className="w-full space-y-1.5 text-left">
+      <div className="w-full space-y-2 text-left">
         {label && (
           <label
             htmlFor={id}
-            className="block text-xs font-medium text-neutral-300 tracking-tight"
+            className="block text-13 font-medium text-text"
           >
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 flex items-center pointer-events-none text-neutral-500">
+            <div className="absolute left-3 flex items-center pointer-events-none text-secondary">
               {leftIcon}
             </div>
           )}
@@ -53,29 +53,29 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : helperText ? helperId : undefined}
             className={cn(
-              "w-full h-11 bg-[#111111] border rounded-xl text-sm text-white placeholder-neutral-500 transition-all duration-200 outline-none",
-              leftIcon ? "pl-10" : "pl-3.5",
-              rightIcon ? "pr-10" : "pr-3.5",
+              "w-full h-11 bg-surface border rounded-control text-15 text-text placeholder:text-secondary transition-colors duration-200 ease-out outline-none",
+              leftIcon ? "pl-10" : "pl-3",
+              rightIcon ? "pr-10" : "pr-3",
               error
-                ? "border-red-500/50 focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
-                : "border-[#292929] hover:border-[#383838] focus:border-white/40 focus:ring-2 focus:ring-white/10",
-              disabled && "opacity-50 cursor-not-allowed bg-[#0d0d0d]",
+                ? "border-error focus:border-error focus:ring-2 focus:ring-error/25"
+                : "border-line hover:border-line focus:border-accent focus:ring-2 focus:ring-accent/30",
+              disabled && "opacity-50 cursor-not-allowed",
               className
             )}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3.5 flex items-center text-neutral-400">
+            <div className="absolute right-3 flex items-center text-secondary">
               {rightIcon}
             </div>
           )}
         </div>
         {error ? (
-          <p id={errorId} className="text-xs text-red-400 font-medium">
+          <p id={errorId} className="text-15 text-error">
             {error}
           </p>
         ) : helperText ? (
-          <p id={helperId} className="text-xs text-neutral-500">
+          <p id={helperId} className="text-15 text-secondary">
             {helperText}
           </p>
         ) : null}
