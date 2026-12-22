@@ -4,6 +4,7 @@ import { apiClient } from "../api/client";
 import { LevelUpEvent } from "../types";
 import { auth } from "../lib/firebase";
 import { useStore } from "../store/useStore";
+import { isDashboardDataAllowed } from "../utils/dashboardAccess";
 
 /**
  * Normalizes raw level-up event data from backend responses.
@@ -79,7 +80,11 @@ export const progressionService = {
    * Requirement 11: Do not create events or award rewards in frontend code.
    */
   async fetchPendingLevelUpEvents(): Promise<LevelUpEvent[]> {
-    const fbUser = auth.currentUser || useStore.getState().firebaseUser;
+    const storeState = useStore.getState();
+    if (!isDashboardDataAllowed(storeState.user, storeState.parentalAccessAllowed)) {
+      return [];
+    }
+    const fbUser = auth.currentUser || storeState.firebaseUser;
     if (!fbUser) {
       console.log("[PROGRESSION SERVICE] No authenticated user, skipping pending level-up check.");
       return [];

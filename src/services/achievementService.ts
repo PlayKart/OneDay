@@ -4,6 +4,7 @@ import { apiClient } from "../api/client";
 import { Achievement, AchievementStatus } from "../types";
 import { auth } from "../lib/firebase";
 import { useStore } from "../store/useStore";
+import { isDashboardDataAllowed } from "../utils/dashboardAccess";
 
 export interface BackendAchievementResponse {
   achievements: Achievement[];
@@ -248,7 +249,18 @@ export const achievementService = {
    * Consumes backend /api/achievements (with fallback to /api/achievement).
    */
   async getAchievements(): Promise<BackendAchievementResponse> {
-    const fbUser = auth.currentUser || useStore.getState().firebaseUser;
+    const storeState = useStore.getState();
+    if (!isDashboardDataAllowed(storeState.user, storeState.parentalAccessAllowed)) {
+      return {
+        achievements: [],
+        earnedAchievements: [],
+        newlyEarnedAchievements: [],
+        unlockedCount: 0,
+        totalCount: 0,
+        categories: [],
+      };
+    }
+    const fbUser = auth.currentUser || storeState.firebaseUser;
     console.log(`[ACHIEVEMENT SERVICE] Fetching achievements from backend API...`);
 
     let responseData: any = null;

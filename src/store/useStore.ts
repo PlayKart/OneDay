@@ -33,6 +33,7 @@ import { CoachPendingAction, HabitPreviewState } from '../components/coach/actio
 import { useAchievementStore } from './achievementStore';
 import { playCompletionSound, playLevelUpSound } from '../lib/soundManager';
 import { progressionService, normalizeLevelUpEvent } from '../services/progressionService';
+import { isDashboardDataAllowed } from '../utils/dashboardAccess';
 
 export { apiRequest, normalizeCompletedDates };
 export type { ChatSession, ChatMessage, Habit, TabState, BackendUser as User };
@@ -52,6 +53,7 @@ interface StoreState {
   profileSynced: boolean;
   profileVersion: number;
   backendError: string | null;
+  parentalAccessAllowed: boolean;
   activeTab: TabState;
   pendingHabitIds: Set<string>;
   titleUnlockQueue: Array<{ title: string; signature: string; level: number }>;
@@ -93,6 +95,7 @@ interface StoreState {
 
   // Actions
   setFirebaseUser: (fbUser: FirebaseUser | null) => void;
+  setParentalAccessAllowed: (allowed: boolean) => void;
   incrementProfileVersion: () => void;
   setActiveTab: (tab: TabState) => void;
   setTitleUnlockData: (data: { title: string; signature: string; level: number } | null) => void;
@@ -248,6 +251,7 @@ export const useStore = create<StoreState>((set, get) => {
           activeLevelUpEvent: null,
           profileSynced: false,
           backendError: null,
+          parentalAccessAllowed: false,
         });
       }
       lastAuthenticatedUid = fbUser.uid;
@@ -299,6 +303,7 @@ export const useStore = create<StoreState>((set, get) => {
         profileSynced: false,
         loading: false,
         backendError: null,
+        parentalAccessAllowed: false,
         profileVersion: get().profileVersion + 1,
       });
     }
@@ -314,6 +319,7 @@ export const useStore = create<StoreState>((set, get) => {
     profileSynced: false,
     profileVersion: 0,
     backendError: null,
+    parentalAccessAllowed: false,
     activeTab: getInitialActiveTab(),
     pendingHabitIds: new Set<string>(),
     titleUnlockQueue: [],
@@ -350,6 +356,12 @@ export const useStore = create<StoreState>((set, get) => {
       set({ firebaseUser: fbUser, initialized: true });
     },
 
+    setParentalAccessAllowed: (allowed) => {
+      if (get().parentalAccessAllowed !== allowed) {
+        set({ parentalAccessAllowed: allowed });
+      }
+    },
+
     incrementProfileVersion: () => {
       set((state) => ({ profileVersion: state.profileVersion + 1 }));
     },
@@ -379,7 +391,10 @@ export const useStore = create<StoreState>((set, get) => {
       }
       if (tab === "habits" || tab === "dashboard" || tab === "coach") {
         const now = Date.now();
-        if (now - lastTabRefreshAt >= TAB_REFRESH_COOLDOWN_MS) {
+        if (
+          isDashboardDataAllowed(get().user, get().parentalAccessAllowed) &&
+          now - lastTabRefreshAt >= TAB_REFRESH_COOLDOWN_MS
+        ) {
           lastTabRefreshAt = now;
           get().refreshFromBackend().catch((e) => {
             if (IS_DEV) console.warn("[TAB SWITCH] refresh error:", e);
@@ -408,6 +423,9 @@ export const useStore = create<StoreState>((set, get) => {
     setLevelUpData: (data) => set({ levelUpData: data }),
 
     fetchPendingLevelUpEvents: async () => {
+      // Never ask for level-up data before access is allowed and onboarding is done.
+      if (!isDashboardDataAllowed(get().user, get().parentalAccessAllowed)) return;
+
       // Requirement 13: Prevent duplicate modal opening and repeated API calls
       if (inFlightFetchPendingLevelUpEvents) {
         return inFlightFetchPendingLevelUpEvents;
@@ -511,8 +529,10 @@ export const useStore = create<StoreState>((set, get) => {
 
       try {
         await syncService.syncUserData(false);
-        get().fetchSessions().catch(() => {});
-        get().fetchPendingLevelUpEvents().catch(() => {});
+        if (isDashboardDataAllowed(get().user, get().parentalAccessAllowed)) {
+          get().fetchSessions().catch(() => {});
+          get().fetchPendingLevelUpEvents().catch(() => {});
+        }
         return true;
       } catch (err: any) {
         if (IS_DEV) console.error("[SYNC ERROR] refreshFromBackend failed:", err?.message || err);
@@ -1191,6 +1211,8 @@ export const useStore = create<StoreState>((set, get) => {
     },
 
     fetchSessions: async (forceSelect = false) => {
+      // Coach sessions are dashboard data: wait for access and onboarding.
+      if (!isDashboardDataAllowed(get().user, get().parentalAccessAllowed)) return;
       // If store is not initialized or user is not logged in, skip safely
       if (!get().initialized) {
         console.log("[useStore] fetchSessions skipped: waiting for app/auth initialization");

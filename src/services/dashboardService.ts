@@ -16,10 +16,10 @@ export interface DashboardData {
 }
 
 export const dashboardService = {
-  async fetchDashboardData(): Promise<DashboardData> {
+  async fetchDashboardData(options: { prefetchedUser?: User } = {}): Promise<DashboardData> {
     // 1. Parallel loading of essential account state, habits & achievements
     const [userRes, habitsRes, achievementsRes] = await Promise.all([
-      userService.getUserProfile(),
+      options.prefetchedUser ? Promise.resolve(options.prefetchedUser) : userService.getUserProfile(),
       habitService.getHabits(),
       achievementService.getAchievements().catch((e) => {
         console.warn("[DASHBOARD] getAchievements notice:", e);

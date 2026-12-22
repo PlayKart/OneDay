@@ -16,6 +16,7 @@ import { OnboardingTransition, TransitionVariant, TransitionStatus } from './Onb
 import { MonolithLogo } from './MonolithLogo';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
 import { MAX_SUPPORTED_AGE, MINIMUM_AGE } from '../constants/parental';
+import { getOnboardingErrorMessage } from '../utils/onboardingErrors';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -200,6 +201,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const [consentApproved, setConsentApproved] = useState(false);
 
   const [isCompletedState, setIsCompletedState] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [transitionStatus, setTransitionStatus] = useState<TransitionStatus>("syncing");
   const [transitionError, setTransitionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -423,6 +425,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const runEligibilityCheck = async (): Promise<boolean> => {
     if (checkingEligibility) return false;
     setCheckingEligibility(true);
+    setSaveError(null);
     try {
       const decision = await userService.checkOnboardingEligibility({
         fullName: name,
@@ -440,10 +443,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       }
       return true;
     } catch (err: any) {
-      const message =
-        err?.response?.data?.error?.message ||
-        err?.response?.data?.message ||
-        "We couldn't check your account. Check your connection and try again.";
+      const message = getOnboardingErrorMessage(err);
+      setSaveError(message);
       toast.error(message);
       return false;
     } finally {
@@ -592,12 +593,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       setTransitionError(null);
     } catch (e: any) {
       console.error("[ONBOARDING] backend failure", e);
-      const errorMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.error ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "Backend did not confirm onboarding completion. Please tap retry.";
+      const errorMessage = getOnboardingErrorMessage(e);
 
       setTransitionError(errorMessage);
       setTransitionStatus("error");
@@ -771,7 +767,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <input
                       type="text"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (saveError) setSaveError(null);
+                      }}
                       placeholder="e.g. Alex Vance"
                       className="w-full bg-white/5 border border-white/10 focus:border-white/30 rounded-2xl px-5 py-4 text-white text-sm font-semibold outline-none transition-all placeholder:text-slate-600"
                       autoFocus
@@ -802,7 +801,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                       <input
                         type="date"
                         value={dob}
-                        onChange={(e) => setDob(e.target.value)}
+                        onChange={(e) => {
+                          setDob(e.target.value);
+                          if (saveError) setSaveError(null);
+                        }}
                         className={`w-full bg-white/5 border rounded-2xl px-5 py-4 text-white text-sm font-semibold outline-none transition-all color-scheme-dark ${
                           dobValidationError
                             ? "border-rose-500/50 focus:border-rose-500 bg-rose-500/[0.04]"
@@ -823,6 +825,15 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           </motion.div>
                         )}
                       </AnimatePresence>
+                      {saveError && (
+                        <p
+                          role="alert"
+                          className="flex items-start gap-1.5 text-xs font-medium text-rose-400 mt-2.5 px-1"
+                        >
+                          <AlertCircle size={13} className="shrink-0 text-rose-400" />
+                          <span>{saveError}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className={`border rounded-2xl p-4 flex items-center justify-between transition-colors ${

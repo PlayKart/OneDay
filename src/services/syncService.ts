@@ -12,6 +12,7 @@ import { isSignupRequiredConflict, signupRequiredAccount } from "./authSignupSer
 import { getBackendErrorCode } from "../utils/backendErrors";
 import { playWelcomeSound } from "../lib/soundManager";
 import { resolveSyncFailureState } from "../utils/syncFailure";
+import { isDashboardDataAllowed } from "../utils/dashboardAccess";
 
 import {
   OFFLINE_QUEUE_LEGACY_KEY,
@@ -220,15 +221,19 @@ class SyncService {
     const promise = (async () => {
       try {
         // apiClient already handles bounded idempotent GET retries; avoid stacked retries here
-        const fetchDashboard = () => this.executeWithRetry(
-          () => dashboardService.fetchDashboardData(),
-          "fetchDashboardData",
+        // First read only the account profile. This is needed to learn whether
+        // onboarding is complete and to surface backend refusal codes. Habits,
+        // achievements, quotes and other dashboard data wait until parental
+        // access is allowed AND onboarding is complete.
+        const fetchProfile = () => this.executeWithRetry(
+          () => userService.getUserProfile(),
+          "getUserProfile",
           1
         );
-        let data;
+        let profile: User;
         let didSignup = false;
         try {
-          data = await fetchDashboard();
+          profile = await fetchProfile();
         } catch (error: any) {
           // This is the sole automatic account-creation path: only an explicit
           // 409 SIGNUP_REQUIRED response may trigger it. Identity conflicts,
@@ -236,9 +241,21 @@ class SyncService {
           if (!isSignupRequiredConflict(error)) throw error;
           await signupRequiredAccount(activeFbUser.uid, () => activeFbUser.getIdToken());
           didSignup = true;
-          // Re-run the full authoritative dashboard sync after account creation.
-          data = await fetchDashboard();
+          // Re-run the profile read after account creation.
+          profile = await fetchProfile();
         }
+
+        const dataAllowed = isDashboardDataAllowed(
+          profile,
+          useStore.getState().parentalAccessAllowed
+        );
+        const data = dataAllowed
+          ? await this.executeWithRetry(
+              () => dashboardService.fetchDashboardData({ prefetchedUser: profile }),
+              "fetchDashboardData",
+              1
+            )
+          : { user: profile, habits: [], quote: "Discipline makes it all.", achievements: [] }; 
 
         if (typeof import.meta !== "undefined" && (import.meta as any).env?.DEV) {
           console.log(`[DATA SOURCE] Authoritative state loaded from backend:`, {

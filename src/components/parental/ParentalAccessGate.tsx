@@ -121,6 +121,18 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     [uid, refresh]
   );
 
+  // The protected app may load dashboard data only after the backend status
+  // says access is allowed. Mark that state, then load the full dashboard once.
+  useEffect(() => {
+    if (!uid) return;
+    const allowed = access === "allow";
+    const wasAllowed = useStore.getState().parentalAccessAllowed;
+    useStore.getState().setParentalAccessAllowed(allowed);
+    if (allowed && !wasAllowed) {
+      void useStore.getState().refreshFromBackend();
+    }
+  }, [uid, access]);
+
   // Re-check an allowed account at most once a minute. A guardian can withdraw
   // consent from another browser, and no protected screen may stay stale.
   useEffect(() => {

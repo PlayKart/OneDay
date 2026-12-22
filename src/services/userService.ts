@@ -4,6 +4,7 @@ import { useStore } from "../store/useStore";
 import { auth } from "../lib/firebase";
 import { apiClient } from "../api/client";
 import { normalizeTitleUpper, normalizeTitleItem, UserTitleModel } from "../utils/titleUtils";
+import { getOnboardingErrorMessage, isOnboardingServerError, isOnboardingNetworkError } from "../utils/onboardingErrors";
 
 export const userService = {
   /**
@@ -321,7 +322,12 @@ export const userService = {
   async updateOnboardingStep(step: number): Promise<User> {
     try {
       await apiClient.post("/api/onboarding/step", { step });
-    } catch (err) {
+    } catch (err: any) {
+      // A 5xx or network failure must stop here: do not advance the step and
+      // do not call the profile update behind the user's back.
+      if (isOnboardingServerError(err) || isOnboardingNetworkError(err)) {
+        throw new Error(getOnboardingErrorMessage(err));
+      }
       console.warn("[USER SERVICE] updateOnboardingStep POST /api/onboarding/step failed:", err);
     }
     return this.updateProfile({ onboardingStep: step, step });
