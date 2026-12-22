@@ -21,6 +21,8 @@ import {
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
 import { ParentPortal, isParentPath } from './components/parent/ParentPortal';
+import { LegalPageView } from './components/LegalPageView';
+import { resolveLegalRoute } from './utils/legalRoutes';
 import { ParentalAccessGate } from './components/parental/ParentalAccessGate';
 import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
 import { normalizeParentalAccessCode, PARENTAL_ACCESS_CODES } from './utils/parentalAccess';
@@ -198,6 +200,9 @@ function AppContent() {
   // authentication or sync state.
   const isParentRoute = isParentPath(currentPath);
 
+  // Legal pages render for everyone, with no auth, onboarding or parental gate.
+  const legalRoute = resolveLegalRoute(currentPath);
+
   useEffect(() => {
     const syncPath = () => setCurrentPath(getCurrentPath());
     window.addEventListener('popstate', syncPath);
@@ -336,6 +341,11 @@ function AppContent() {
   useEffect(() => {
     if (isParentRoute) return; // ParentPortal sets its own private page meta.
 
+    if (legalRoute) {
+      applyPageMeta(resolvePageMeta(currentPath, "UNAUTHENTICATED", activeTab));
+      return;
+    }
+
     const appStateGroup: "UNAUTHENTICATED" | "READY" | "OTHER" =
       appState === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : appState === "AUTHENTICATED_READY" ? "READY" : "OTHER";
 
@@ -355,7 +365,14 @@ function AppContent() {
     }
 
     applyPageMeta(resolvePageMeta(currentPath, appStateGroup, activeTab, { unknownRoute }));
-  }, [currentPath, appState, activeTab, firebaseUser]);
+  }, [currentPath, appState, activeTab, firebaseUser, legalRoute]);
+
+  // ── LEGAL PAGES: /privacy, /terms and their /settings/* aliases ──────────
+  // These render before every auth, onboarding and parental gate. LegalPageView
+  // makes no API calls.
+  if (legalRoute) {
+    return <LegalPageView route={legalRoute} />;
+  }
 
   // ── PARENT PORTAL: /parent/* renders outside the child application ───────
   if (isParentRoute) {

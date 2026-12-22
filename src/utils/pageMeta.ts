@@ -150,9 +150,12 @@ export function resolvePageMeta(
     return PARENT_META[path] || PARENT_META["/parent/dashboard"];
   }
 
+  // Legal pages render for everyone, whatever the auth or onboarding state is.
+  if (path === "/privacy" || path === "/terms" || path === "/settings/privacy" || path === "/settings/terms") {
+    return PUBLIC_META[path];
+  }
+
   if (appState === "UNAUTHENTICATED") {
-    if (path === "/privacy") return PUBLIC_META["/privacy"];
-    if (path === "/terms") return PUBLIC_META["/terms"];
     // Landing (including unknown paths while signed out, which fall back to it)
     return PUBLIC_META["/landing"];
   }
