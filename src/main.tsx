@@ -1,8 +1,9 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
 import './components/index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LegalPageView } from './components/LegalPageView';
+import { resolveLegalRoute } from './utils/legalRoutes';
 
 // Handle dynamic chunk import loading failures (e.g. after new deployments)
 const RELOAD_KEY = "vite_chunk_reload_attempts";
@@ -68,11 +69,28 @@ if (typeof window !== "undefined") {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById('root')!);
+const legalRoute = resolveLegalRoute(window.location.pathname);
+
+if (legalRoute) {
+  // Legal pages boot without the app shell, so there is no auth, no gate and no
+  // API call on direct load or refresh.
+  root.render(
+    <StrictMode>
+      <ErrorBoundary>
+        <LegalPageView route={legalRoute} />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+} else {
+  void import('./App').then(({ default: App }) => {
+    root.render(
+      <StrictMode>
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+  });
+}
 

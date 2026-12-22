@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { notifyRouteChange } from "../utils/routes";
+import { isLegalRoutePath } from "../utils/legalRoutes";
 import toast from 'react-hot-toast';
 import { auth } from '../lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser, getRedirectResult } from 'firebase/auth';
@@ -141,6 +142,10 @@ let selectSessionSequence = 0;
 let isSendChatMessageInFlight = false;
 let lastAuthenticatedUid: string | null = null;
 let lastTabRefreshAt = 0;
+
+/** Legal pages make no API calls, even when the app shell is already mounted. */
+const onLegalPage = () =>
+  typeof window !== "undefined" && isLegalRoutePath(window.location.pathname);
 
 const getInitialActiveTab = (): TabState => {
   if (typeof window !== "undefined") {
@@ -408,6 +413,7 @@ export const useStore = create<StoreState>((set, get) => {
     setLevelUpData: (data) => set({ levelUpData: data }),
 
     fetchPendingLevelUpEvents: async () => {
+      if (onLegalPage()) return;
       // Requirement 13: Prevent duplicate modal opening and repeated API calls
       if (inFlightFetchPendingLevelUpEvents) {
         return inFlightFetchPendingLevelUpEvents;
@@ -499,6 +505,7 @@ export const useStore = create<StoreState>((set, get) => {
     },
 
     refreshFromBackend: async () => {
+      if (onLegalPage()) return false;
       const activeFbUser = auth.currentUser || get().firebaseUser;
 
       if (!activeFbUser) {
@@ -1191,6 +1198,7 @@ export const useStore = create<StoreState>((set, get) => {
     },
 
     fetchSessions: async (forceSelect = false) => {
+      if (onLegalPage()) return;
       // If store is not initialized or user is not logged in, skip safely
       if (!get().initialized) {
         console.log("[useStore] fetchSessions skipped: waiting for app/auth initialization");
