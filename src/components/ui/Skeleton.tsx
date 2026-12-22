@@ -13,7 +13,7 @@ export function Skeleton({
 }: SkeletonProps) {
   const variantStyles = {
     rectangle: "rounded-none",
-    rounded: "rounded-xl",
+    rounded: "rounded-control",
     circle: "rounded-full",
   };
 
@@ -21,7 +21,7 @@ export function Skeleton({
     <div
       aria-hidden="true"
       className={cn(
-        "animate-pulse bg-[#161616] border border-[#242424]",
+        "animate-pulse bg-surface border border-line",
         variantStyles[variant],
         className
       )}
@@ -43,7 +43,7 @@ export function SkeletonText({
         <Skeleton
           key={i}
           className={cn(
-            "h-3.5",
+            "h-4",
             i === lines - 1 && lines > 1 ? "w-3/4" : "w-full"
           )}
         />
@@ -57,7 +57,7 @@ export function SkeletonCard({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "bg-[#111111] border border-[#292929] rounded-2xl p-5 space-y-4 animate-pulse",
+        "bg-surface border border-line rounded-card p-4 space-y-4 animate-pulse",
         className
       )}
     >
@@ -66,7 +66,7 @@ export function SkeletonCard({ className }: { className?: string }) {
         <Skeleton className="h-8 w-8" variant="circle" />
       </div>
       <Skeleton className="h-8 w-16" />
-      <Skeleton className="h-3 w-40" />
+      <Skeleton className="h-4 w-40" />
     </div>
   );
 }

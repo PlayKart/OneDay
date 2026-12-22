@@ -1,6 +1,6 @@
 // src/components/ui/Button.tsx
 import React, { forwardRef } from "react";
-import { Loader2 } from "lucide-react";
+import { CircleNotch } from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,25 +29,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium select-none cursor-pointer rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]";
+      "inline-flex items-center justify-center font-medium select-none cursor-pointer rounded-control transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none";
 
     const variantStyles = {
-      primary:
-        "bg-white text-black hover:bg-neutral-200 font-semibold shadow-sm",
-      secondary:
-        "bg-[#191919] text-white border border-[#292929] hover:bg-[#222222] hover:border-[#383838]",
-      ghost:
-        "bg-transparent text-neutral-400 hover:text-white hover:bg-white/[0.05]",
-      danger:
-        "bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/30",
-      outline:
-        "bg-transparent text-white border border-[#292929] hover:bg-white/[0.04] hover:border-[#3f3f46]",
+      primary: "bg-text text-surface hover:bg-text/90 active:bg-text/80",
+      secondary: "bg-surface text-text border border-line hover:bg-hover active:bg-hover",
+      ghost: "bg-transparent text-secondary hover:text-text hover:bg-hover",
+      danger: "bg-transparent text-error border border-error/40 hover:bg-error/10 active:bg-error/15",
+      outline: "bg-transparent text-text border border-line hover:bg-hover active:bg-hover",
     };
 
     const sizeStyles = {
-      sm: "h-9 px-3 text-xs gap-1.5",
-      md: "h-11 px-4 text-sm gap-2 min-h-[44px]", // Minimum 44px touch target on mobile
-      lg: "h-12 px-5 text-sm font-semibold gap-2.5 min-h-[48px]",
+      sm: "h-9 px-3 text-13 gap-2",
+      md: "h-11 px-4 text-15 gap-2 min-h-[44px]",
+      lg: "h-12 px-5 text-17 gap-2 min-h-[48px]",
     };
 
     return (
@@ -64,7 +59,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin shrink-0 text-current" />
+          <CircleNotch
+            weight="regular"
+            aria-hidden="true"
+            className="w-4 h-4 animate-spin shrink-0 text-current"
+          />
         ) : (
           leftIcon && <span className="shrink-0 flex items-center">{leftIcon}</span>
         )}

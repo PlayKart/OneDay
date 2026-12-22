@@ -4,7 +4,7 @@ import { cn } from "../../lib/utils";
 
 export interface ProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
   value: number; // 0 to 100
-  variant?: "accent" | "freeze" | "fire" | "white";
+  variant?: "accent" | "white";
   size?: "sm" | "md" | "lg";
   label?: string;
   showValue?: boolean;
@@ -22,25 +22,23 @@ export function ProgressBar({
   const clampedValue = Math.min(100, Math.max(0, isNaN(value) ? 0 : value));
 
   const variantFills = {
-    accent: "bg-emerald-400",
-    freeze: "bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.4)]",
-    fire: "bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]",
-    white: "bg-white",
+    accent: "bg-accent",
+    white: "bg-text",
   };
 
   const sizeHeights = {
-    sm: "h-1.5",
+    sm: "h-1",
     md: "h-2",
     lg: "h-3",
   };
 
   return (
-    <div className={cn("w-full space-y-1.5", className)} {...props}>
+    <div className={cn("w-full space-y-2", className)} {...props}>
       {(label || showValue) && (
-        <div className="flex justify-between items-center text-xs">
-          {label && <span className="text-neutral-400 font-medium">{label}</span>}
+        <div className="flex justify-between items-center text-15">
+          {label && <span className="text-secondary font-medium">{label}</span>}
           {showValue && (
-            <span className="text-neutral-300 font-mono tabular-nums font-semibold">
+            <span className="text-text font-medium tabular-nums">
               {Math.round(clampedValue)}%
             </span>
           )}
@@ -52,14 +50,11 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label || "Progress"}
-        className={cn(
-          "w-full bg-[#1e1e1e] rounded-full overflow-hidden border border-[#292929]",
-          sizeHeights[size]
-        )}
+        className={cn("w-full bg-hover rounded-full overflow-hidden", sizeHeights[size])}
       >
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-500 ease-out",
+            "h-full rounded-full transition-[width] duration-200 ease-out",
             variantFills[variant]
           )}
           style={{ width: `${clampedValue}%` }}
