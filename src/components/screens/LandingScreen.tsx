@@ -22,8 +22,6 @@ import {
   Sparkles
 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { PrivacyPage } from "../PrivacyPage";
-import { TermsPage } from "../TermsPage";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
 
@@ -71,7 +69,6 @@ interface LandingScreenProps {
 
 export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [view, setView] = useState<"landing" | "privacy" | "terms">("landing");
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -132,11 +129,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     setIsChecked(false);
     setTermsAccepted(false);
     setShowAuthModal(true);
-  };
-
-  const handleBack = () => {
-    setView("landing");
-    window.scrollTo({ top: 0 });
   };
 
   // Mobile menu: Escape closes, outside tap/click closes, and it always
@@ -325,12 +317,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   };
 
   return (
-    <AnimatePresence mode="wait">
-      {view === "privacy" ? (
-        <PrivacyPage onBack={handleBack} />
-      ) : view === "terms" ? (
-        <TermsPage onBack={handleBack} />
-      ) : (
         <div className="min-h-screen bg-[#050505] text-[#f4f4f5] selection:bg-white selection:text-black font-sans w-full overflow-x-hidden relative">
           
           {/* Subtle Apple-style Ambient Vignette */}
@@ -1050,20 +1036,18 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   <Mail size={14} aria-hidden="true" />
                   <span>{ONEDAY_CONTACT.email}</span>
                 </a>
-                <button 
-                  type="button"
-                  onClick={() => { setView("privacy"); window.scrollTo({ top: 0 }); }} 
+                <a
+                  href="/privacy"
                   className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
-                  Privacy Policy
-                </button>
-                <button 
-                  type="button"
-                  onClick={() => { setView("terms"); window.scrollTo({ top: 0 }); }} 
+                  Privacy
+                </a>
+                <a
+                  href="/terms"
                   className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
-                  Terms & Conditions
-                </button>
+                  Terms
+                </a>
               </div>
 
               <div className="text-zinc-600 font-mono text-[11px]">
@@ -1126,21 +1110,19 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         />
                         <label htmlFor="agree-policies" className="text-[11px] text-zinc-400 leading-normal cursor-pointer select-none">
                           I have read and agree to the{" "}
-                          <button 
-                            type="button"
-                            onClick={() => { setView("terms"); setShowAuthModal(false); window.scrollTo({ top: 0 }); }} 
+                          <a
+                            href="/terms"
                             className="text-white hover:underline font-semibold cursor-pointer inline-block"
                           >
-                            Terms & Conditions
-                          </button>{" "}
+                            Terms
+                          </a>{" "}
                           and{" "}
-                          <button 
-                            type="button"
-                            onClick={() => { setView("privacy"); setShowAuthModal(false); window.scrollTo({ top: 0 }); }} 
+                          <a
+                            href="/privacy"
                             className="text-white hover:underline font-semibold cursor-pointer inline-block"
                           >
-                            Privacy Policy
-                          </button>.
+                            Privacy
+                          </a>.
                         </label>
                       </div>
 
@@ -1208,8 +1190,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
           </AnimatePresence>
 
         </div>
-      )}
-    </AnimatePresence>
   );
 }
 
