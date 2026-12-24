@@ -1,19 +1,21 @@
 # Legal review notes
 
-Branch: `legal/rewrite-v2`
-Review date: December 23, 2026
+Branch: `fix/legal-placeholders` (from `origin/main`)
+Review date: December 24, 2026
 
 This file supports the rewrite of `src/components/PrivacyPage.tsx` and
 `src/components/TermsPage.tsx`. The text lives in `src/legal/privacyContent.ts`
-and `src/legal/termsContent.ts`. Anything still marked `[TO CONFIRM]` in those
-files must be checked before publication.
+and `src/legal/termsContent.ts`. All `[TO CONFIRM]` notes were moved from the
+page text into this file on December 24, 2026. The public page text must not
+contain `[TO CONFIRM]` markers; a test in `src/__tests__/legalContent.test.ts`
+checks this.
 
 ## 1. `[TO CONFIRM]` items in the Privacy Policy
 
 Section 2, table:
 
 1. Profile data retention: backup retention period.
-2. Sign-in data retention: the current delete endpoint does not ask Firebase to delete the sign-in record.
+2. Sign-in data retention: verified that account deletion (self and guardian) removes the Firebase sign-in record. Page now says this.
 3. AI chats retention: log retention period.
 4. Daily quotes retention: expiry cleanup for `mindset_cache` rows.
 5. Parent and guardian data retention: retention and removal of consent records.
@@ -23,7 +25,7 @@ Section 4, AI Coach:
 
 7. Groq data-controls setting: confirm whether zero data retention is on.
 8. Gemini project plan: confirm whether the project uses a paid plan.
-9. Delete a chat: deleting a chat removes the chat record, but the saved message rows stay in the database. Fix before publication.
+9. Delete a chat: verified that deleting a chat also deletes its messages in the live database. Page now says this.
 
 Section 5, service providers:
 
@@ -41,8 +43,8 @@ Section 6, retention:
 
 Section 7, delete your account:
 
-18. The current delete endpoint does not remove the Firebase sign-in record, parent or guardian consent records, legacy notification rows or the deletion records. Confirm the removals or change the deletion flow.
-19. The user-facing promise says deletion removes app data and sign-in records. That promise does not match the current code for Firebase sign-in records. Fix the code or change the text.
+18. Account deletion (self and guardian) removes the Firebase sign-in record. It still does not remove parent or guardian consent records, legacy notification rows or the deletion records. Confirm those removals or change the deletion flow.
+19. Verified that account deletion removes the Firebase sign-in record. The page now lists the remaining items that deletion does not remove.
 
 Section 8, your choices and rights:
 
@@ -76,7 +78,7 @@ Section 1, acceptance and changes:
 
 Section 5, what the AI Coach can do:
 
-3. Direct actions: add a server-side check so a delete or edit cannot run without your confirmation. The current `/api/coach/action/execute` accepts any intent immediately with no server-side confirmation check. `/api/coach/action/restore` is also unguarded. Both are missing from the AI rate limiter.
+3. Direct actions: add a server-side check so a delete or edit cannot run without your confirmation. The current `/api/coach/action/execute` accepts any intent immediately with no server-side confirmation check. `/api/coach/action/restore` is also unguarded. Both are missing from the AI rate limiter. Page now says: "Actions the AI Coach carries out change your data straight away, so check them."
 
 Section 6, acceptable use:
 
@@ -149,14 +151,14 @@ business practice before publication.
 These are not all `[TO CONFIRM]` markers in the page text, but they change what
 the pages can truthfully say.
 
-1. **Delete one chat leaves message rows.** `DELETE /api/chat/session/:id` deletes only `chat_sessions`. `chat_messages.session_id` has no foreign key, and the handler does not delete message rows. The response says "purged". Fix or disclose.
-2. **Account delete is incomplete.** `DELETE /api/account` does not delete the Firebase Authentication user, guardian/consent records, legacy `notifications` rows or `account_deletion_*` rows. It uses `Promise.allSettled` but returns success even when steps fail. Fix before promising "deletes all data".
+1. **Delete one chat deletes its messages (verified).** `DELETE /api/chat/session/:id` now deletes the chat and its messages in the live database. Page now says: "Deleting a chat also deletes its messages." It makes no claim about backups or logs.
+2. **Account delete is incomplete.** Verified that `DELETE /api/account` (self and guardian) removes the Firebase sign-in record. It still does not delete guardian/consent records, legacy `notifications` rows or `account_deletion_*` rows. It uses `Promise.allSettled` but returns success even when steps fail. Fix before promising "deletes all data".
 3. **No cleanup job.** Nothing purges mindset cache, notifications, guest accounts or deletion job records. `retention_until` (30 days) is written but not enforced in code. Backup purging is assumed to be the provider's job; confirm.
 4. **Delete chat has no working "clear all chats" endpoint.** `POST /api/coach/chat/clear` clears only in-memory pending actions. The old Terms said users can reset or export all data in settings; the new text states only what exists.
 5. **AI action confirmation is client-side for most actions.** Habit creation inserts only on client `execute`, and delete asks a yes/no question in chat, but `/api/coach/action/execute` and `/restore` accept intents with no server-side confirmation check. Fix before relying on the Terms wording.
 6. **AI rate limiter gap.** `/api/coach/action/execute`, `/restore`, `/history` and `/preview` fall only under the general API limit (240/min per user, 600/min per IP).
 7. **`COMPLETE_HABIT` returns success but writes nothing.** The Terms now say completing a habit is done by the user, not the AI Coach.
-8. **Chat text is in server logs.** Chat title logs (`firstUserMessage`, generated title), `[AI INTENT]` message, `[EDIT_HABIT]` habit names, `[MINDSET]` directive and quote text. The Privacy Policy discloses this. Consider removing chat text from logs.
+8. **Chat text in server logs.** Older server logs may contain chat text: chat title logs (`firstUserMessage`, generated title), `[AI INTENT]` message, `[EDIT_HABIT]` habit names, `[MINDSET]` directive and quote text. Verified that new server logs no longer contain chat text (backend deployed). The Privacy Policy says: "Older server logs may contain chat text."
 9. **No crisis, self-harm or moderation logic in the backend or prompts.** The Terms and Privacy Policy tell users to contact local emergency services or a trusted person. Product and legal should decide whether to add crisis handling.
 10. **System prompt tells the model not to name its provider** ("NEVER answer that you were created by ... Groq ..."). The Terms now say AI Coach runs on Groq. This is not a legal problem but is inconsistent.
 11. **Export in the app is local only.** `AccountScreen` / `SettingsScreen` download a JSON file built from local state (account, profile, habits). It is not a server-side export. Chat export exists only as `GET /api/chat/export?sessionId=...` (one session, Markdown) and has no UI wire-up found. A full account-wide export endpoint does not exist.
@@ -182,11 +184,53 @@ the pages can truthfully say.
 13. **Cookies and local storage.** Are the parent portal cookies strictly necessary? Is consent needed for local storage items (quote cache, chat id, policy flag)? Does the EU ePrivacy Directive or local law require a consent banner?
 14. **Service providers.** Are DPAs signed with Supabase, Render, Vercel, Cloudflare, Groq and Google? Is the Gemini unpaid plan acceptable for user data, especially data from minors? Is Groq's business-only Services Agreement acceptable for consumer end-user data? Is a minor's data allowed under each provider's terms?
 15. **Guest accounts and age.** Are guest accounts "accounts" under the applicable age laws? Is the current block on protected features for unresolved minor status enough?
-16. **Log data.** Is keeping chat text in server logs allowed under data minimisation rules? What retention limit applies? Should chat text be removed from logs before launch?
+16. **Log data.** Is keeping chat text in older server logs allowed under data minimisation rules? What retention limit applies? Should older logs with chat text be deleted?
 17. **Fair use and rate limits.** Are the rate limits and account suspension rules fair and enforceable? Is a separate fair-use policy needed?
 18. **Paid features and refunds.** Are there any paid features, purchases or subscriptions? If yes, what refund, cancellation and consumer withdrawal rules apply? If no, confirm the Terms can say the service is free.
 
-## 6. Wording kept unchanged for minors
+## 6. Notes moved from page text on December 24, 2026
+
+These exact notes were removed from `src/legal/privacyContent.ts` and
+`src/legal/termsContent.ts`. Each item still needs review before publication.
+
+### Privacy Policy
+
+1. Profile and onboarding data retention: `[TO CONFIRM: backup retention period]`. Page now says: "Until you delete your account, unless we must keep a record by law."
+2. Sign-in data retention: `[TO CONFIRM: the current delete endpoint does not ask Firebase to delete the sign-in record]`. Resolved: account deletion (self and guardian) removes the Firebase sign-in record. Page now says: "Until you delete your account. Deleting your account removes the Firebase sign-in record."
+3. AI chats retention: `[TO CONFIRM: log retention]`. Page now says: "Deleting a chat also deletes its messages. Older server logs may contain chat text (see section 10)." It has no log retention claim.
+4. Daily quotes retention: `[TO CONFIRM: expiry cleanup]`. Note removed; page keeps the statement that rows are not deleted by a cleanup job.
+5. Parent and guardian data retention: `[TO CONFIRM: retention and removal]`. Note removed; page keeps the statement that consent and deletion records stay after account deletion.
+6. Server logs retention: `[TO CONFIRM: how long Render and Cloudflare keep logs]`. Page now says: "We do not have a fixed retention period."
+7. Groq data controls: `[TO CONFIRM: our Groq data-controls setting]`. Note removed; no claim about our setting is made.
+8. Gemini plan: `[TO CONFIRM: whether our Gemini project uses a paid plan]`. Note removed; no claim about our plan is made.
+9. Delete a chat: `[TO CONFIRM: deleting a chat removes the chat record, but the saved message rows stay in our database. Fix this before publication.]`. Resolved: deleting a chat also deletes its messages in the live database. Page now says: "Deleting a chat also deletes its messages." It makes no promise about backups or logs.
+10. Vercel region: `[TO CONFIRM: region]`. Region omitted.
+11. Cloudflare Workers active deployment: `[TO CONFIRM: whether this deployment is active]`. Note removed; the row still describes the conditional worker deployment.
+12. Firebase region: `[TO CONFIRM: region]`. Region omitted.
+13. Google Gemini region and plan: `[TO CONFIRM: region and plan]`. Region and plan omitted.
+14. Provider list match: `[TO CONFIRM: check it matches every live deployment]`. Note removed; the page says the list comes from current code and setup.
+15. Retention and backups: `[TO CONFIRM: backup retention and deletion job removal]`. Page now adds: "Some records may stay after deletion."
+16. Deletion records and backups: `[TO CONFIRM: how deletion records and backups are removed]`. Note removed; page keeps the statement that current code does not delete these rows or backups.
+17. Server logs retention: `[TO CONFIRM: how long log storage keeps these logs]`. Page now says: "We do not have a fixed retention period."
+18. Delete endpoint gaps: `[TO CONFIRM: the current delete endpoint does not remove the Firebase sign-in record, parent or guardian consent records, legacy notification rows or the deletion records. Confirm these removals or change the deletion flow before publication.]`. Page now states those items are not currently removed, and "removes app data" became "removes most app data".
+19. Request process: `[TO CONFIRM WITH A LAWYER: request process, identity checks and time limits]`. Note removed; no process or time limit is claimed.
+20. Chat export: `[TO CONFIRM: how to reach chat export in the app; there is no export of all chats]`. The unverified chat export claim was removed.
+21. Response time: `[TO CONFIRM: response time]`. Note removed; no time limit is claimed.
+22. Server logs retention: `[TO CONFIRM: how long log storage keeps these logs]`. Note removed; no retention period is claimed.
+23. Local storage and consent banner: `[TO CONFIRM: full list of local storage keys and whether any consent banner is needed]`. Note removed; no full-list or consent-banner claim is made.
+24. Guest accounts: `[TO CONFIRM: live guest data and any planned expiry policy]`. Note removed; no live-data count or expiry policy is claimed.
+25. Change notice: `[TO CONFIRM: how we tell users, for example by email or in the app, before a change starts]`. Note removed; no notice channel is claimed.
+26. Continued use as acceptance: `[TO CONFIRM WITH A LAWYER: is this notice enough for your users, especially minors?]`. Note removed; wording unchanged except the note.
+
+### Terms & Conditions
+
+1. Change notice and minors: `[TO CONFIRM: how we tell users, for example by email or in the app, before a material change]` and `[TO CONFIRM WITH A LAWYER: is this notice enough, especially for minors?]`. Notes removed; no notice channel is claimed.
+2. Direct actions: `[TO CONFIRM: add a server-side check so a delete or edit cannot run without your confirmation]`. Page now says: "Actions the AI Coach carries out change your data straight away, so check them."
+3. Fair use: `[TO CONFIRM: add a fair-use policy or daily limits if needed]`. Note removed; page keeps "We do not have a separate fair-use quota today."
+4. Consumer-law limits: `[TO CONFIRM WITH A LAWYER: consumer-law limits in each country where OneDay is offered]`. Note removed; no country list is claimed.
+5. Governing law and forum: `[TO CONFIRM WITH A LAWYER: country, state or region]` and `[TO CONFIRM WITH A LAWYER: courts or arbitration, and where]`. The governing law section was removed from the page text. This item stays open (see section 2, items 6 and 7, and section 5, item 1).
+
+## 7. Wording kept unchanged for minors
 
 Per the brief, existing statements about minors, ages and parental consent were
 copied unchanged into the new structure:

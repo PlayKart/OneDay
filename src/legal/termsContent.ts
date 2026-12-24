@@ -35,7 +35,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "We may change these terms. We will post the new version on this page and update the Version and Last updated date. [TO CONFIRM: how we tell users, for example by email or in the app, before a material change] If you keep using OneDay after a change, you accept the new terms. [TO CONFIRM WITH A LAWYER: is this notice enough, especially for minors?]",
+          text: "We may change these terms. We will post the new version on this page and update the Version and Last updated date. If you keep using OneDay after a change, you accept the new terms.",
         },
         {
           type: "p",
@@ -113,7 +113,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
             "**Creating a habit:** the AI Coach shows a preview first. The habit is saved only when you confirm. If the action runs, the habit is saved as shown in the preview.",
             "**Deleting habits:** the AI Coach asks you to answer yes or no in the chat. That confirmation lasts 15 minutes. If you say yes, it deletes the habit or all habits.",
             "**Profile edit:** the profile edit action changes only your name.",
-            "**Direct actions:** if the app asks the server to run an action, the server runs it. [TO CONFIRM: add a server-side check so a delete or edit cannot run without your confirmation]",
+            "**Direct actions:** Actions the AI Coach carries out change your data straight away, so check them.",
           ],
         },
         {
@@ -156,7 +156,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "AI endpoints are rate-limited. Example: about 25 AI requests per minute per user plus a shared IP limit. Limits apply for each server process and reset when the server restarts. We do not have a separate fair-use quota today. [TO CONFIRM: add a fair-use policy or daily limits if needed]",
+          text: "AI endpoints are rate-limited. Example: about 25 AI requests per minute per user plus a shared IP limit. Limits apply for each server process and reset when the server restarts. We do not have a separate fair-use quota today.",
         },
         {
           type: "p",
@@ -250,17 +250,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "Nothing in these terms limits rights you have under laws that cannot be limited, such as rights for death, personal injury or fraud. [TO CONFIRM WITH A LAWYER: consumer-law limits in each country where OneDay is offered]",
-        },
-      ],
-    },
-    {
-      id: "governing-law",
-      title: "Governing law",
-      blocks: [
-        {
-          type: "p",
-          text: "These terms are governed by the laws of [TO CONFIRM WITH A LAWYER: country, state or region]. Disputes will be handled by [TO CONFIRM WITH A LAWYER: courts or arbitration, and where].",
+          text: "Nothing in these terms limits rights you have under laws that cannot be limited, such as rights for death, personal injury or fraud.",
         },
       ],
     },

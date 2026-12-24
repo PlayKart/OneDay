@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("Legal page content", () => {
   it("has version, date, 5 summary bullets, unique anchors and a contact email on both documents", async () => {
@@ -55,6 +57,9 @@ describe("Legal page content", () => {
       "oneday_parent_session",
       "oneday_parent_csrf",
       "Guest accounts are stored on our servers",
+      "Deleting your account removes the Firebase sign-in record",
+      "Deleting a chat also deletes its messages",
+      "Older server logs may contain chat text",
     ]) {
       assert.ok(text.includes(required), `Privacy must include: ${required}`);
     }
@@ -93,7 +98,6 @@ describe("Legal page content", () => {
       "availability",
       "termination",
       "liability",
-      "governing-law",
       "contact",
     ]) {
       assert.ok(
@@ -101,6 +105,11 @@ describe("Legal page content", () => {
         `Terms must have section: ${id}`
       );
     }
+
+    assert.ok(
+      !TERMS_DOCUMENT.sections.some((section) => section.id === "governing-law"),
+      "Terms must not include a governing law section"
+    );
 
     for (const required of [
       "not medical, mental-health, therapy, legal or financial advice",
@@ -114,12 +123,22 @@ describe("Legal page content", () => {
       "have no monetary value",
       "RATE_LIMITED",
       "You own what you write",
+      "Actions the AI Coach carries out change your data straight away, so check them.",
       "limited, non-transferable, revocable right",
       "as is",
       "as available",
-      "TO CONFIRM WITH A LAWYER",
     ]) {
       assert.ok(text.includes(required), `Terms must include: ${required}`);
+    }
+  });
+
+  it("has no TO CONFIRM notes in src/legal", () => {
+    const dir = join(process.cwd(), "src", "legal");
+    const files = readdirSync(dir);
+    assert.ok(files.length > 0, "src/legal must contain files");
+    for (const file of files) {
+      const content = readFileSync(join(dir, file), "utf8");
+      assert.ok(!/TO CONFIRM/i.test(content), `${file} must not contain TO CONFIRM notes`);
     }
   });
 
