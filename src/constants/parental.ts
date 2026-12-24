@@ -124,6 +124,10 @@ export const PARENTAL_FLOW_COPY = {
   deletionRequestReceived: "We received your deletion request. Our team will review it.",
 } as const;
 
+/** Confirmation shown before a date of birth that makes the user under 18 is saved. */
+export const UNDER_18_CONFIRM_MESSAGE =
+  "You're under 18, so a parent or guardian must approve your account. Your features will be locked until then. Changing the date back later needs a manual review.";
+
 /** Plain-language summary used on the child-facing consent screen. */
 export const CHILD_CONSENT_EXPLAINER = [
   {

@@ -29,6 +29,7 @@ import {
   ParentalIneligibleScreen,
   ParentalConsentRequestScreen,
   ParentalMinorFeaturesDisabledScreen,
+  ParentalManualReviewScreen,
   ParentalNotClassifiedScreen,
   ParentalStatusError,
   ParentalVerificationScreen,
@@ -196,6 +197,15 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
           variant="declined"
           onSnapshot={setSnapshot}
           onSignOut={handleSignOut}
+        />
+      );
+    case "manual_review":
+      return (
+        <ParentalManualReviewScreen
+          snapshot={snapshot}
+          accountId={uid}
+          onSignOut={handleSignOut}
+          onSnapshot={setSnapshot}
         />
       );
     case "minor_features_disabled":

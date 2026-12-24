@@ -49,6 +49,7 @@ export type ConsentStatus =
   | "expired" // invitation expired without a decision
   | "missing_dob" // backend cannot classify age until DOB is confirmed
   | "ineligible" // backend reports the account is below the minimum age
+  | "manual_review" // change of age details is held for manual review
   | "unknown";
 
 export type InvitationStatus = "pending" | "approved" | "declined" | "expired" | "revoked";
@@ -178,6 +179,7 @@ export type ParentalAccess =
   | "ineligible"
   | "guest_restricted"
   | "minor_features_disabled"
+  | "manual_review"
   | "not_classified"
   | "deletion_pending"
   | "check_failed"

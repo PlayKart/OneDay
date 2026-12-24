@@ -31,6 +31,8 @@ export interface ParentalConsentFormProps {
   /** The signed-in child's own email, used for the "must differ" check. */
   childEmail?: string | null;
   initialGuardianEmail?: string;
+  /** Field label for the guardian email input. */
+  emailLabel?: string;
 }
 
 export function ParentalConsentForm({
@@ -39,6 +41,7 @@ export function ParentalConsentForm({
   error,
   childEmail,
   initialGuardianEmail = "",
+  emailLabel = "Parent's email",
 }: ParentalConsentFormProps) {
   const [guardianEmail, setGuardianEmail] = useState(initialGuardianEmail);
   const [guardianName, setGuardianName] = useState("");
@@ -96,7 +99,7 @@ export function ParentalConsentForm({
         </div>
 
         <Input
-          label="Parent's email"
+          label={emailLabel}
           type="email"
           inputMode="email"
           placeholder="guardian@gmail.com"
