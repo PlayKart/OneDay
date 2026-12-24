@@ -184,6 +184,11 @@ export type ParentalAccess =
   | "unavailable";
 
 export interface ParentChildSummary extends ParentAccountOverview {
+  /**
+   * Backend-reported flag: true when this child is waiting for the guardian's
+   * consent decision. The frontend never derives it from `consentStatus`.
+   */
+  decisionPending: boolean;
   progress: ParentProgressSummary | null;
   deletion: DeletionRequest | null;
   consent: ConsentRecord | null;

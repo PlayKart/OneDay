@@ -413,6 +413,14 @@ export function normalizeAccount(raw: any): ParentAccountOverview | null {
   };
 }
 
+/**
+ * Backend-reported `decisionPending` flag for one child. Only an explicit
+ * `true` counts; a missing or malformed value is false.
+ */
+export function readDecisionPending(raw: any): boolean {
+  return pick<boolean>(raw, ["decisionPending", "decision_pending"]) === true;
+}
+
 /** One child from GET /api/parent-portal/children or a child summary. */
 export function normalizeChildSummary(raw: any): ParentChildSummary | null {
   if (!raw || typeof raw !== "object") return null;
@@ -421,6 +429,7 @@ export function normalizeChildSummary(raw: any): ParentChildSummary | null {
 
   return {
     ...account,
+    decisionPending: readDecisionPending(raw),
     consent: normalizeConsentRecord(pick(raw, ["consent", "consentRecord"])),
     progress: readProgressSummary(raw),
     deletion: normalizeDeletionRequest(pick(raw, ["deletion", "deletionRequest"])),
@@ -430,6 +439,39 @@ export function normalizeChildSummary(raw: any): ParentChildSummary | null {
       normalizeConsentRecord(pick(raw, ["consent", "consentRecord"]))?.noticeHash ||
       null,
   };
+}
+
+/** Query parameter that selects the child on the consent screen. */
+export const PARENT_CHILD_QUERY_PARAM = "child";
+
+/**
+ * Consent screen URL for one child. The parameter name is the one
+ * `readChildIdFromQuery` in ParentPortal reads.
+ */
+export function consentReviewHref(childId: string): string {
+  return `/parent/consent?${PARENT_CHILD_QUERY_PARAM}=${encodeURIComponent(String(childId))}`;
+}
+
+export interface PendingApprovalCard {
+  childId: string;
+  displayName: string;
+  message: string;
+  href: string;
+}
+
+/** One approval card per child the backend reports as decision-pending. */
+export function getPendingApprovalCards(
+  children: ParentChildSummary[] | null | undefined
+): PendingApprovalCard[] {
+  if (!Array.isArray(children)) return [];
+  return children
+    .filter((child) => child && child.decisionPending === true)
+    .map((child) => ({
+      childId: child.childId,
+      displayName: child.displayName,
+      message: `${child.displayName} is waiting for your approval`,
+      href: consentReviewHref(child.childId),
+    }));
 }
 
 /** List payload from GET /api/parent-portal/children. */

@@ -32,10 +32,13 @@ import { ParentShell } from "./ParentShell";
 import { ALLOWED_CORRECTION_FIELDS, parentApi } from "../../api/parentClient";
 import type { ParentChildSummary, ParentSession } from "../../types/parental";
 import {
+  consentReviewHref,
   describeProgressState,
   formatTimestamp,
+  getPendingApprovalCards,
   getProgressRows,
 } from "../../utils/parentConsent";
+import { notifyRouteChange } from "../../utils/routes";
 import { cn } from "../../lib/utils";
 
 function statusTone(value: string) {
@@ -56,7 +59,7 @@ function statusTone(value: string) {
   }
 }
 
-function Pill({ value, children }: { value: string; children?: React.ReactNode }) {
+function Pill({ value, label }: { value: string; label?: string }) {
   return (
     <span
       className={cn(
@@ -64,8 +67,7 @@ function Pill({ value, children }: { value: string; children?: React.ReactNode }
         statusTone(value)
       )}
     >
-      {children}
-      {value.replace(/_/g, " ")}
+      {label ?? value.replace(/_/g, " ")}
     </span>
   );
 }
@@ -159,6 +161,7 @@ export function ParentDashboard({
   }, [selectedId]);
 
   const selected = detail ?? children.find((child) => child.childId === selectedId) ?? null;
+  const pendingCards = getPendingApprovalCards(children);
   const progressRows = getProgressRows(selected?.progress);
   // "disabled" means the backend switched the summary off for this account.
   // "unavailable" means it sent no summary at all. Neither may show a number.
@@ -204,6 +207,12 @@ export function ParentDashboard({
     }
   };
 
+  const openConsentReview = (childId: string) => {
+    if (typeof window === "undefined") return;
+    window.history.pushState({}, "", consentReviewHref(childId));
+    notifyRouteChange();
+  };
+
   return (
     <ParentShell
       title="Parent dashboard"
@@ -221,6 +230,20 @@ export function ParentDashboard({
         </button>
       }
     >
+      {pendingCards.length > 0 && (
+        <div className="space-y-3">
+          {pendingCards.map((card) => (
+            <div
+              key={card.childId}
+              className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5 flex flex-wrap items-center justify-between gap-3"
+            >
+              <p className="text-sm font-semibold text-white">{card.message}</p>
+              <Button onClick={() => openConsentReview(card.childId)}>Review and approve</Button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {loading && (
         <div className="flex items-center gap-3 text-sm text-neutral-400">
           <Loader2 size={16} className="animate-spin" /> Loading linked accounts…
@@ -279,8 +302,14 @@ export function ParentDashboard({
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Pill value={selected.accountStatus} />
-                  <Pill value={selected.consentStatus} />
+                  {selected.decisionPending ? (
+                    <Pill value="pending" label="Waiting for approval" />
+                  ) : (
+                    <>
+                      <Pill value={selected.accountStatus} />
+                      <Pill value={selected.consentStatus} />
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -337,8 +366,12 @@ export function ParentDashboard({
           <section className="space-y-3">
             <SectionTitle label="Consent" icon={<ShieldCheck size={14} />} />
             <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
-              <Row label="Current consent version" value={selected.consent?.version || "—"} />
-              <Row label="Approval date" value={formatTimestamp(selected.consent?.approvedAt)} />
+              {!selected.decisionPending && (
+                <>
+                  <Row label="Current consent version" value={selected.consent?.version || "—"} />
+                  <Row label="Approval date" value={formatTimestamp(selected.consent?.approvedAt)} />
+                </>
+              )}
               <div className="p-5 space-y-3">
                 <p className="text-[13px] text-neutral-400 leading-relaxed">
                   Withdrawing consent restricts the account immediately. Deleting the account asks our
