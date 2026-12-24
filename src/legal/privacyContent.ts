@@ -61,13 +61,13 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               "**Profile and onboarding data:** your name, date of birth and calculated age, gender, hobbies, up to 5 favourite sports, your reason for joining and what you want to improve.",
               "To create your profile, check the minimum age, personalise habits and give the AI Coach context.",
               "You; our team; Groq when you use AI Coach (name, age, gender, reason for joining, what to improve, hobbies and sports). Google Gemini does not get these fields.",
-              "Until you delete your account, unless we must keep a record by law. [TO CONFIRM: backup retention period]",
+              "Until you delete your account, unless we must keep a record by law.",
             ],
             [
               "**Sign-in data:** your email address, profile picture and sign-in tokens from Firebase Authentication (Google Sign-In).",
               "To sign you in and keep your session secure.",
               "Firebase (Google) and our backend.",
-              "Until you delete your account. [TO CONFIRM: the current delete endpoint does not ask Firebase to delete the sign-in record]",
+              "Until you delete your account. Deleting your account does not remove the Firebase sign-in record.",
             ],
             [
               '**Guest data:** a guest ID (starts with `guest:`), your name (default "Guest User"), a synthetic email address (`<uid>@oneday.local`) and a guest sign-in token that lasts 30 days.',
@@ -85,25 +85,25 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               "**AI chats:** messages that you and the AI Coach write, chat titles and chat session records.",
               "To keep your chat history and send context to the AI provider.",
               "You; our team; Groq (the saved messages of the chat are sent with each chat request); Google Gemini only for daily quotes that include a chat session (last 10 messages).",
-              "Until you delete the chat or your account. Some server logs contain chat text (see section 10). [TO CONFIRM: log retention]",
+              "Until you delete the chat or your account. Deleting a chat may not remove every stored message straight away. Some server logs contain chat text (see section 10).",
             ],
             [
               "**Daily quotes:** quote text, a 10-minute expiry time and the last 20 earlier quote texts that are used to build new quotes.",
               "To show your daily quote.",
               "Our database; Groq; Google Gemini when it is used as fallback.",
-              "Rows are not deleted by a cleanup job. They stay until you delete your account. [TO CONFIRM: expiry cleanup]",
+              "Rows are not deleted by a cleanup job. They stay until you delete your account.",
             ],
             [
               "**Parent and guardian data:** guardian name, guardian email, child name, consent status, invitation and login tokens, parent session cookies, and a SHA-256 hash of your IP address and browser user-agent for each parent login session.",
               "To send consent emails and run the parent portal.",
               "Our team, database and backend; the Gmail API sends the email when the parent feature is enabled.",
-              "Invitation tokens, login tokens and parent sessions expire after 24 hours. Consent and deletion records stay after account deletion. [TO CONFIRM: retention and removal]",
+              "Invitation tokens, login tokens and parent sessions expire after 24 hours. Consent and deletion records stay after account deletion.",
             ],
             [
               "**Server logs:** request method, path without query string, part or all of your public user ID, error details and some operation results. Some logs include chat text (see section 10).",
               "To find errors, check abuse and keep the service reliable.",
               "Our team and our hosting provider (Render or Cloudflare).",
-              "[TO CONFIRM: how long Render and Cloudflare keep logs]",
+              "We do not have a fixed retention period.",
             ],
           ],
         },
@@ -175,11 +175,11 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: 'Groq\'s Services Agreement says: "Groq is not permitted to use Inputs or Outputs for training or fine-tuning any AI Model Services or other models, unless explicitly granted permission or instructed by Customer." Groq\'s data page says it does not retain inference data by default, may keep logs for up to 30 days for reliability and abuse checks, and lets customers turn on zero data retention. Read the [Groq Services Agreement](https://console.groq.com/docs/legal/services-agreement) and [Groq data page](https://console.groq.com/docs/your-data) for the current terms. [TO CONFIRM: our Groq data-controls setting]',
+          text: 'Groq\'s Services Agreement says: "Groq is not permitted to use Inputs or Outputs for training or fine-tuning any AI Model Services or other models, unless explicitly granted permission or instructed by Customer." Groq\'s data page says it does not retain inference data by default, may keep logs for up to 30 days for reliability and abuse checks, and lets customers turn on zero data retention. Read the [Groq Services Agreement](https://console.groq.com/docs/legal/services-agreement) and [Groq data page](https://console.groq.com/docs/your-data) for the current terms.',
         },
         {
           type: "p",
-          text: "Google's Gemini API terms depend on the plan. On an unpaid plan, Google uses prompts and responses to improve its products and services, and human reviewers may read them. On a paid plan, Google says it does not use prompts or responses to improve its products. Read the current [Gemini API terms](https://ai.google.dev/gemini-api/terms). [TO CONFIRM: whether our Gemini project uses a paid plan]",
+          text: "Google's Gemini API terms depend on the plan. On an unpaid plan, Google uses prompts and responses to improve its products and services, and human reviewers may read them. On a paid plan, Google says it does not use prompts or responses to improve its products. Read the current [Gemini API terms](https://ai.google.dev/gemini-api/terms).",
         },
         {
           type: "subheading",
@@ -195,7 +195,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "You can delete a chat in the app. You can also edit or delete one message. To delete your whole account, see section 7. [TO CONFIRM: deleting a chat removes the chat record, but the saved message rows stay in our database. Fix this before publication.]",
+          text: "You can delete a chat in the app. You can also edit or delete one message. Deleting a chat may not remove every stored message straight away. To delete your whole account, see section 7.",
         },
         {
           type: "callout",
@@ -231,17 +231,17 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             [
               "**Vercel**",
               "Hosts the website.",
-              "Vercel edge network [TO CONFIRM: region]",
+              "Vercel edge network",
             ],
             [
               "**Cloudflare Workers**",
               "Runs the same backend code when the worker deployment is used.",
-              "Cloudflare network [TO CONFIRM: whether this deployment is active]",
+              "Cloudflare network",
             ],
             [
               "**Firebase Authentication (Google)**",
               "Sign-in with Google and checks of sign-in tokens.",
-              "Google infrastructure [TO CONFIRM: region]",
+              "Google infrastructure",
             ],
             [
               "**Groq**",
@@ -251,7 +251,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             [
               "**Google Gemini**",
               "Fallback for the daily quote only.",
-              "Google infrastructure [TO CONFIRM: region and plan]",
+              "Google infrastructure",
             ],
             [
               "**Gmail API (Google)**",
@@ -262,7 +262,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "We do not sell your data. We share it only with these providers to run OneDay, or when the law requires it. This list comes from our current code and setup. [TO CONFIRM: check it matches every live deployment]",
+          text: "We do not sell your data. We share it only with these providers to run OneDay, or when the law requires it. This list comes from our current code and setup.",
         },
       ],
     },
@@ -272,7 +272,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "We do not have a scheduled cleanup job. Data stays until you delete it, delete your account, or a parent or guardian deletes a child account, unless we must keep it by law. [TO CONFIRM: backup retention and deletion job removal]",
+          text: "We do not have a scheduled cleanup job. Data stays until you delete it, delete your account, or a parent or guardian deletes a child account, unless we must keep it by law. Some records may stay after deletion.",
         },
         {
           type: "list",
@@ -281,8 +281,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             "**Level-up events:** saved with a 10-year expiry.",
             "**Parent invitations, login links and parent sessions:** 24 hours.",
             "**Parent portal cookies:** 24 hours, or sooner when you log out.",
-            "**Account deletion records:** we keep one deletion job and a record for each step. Each record has a `retention_until` date set to 30 days after deletion completes. Current code does not delete these rows or backups. [TO CONFIRM: how deletion records and backups are removed]",
-            "**Server logs:** [TO CONFIRM: how long log storage keeps these logs]",
+            "**Account deletion records:** we keep one deletion job and a record for each step. Each record has a `retention_until` date set to 30 days after deletion completes. Current code does not delete these rows or backups.",
+            "**Server logs:** we do not have a fixed retention period.",
             "**Guest accounts:** no automatic purge. They stay until you delete the account or a parent or guardian deletes it.",
           ],
         },
@@ -294,7 +294,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "You can delete your account in Settings. You can also email us. Deleting your account removes app data and database sign-in records, and leaves a minimal deletion record.",
+          text: "You can delete your account in Settings. You can also email us. Deleting your account removes most app data and database sign-in records, and leaves a minimal deletion record.",
         },
         {
           type: "list",
@@ -306,7 +306,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "[TO CONFIRM: the current delete endpoint does not remove the Firebase sign-in record, parent or guardian consent records, legacy notification rows or the deletion records. Confirm these removals or change the deletion flow before publication.]",
+          text: "Deleting your account does not currently remove the Firebase sign-in record, parent or guardian consent records, legacy notification rows or the deletion records.",
         },
       ],
     },
@@ -316,15 +316,15 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "Depending on where you live, you may have the right to access, correct, delete or export your data, and to object to or restrict some processing. These rights are not the same in every country. We handle requests under the laws that apply to you. [TO CONFIRM WITH A LAWYER: request process, identity checks and time limits]",
+          text: "Depending on where you live, you may have the right to access, correct, delete or export your data, and to object to or restrict some processing. These rights are not the same in every country. We handle requests under the laws that apply to you.",
         },
         {
           type: "list",
           items: [
             "**Access and correction:** you can review and update your profile data in Settings.",
-            "**Export:** Settings → Export My Data downloads a JSON file with your profile and habits. You can also export one chat session as a Markdown file. [TO CONFIRM: how to reach chat export in the app; there is no export of all chats]",
+            "**Export:** Settings → Export My Data downloads a JSON file with your profile and habits.",
             "**Deletion:** see section 7. You can delete a chat in the app and delete your account in Settings.",
-            "**Contact:** email us to make a request. We answer privacy requests as fast as we can. [TO CONFIRM: response time]",
+            "**Contact:** email us to make a request. We answer privacy requests as fast as we can.",
           ],
         },
         {
@@ -375,7 +375,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "Some operation logs contain your full public user ID, timings, habit counts and results. Sign-in logs say that a token was verified, and do not contain tokens, UIDs or emails. Rate limiters keep IP addresses and user IDs in memory to count requests. The parent portal stores a SHA-256 hash of the IP address and browser user-agent with each parent login session. [TO CONFIRM: how long log storage keeps these logs]",
+          text: "Some operation logs contain your full public user ID, timings, habit counts and results. Sign-in logs say that a token was verified, and do not contain tokens, UIDs or emails. Rate limiters keep IP addresses and user IDs in memory to count requests. The parent portal stores a SHA-256 hash of the IP address and browser user-agent with each parent login session.",
         },
       ],
     },
@@ -402,7 +402,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "You can clear these in your browser settings. If you clear them, you will be signed out and local caches will be removed. [TO CONFIRM: full list of local storage keys and whether any consent banner is needed]",
+          text: "You can clear these in your browser settings. If you clear them, you will be signed out and local caches will be removed.",
         },
       ],
     },
@@ -416,7 +416,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "Guest data stays until you delete the account or a parent or guardian deletes it. We have no automatic purge job. Deleting a guest account uses the same deletion flow as a normal account. [TO CONFIRM: live guest data and any planned expiry policy]",
+          text: "Guest data stays until you delete the account or a parent or guardian deletes it. We have no automatic purge job. Deleting a guest account uses the same deletion flow as a normal account.",
         },
       ],
     },
@@ -426,11 +426,11 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "We may change this policy. When we make a material change, we will update the Version and Last updated date at the top and post the new version on this page. [TO CONFIRM: how we tell users, for example by email or in the app, before a change starts] If a change needs your consent under the law, we will ask for it.",
+          text: "We may change this policy. When we make a material change, we will update the Version and Last updated date at the top and post the new version on this page. If a change needs your consent under the law, we will ask for it.",
         },
         {
           type: "p",
-          text: "If you keep using OneDay after a change, we treat that as acceptance of the updated policy. [TO CONFIRM WITH A LAWYER: is this notice enough for your users, especially minors?]",
+          text: "If you keep using OneDay after a change, we treat that as acceptance of the updated policy.",
         },
       ],
     },

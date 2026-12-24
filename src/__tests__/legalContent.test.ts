@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("Legal page content", () => {
   it("has version, date, 5 summary bullets, unique anchors and a contact email on both documents", async () => {
@@ -117,9 +119,18 @@ describe("Legal page content", () => {
       "limited, non-transferable, revocable right",
       "as is",
       "as available",
-      "TO CONFIRM WITH A LAWYER",
     ]) {
       assert.ok(text.includes(required), `Terms must include: ${required}`);
+    }
+  });
+
+  it("has no TO CONFIRM notes in src/legal", () => {
+    const dir = join(process.cwd(), "src", "legal");
+    const files = readdirSync(dir);
+    assert.ok(files.length > 0, "src/legal must contain files");
+    for (const file of files) {
+      const content = readFileSync(join(dir, file), "utf8");
+      assert.ok(!/TO CONFIRM/i.test(content), `${file} must not contain TO CONFIRM notes`);
     }
   });
 
