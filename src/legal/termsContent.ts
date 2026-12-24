@@ -113,7 +113,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
             "**Creating a habit:** the AI Coach shows a preview first. The habit is saved only when you confirm. If the action runs, the habit is saved as shown in the preview.",
             "**Deleting habits:** the AI Coach asks you to answer yes or no in the chat. That confirmation lasts 15 minutes. If you say yes, it deletes the habit or all habits.",
             "**Profile edit:** the profile edit action changes only your name.",
-            "**Direct actions:** if the app asks the server to run an action, the server runs it without a separate server-side confirmation.",
+            "**Direct actions:** Actions the AI Coach carries out change your data straight away, so check them.",
           ],
         },
         {
@@ -251,16 +251,6 @@ export const TERMS_DOCUMENT: LegalDocument = {
         {
           type: "p",
           text: "Nothing in these terms limits rights you have under laws that cannot be limited, such as rights for death, personal injury or fraud.",
-        },
-      ],
-    },
-    {
-      id: "governing-law",
-      title: "Governing law",
-      blocks: [
-        {
-          type: "p",
-          text: "These terms do not currently state a governing law or a court or arbitration forum for disputes.",
         },
       ],
     },

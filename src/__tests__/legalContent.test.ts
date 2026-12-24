@@ -57,6 +57,9 @@ describe("Legal page content", () => {
       "oneday_parent_session",
       "oneday_parent_csrf",
       "Guest accounts are stored on our servers",
+      "Deleting your account removes the Firebase sign-in record",
+      "Deleting a chat also deletes its messages",
+      "Older server logs may contain chat text",
     ]) {
       assert.ok(text.includes(required), `Privacy must include: ${required}`);
     }
@@ -95,7 +98,6 @@ describe("Legal page content", () => {
       "availability",
       "termination",
       "liability",
-      "governing-law",
       "contact",
     ]) {
       assert.ok(
@@ -103,6 +105,11 @@ describe("Legal page content", () => {
         `Terms must have section: ${id}`
       );
     }
+
+    assert.ok(
+      !TERMS_DOCUMENT.sections.some((section) => section.id === "governing-law"),
+      "Terms must not include a governing law section"
+    );
 
     for (const required of [
       "not medical, mental-health, therapy, legal or financial advice",
@@ -116,6 +123,7 @@ describe("Legal page content", () => {
       "have no monetary value",
       "RATE_LIMITED",
       "You own what you write",
+      "Actions the AI Coach carries out change your data straight away, so check them.",
       "limited, non-transferable, revocable right",
       "as is",
       "as available",

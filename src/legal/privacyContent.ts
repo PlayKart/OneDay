@@ -67,7 +67,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               "**Sign-in data:** your email address, profile picture and sign-in tokens from Firebase Authentication (Google Sign-In).",
               "To sign you in and keep your session secure.",
               "Firebase (Google) and our backend.",
-              "Until you delete your account. Deleting your account does not remove the Firebase sign-in record.",
+              "Until you delete your account. Deleting your account removes the Firebase sign-in record.",
             ],
             [
               '**Guest data:** a guest ID (starts with `guest:`), your name (default "Guest User"), a synthetic email address (`<uid>@oneday.local`) and a guest sign-in token that lasts 30 days.',
@@ -85,7 +85,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               "**AI chats:** messages that you and the AI Coach write, chat titles and chat session records.",
               "To keep your chat history and send context to the AI provider.",
               "You; our team; Groq (the saved messages of the chat are sent with each chat request); Google Gemini only for daily quotes that include a chat session (last 10 messages).",
-              "Until you delete the chat or your account. Deleting a chat may not remove every stored message straight away. Some server logs contain chat text (see section 10).",
+              "Until you delete the chat or your account. Deleting a chat also deletes its messages. Older server logs may contain chat text (see section 10).",
             ],
             [
               "**Daily quotes:** quote text, a 10-minute expiry time and the last 20 earlier quote texts that are used to build new quotes.",
@@ -100,7 +100,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               "Invitation tokens, login tokens and parent sessions expire after 24 hours. Consent and deletion records stay after account deletion.",
             ],
             [
-              "**Server logs:** request method, path without query string, part or all of your public user ID, error details and some operation results. Some logs include chat text (see section 10).",
+              "**Server logs:** request method, path without query string, part or all of your public user ID, error details and some operation results. Older server logs may contain chat text (see section 10).",
               "To find errors, check abuse and keep the service reliable.",
               "Our team and our hosting provider (Render or Cloudflare).",
               "We do not have a fixed retention period.",
@@ -195,7 +195,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "You can delete a chat in the app. You can also edit or delete one message. Deleting a chat may not remove every stored message straight away. To delete your whole account, see section 7.",
+          text: "You can delete a chat in the app. You can also edit or delete one message. Deleting a chat also deletes its messages. To delete your whole account, see section 7.",
         },
         {
           type: "callout",
@@ -294,19 +294,19 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "You can delete your account in Settings. You can also email us. Deleting your account removes most app data and database sign-in records, and leaves a minimal deletion record.",
+          text: "You can delete your account in Settings. You can also email us. Deleting your account removes most app data, the Firebase sign-in record and database sign-in records, and leaves a minimal deletion record.",
         },
         {
           type: "list",
           items: [
-            "**Removed:** habits and habit completions, chats and chat sessions, achievements, daily quote cache, your profile row, hobbies and sports, and your database sign-in record. We also ask Supabase Auth to delete the sign-in identity.",
+            "**Removed:** habits and habit completions, chats and chat sessions, achievements, daily quote cache, your profile row, hobbies and sports, your database sign-in record and the Firebase sign-in record. We also ask Supabase Auth to delete the sign-in identity.",
             "**Kept:** a minimal deletion record with the deletion job and step records and a retention date set to 30 days after deletion completes.",
             "**Child accounts:** a parent or guardian can delete a child account from the parent portal. That process also deletes the Firebase sign-in identity, the Supabase sign-in identity and the app records listed above.",
           ],
         },
         {
           type: "p",
-          text: "Deleting your account does not currently remove the Firebase sign-in record, parent or guardian consent records, legacy notification rows or the deletion records.",
+          text: "Deleting your account does not currently remove parent or guardian consent records, legacy notification rows or the deletion records.",
         },
       ],
     },
@@ -362,7 +362,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           type: "p",
-          text: "Some logs contain chat text:",
+          text: "Older server logs may contain chat text:",
         },
         {
           type: "list",
