@@ -15,7 +15,11 @@ import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { MonolithLogo } from './MonolithLogo';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
-import { MAX_SUPPORTED_AGE, MINIMUM_AGE } from '../constants/parental';
+import { Under18ConfirmDialog } from './parental/Under18ConfirmDialog';
+import { MinorDobConsentFlow } from './parental/MinorDobConsentFlow';
+import { MAX_SUPPORTED_AGE, MINIMUM_AGE, ADULT_AGE } from '../constants/parental';
+import { dobChangedToMinor } from '../utils/parentConsent';
+import { getConsentErrorMessage } from '../api/parental';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -112,7 +116,7 @@ function getSavedDraftData(isEditing: boolean) {
 }
 
 export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = false, transitionVariant = "calibrating" }: OnboardingModalProps) {
-  const { user, refreshFromBackend } = useStore();
+  const { user, firebaseUser, refreshFromBackend } = useStore();
   const [activeVariant, setActiveVariant] = useState<TransitionVariant>(transitionVariant);
   const submittingRef = useRef<boolean>(false);
 
@@ -143,6 +147,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   // Form state initialized with draftData fallback, initialData, or user
   const [name, setName] = useState(draftData?.name || initialData?.name || user?.name || "");
   const [dob, setDob] = useState(draftData?.dob || initialData?.dob || "");
+  const [editOriginalDob, setEditOriginalDob] = useState("");
   const [gender, setGender] = useState<string>(() => 
     normalizeGenderValue(draftData?.gender || initialData?.gender || user?.gender)
   );
@@ -199,6 +204,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [consentApproved, setConsentApproved] = useState(false);
 
+  // Under-18 confirmation before a date of birth is saved from either flow.
+  const [under18Confirm, setUnder18Confirm] = useState<"onboarding" | "edit" | null>(null);
+  const [savingMinorDob, setSavingMinorDob] = useState(false);
+  const [dobSaveError, setDobSaveError] = useState<string | null>(null);
+  const [consentFlowOpen, setConsentFlowOpen] = useState(false);
+
   const [isCompletedState, setIsCompletedState] = useState(false);
   const [transitionStatus, setTransitionStatus] = useState<TransitionStatus>("syncing");
   const [transitionError, setTransitionError] = useState<string | null>(null);
@@ -216,8 +227,13 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       setSaving(false);
       const src = initialData || user;
       if (src) {
+        const originalDob = src.dob || src.date_of_birth || src.dateOfBirth || "";
         setName(src.name || "");
-        setDob(src.dob || src.date_of_birth || src.dateOfBirth || "");
+        setDob(originalDob);
+        setEditOriginalDob(originalDob);
+        setUnder18Confirm(null);
+        setDobSaveError(null);
+        setConsentFlowOpen(false);
         setGender(normalizeGenderValue(src.gender));
         setHobbies(Array.isArray(src.hobbies) ? src.hobbies : []);
         setSports(
@@ -498,6 +514,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     // After name and date of birth, the backend decides the next path. This runs
     // for every new account, so the frontend never guesses who is a minor.
     if (step === 2 && !isEditing && !consentApproved) {
+      if (age !== null && age < ADULT_AGE) {
+        setUnder18Confirm("onboarding");
+        return;
+      }
       const canContinue = await runEligibilityCheck();
       if (!canContinue) return;
     }
@@ -608,7 +628,43 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     }
   };
 
+  const handleUnder18Continue = async () => {
+    if (under18Confirm === "onboarding") {
+      setUnder18Confirm(null);
+      const canContinue = await runEligibilityCheck();
+      if (!canContinue) return;
+      if (step < totalSteps) {
+        updateAndSaveStep(step + 1);
+      } else {
+        await handleFinish();
+      }
+      return;
+    }
+    if (under18Confirm !== "edit" || savingMinorDob) return;
+    setSavingMinorDob(true);
+    setDobSaveError(null);
+    try {
+      // Wait for the backend to confirm the new date of birth before showing
+      // the guardian email form. A 202 or any error does not open the form.
+      await userService.correctDateOfBirth(dob.trim());
+      await refreshFromBackend();
+      setUnder18Confirm(null);
+      setConsentFlowOpen(true);
+    } catch (err: any) {
+      const message = getConsentErrorMessage(err);
+      setDobSaveError(message);
+      toast.error(message);
+    } finally {
+      setSavingMinorDob(false);
+    }
+  };
+
   const handleFinish = async () => {
+    if (isEditing && !consentFlowOpen && dobChangedToMinor(dob, editOriginalDob)) {
+      setUnder18Confirm("edit");
+      return;
+    }
+
     const finalGender = normalizeGenderValue(gender);
     if (!VALID_GENDERS.includes(finalGender as any)) {
       toast.error("Valid gender is required (Male, Female, Prefer not to say, Other).");
@@ -678,6 +734,33 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               setConsentApproved(true);
               setConsentGateOpen(false);
               updateAndSaveStep(3);
+            }}
+          />
+        )}
+
+        {/* Under-18 confirmation before saving a minor date of birth */}
+        {under18Confirm && !isCompletedState && (
+          <Under18ConfirmDialog
+            onContinue={() => void handleUnder18Continue()}
+            onCancel={() => {
+              setUnder18Confirm(null);
+              setDobSaveError(null);
+            }}
+            busy={under18Confirm === "edit" && savingMinorDob}
+            error={under18Confirm === "edit" ? dobSaveError : null}
+          />
+        )}
+
+        {/* Edit Profile minor DOB consent flow */}
+        {consentFlowOpen && (
+          <MinorDobConsentFlow
+            dob={dob}
+            childEmail={firebaseUser?.email || user?.email}
+            accountId={firebaseUser?.uid}
+            onDone={() => {
+              setConsentFlowOpen(false);
+              onComplete();
+              void refreshFromBackend();
             }}
           />
         )}

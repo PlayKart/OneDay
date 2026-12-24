@@ -24,6 +24,7 @@ import {
   describeExpiry,
   formatTimestamp,
   getResendAvailability,
+  hasConsentRequest,
   isInvitationExpired,
   maskEmail,
   wasConsentEmailSent,
@@ -39,6 +40,16 @@ export interface ParentalInvitationStatusProps {
   resending?: boolean;
   error?: string | null;
   onContinue?: () => void;
+  /**
+   * Overrides the snapshot check for whether an invitation exists. The request
+   * and resend responses may not repeat the guardian or requestedAt fields.
+   */
+  requestExists?: boolean;
+  /**
+   * Set when the last request/resend response did not confirm delivery. When
+   * false, the snapshot's own delivery field decides.
+   */
+  deliveryError?: boolean;
 }
 
 function StatusPill({ tone, children }: { tone: "amber" | "emerald" | "rose" | "neutral"; children: React.ReactNode }) {
@@ -68,13 +79,24 @@ export function ParentalInvitationStatus({
   resending = false,
   error,
   onContinue,
+  requestExists,
+  deliveryError,
 }: ParentalInvitationStatusProps) {
   const invitation = snapshot?.invitation || null;
-  const resend = getResendAvailability(invitation);
-  const expired = isInvitationExpired(invitation);
   const approved = snapshot?.status === "approved";
+  const minorFeaturesOff = snapshot?.capability?.minorFeaturesEnabled === false;
   const emailSent = wasConsentEmailSent(snapshot);
-  const deliveryFailed = !approved && emailSent === false;
+  const hasRequest = Boolean(requestExists) || hasConsentRequest(snapshot);
+  const resend = invitation
+    ? getResendAvailability(invitation)
+    : {
+        allowed: hasRequest && !approved,
+        remaining: RESEND_LIMIT_PER_WINDOW,
+        nextAvailableAt: null,
+        reason: null,
+      };
+  const expired = isInvitationExpired(invitation);
+  const deliveryFailed = !approved && (deliveryError === true || (deliveryError !== false && emailSent === false));
   // The current backend contract sends the guardian email inside the consent
   // payload and no invitation object. Fall back to it so the screen still tells
   // the child where the link went.
@@ -108,7 +130,9 @@ export function ParentalInvitationStatus({
         </h1>
         <p className="text-sm text-neutral-400 leading-relaxed max-w-prose">
           {approved
-            ? "Your account is cleared to continue. The status below came from our servers, not from this screen."
+            ? minorFeaturesOff
+              ? "Our servers recorded the approval, but under-18 features are still turned off for this account."
+              : "Our servers recorded the approval. The status below came from our servers, not from this screen."
             : deliveryFailed
             ? "Your account stays paused. We could not send the email to your parent yet. Use Resend invitation to try again, or contact support."
             : "Your account stays paused until a parent or guardian approves. You can refresh this screen at any time — nothing changes here until our servers confirm it."}
@@ -167,7 +191,7 @@ export function ParentalInvitationStatus({
 
       <ConsentError>{error}</ConsentError>
 
-      <div className={cn("grid grid-cols-1 gap-3", (invitation || deliveryFailed) && "sm:grid-cols-2")}>
+      <div className={cn("grid grid-cols-1 gap-3", (invitation || hasRequest || deliveryFailed) && "sm:grid-cols-2")}>
         <Button
           variant="secondary"
           size="lg"
@@ -178,7 +202,7 @@ export function ParentalInvitationStatus({
         >
           Refresh status
         </Button>
-        {(invitation || deliveryFailed) && (
+        {(invitation || hasRequest || deliveryFailed) && (
           <Button
             variant="primary"
             size="lg"
@@ -188,7 +212,7 @@ export function ParentalInvitationStatus({
             disabled={(invitation ? !resend.allowed : false) || resending}
             leftIcon={<Send size={15} />}
           >
-            {invitation && resend.remaining === 0 ? "Resend limit reached" : "Resend invitation"}
+            {invitation && resend.remaining <= 0 ? "Resend limit reached" : "Resend invitation"}
           </Button>
         )}
       </div>

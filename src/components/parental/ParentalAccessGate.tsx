@@ -17,7 +17,7 @@ import { auth } from "../../lib/firebase";
 import { useStore } from "../../store/useStore";
 import { invalidateParentalStatus, useParentalStatus } from "../../hooks/useParentalStatus";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
-import { resolveParentalAccess, wasConsentEmailSent } from "../../utils/parentConsent";
+import { resolveParentalAccess } from "../../utils/parentConsent";
 import { PARENTAL_ACCESS_CODES } from "../../utils/parentalAccess";
 import type { ParentalAccessCode } from "../../types/parental";
 import { userService } from "../../services/userService";
@@ -27,9 +27,10 @@ import {
   ParentalDeletionPendingScreen,
   ParentalGuestRestrictedScreen,
   ParentalIneligibleScreen,
+  ParentalConsentRequestScreen,
   ParentalMinorFeaturesDisabledScreen,
+  ParentalManualReviewScreen,
   ParentalNotClassifiedScreen,
-  ParentalPendingScreen,
   ParentalStatusError,
   ParentalVerificationScreen,
 } from "./ParentalAccessScreens";
@@ -48,8 +49,6 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     typeof snapshot?.nextStep === "string" ? snapshot.nextStep.trim().toLowerCase() : "";
 
   const [refreshing, setRefreshing] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [requestingDeletion, setRequestingDeletion] = useState(false);
   const [deletionReceived, setDeletionReceived] = useState(false);
   const [deletionError, setDeletionError] = useState<string | null>(null);
@@ -72,31 +71,12 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    setActionError(null);
     try {
       await refresh();
     } finally {
       setRefreshing(false);
     }
   }, [refresh]);
-
-  const handleResend = useCallback(async () => {
-    setResending(true);
-    setActionError(null);
-    try {
-      const next = await parentalApi.resendInvitation();
-      setSnapshot(next);
-      if (wasConsentEmailSent(next) === false) {
-        setActionError("We could not send the email. Try again.");
-      }
-    } catch (err: any) {
-      setActionError(getConsentErrorMessage(err));
-      // Re-read so the counters reflect the backend's decision.
-      void refresh();
-    } finally {
-      setResending(false);
-    }
-  }, [refresh, setSnapshot]);
 
   /** Record a deletion request. It deletes nothing and it changes no access. */
   const handleRequestDeletion = useCallback(async () => {
@@ -193,13 +173,13 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
       return <>{children}</>;
     case "pending":
       return (
-        <ParentalPendingScreen
+        <ParentalConsentRequestScreen
           snapshot={snapshot}
+          childEmail={firebaseUser?.email}
+          onSnapshot={setSnapshot}
           onRefresh={() => void handleRefresh()}
-          onResend={() => void handleResend()}
           refreshing={refreshing}
-          resending={resending}
-          error={actionError}
+          onSignOut={handleSignOut}
         />
       );
     case "consent_required":
@@ -217,6 +197,15 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
           variant="declined"
           onSnapshot={setSnapshot}
           onSignOut={handleSignOut}
+        />
+      );
+    case "manual_review":
+      return (
+        <ParentalManualReviewScreen
+          snapshot={snapshot}
+          accountId={uid}
+          onSignOut={handleSignOut}
+          onSnapshot={setSnapshot}
         />
       );
     case "minor_features_disabled":

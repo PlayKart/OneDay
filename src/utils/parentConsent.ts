@@ -192,6 +192,7 @@ const CONSENT_STATUSES: ConsentStatus[] = [
   "expired",
   "missing_dob",
   "ineligible",
+  "manual_review",
   "unknown",
 ];
 
@@ -209,6 +210,7 @@ function normalizeConsentStatus(raw: unknown): ConsentStatus {
   if (value === "not_required" || value === "notrequired" || value === "adult") return "not_required";
   if (value === "not_requested" || value === "notrequested") return "not_requested";
   if (value === "pending_consent" || value === "awaiting_guardian") return "pending";
+  if (value === "manualreview") return "manual_review";
   if ((CONSENT_STATUSES as string[]).includes(value)) return value as ConsentStatus;
   return "unknown";
 }
@@ -765,6 +767,9 @@ export function resolveParentalAccess(
   const accessCode = normalizeParentalAccessCode(snapshot.accessCode);
   if (accessCode) return accessFromParentalCode(accessCode);
 
+  const manualReview = isManualReviewSnapshot(snapshot);
+  if (manualReview) return "manual_review";
+
   // A classification that names a fixed account state wins over the next step:
   // a guest, a below-minimum-age account and a deleting account all stay on
   // their own screen even when the next step says something else.
@@ -862,6 +867,105 @@ export function resolveParentalAccess(
   if (classification === "ADULT") return "allow";
   if (classification === "MINOR") return "consent_required";
   return snapshot.ageBand === "under_10" ? "ineligible" : "unavailable";
+}
+
+/**
+ * True when the backend reports that this account change needs manual review.
+ * Any of the status fields may carry the state; all of them fail closed.
+ */
+export function isManualReviewSnapshot(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): boolean {
+  if (!snapshot) return false;
+  const values = [
+    snapshot.status,
+    snapshot.classification,
+    snapshot.accessStatus,
+    snapshot.nextStep,
+  ];
+  return values.some(
+    (value) =>
+      typeof value === "string" &&
+      value.trim().toLowerCase().replace(/\s+/g, "_") === "manual_review"
+  );
+}
+
+/** True when the saved date of birth makes the user under 18 today. */
+export function isUnder18Dob(dob: string | null | undefined, now: Date = new Date()): boolean {
+  const age = calculateAge(dob, now);
+  return age !== null && age < ADULT_AGE;
+}
+
+/**
+ * True when an edit changes the date of birth to one that makes the user
+ * under 18. The backend still decides the age band and access; this only
+ * decides whether the edit needs the under-18 confirmation first.
+ */
+export function dobChangedToMinor(
+  nextDob: string | null | undefined,
+  previousDob: string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!isUnder18Dob(nextDob, now)) return false;
+  const next = parseDob(nextDob);
+  const prev = parseDob(previousDob);
+  if (!prev) return true;
+  if (!next) return false;
+  return next.year !== prev.year || next.month !== prev.month || next.day !== prev.day;
+}
+
+/** True when the backend reports that under-18 features are switched off. */
+export function areMinorFeaturesDisabled(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): boolean {
+  if (!snapshot) return false;
+  if (resolveParentalAccess(snapshot) === "minor_features_disabled") return true;
+  if (snapshot.capability?.minorFeaturesEnabled !== false) return false;
+  return (
+    snapshot.status === "approved" ||
+    snapshot.isMinor === true ||
+    snapshot.ageBand === "minor"
+  );
+}
+
+/**
+ * True when the backend status shows that a consent request or guardian
+ * invitation already exists. The status contract reports this through the
+ * guardian object and the request timestamp, plus the invitation fields when
+ * the backend includes them. A minor classified as pending_guardian with no
+ * request and no guardian has none of these, so no invitation was sent.
+ */
+export function hasConsentRequest(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): boolean {
+  if (!snapshot) return false;
+  if (snapshot.invitation) return true;
+  if (snapshot.consent) return true;
+  if (
+    snapshot.guardian &&
+    typeof snapshot.guardian === "object" &&
+    Object.keys(snapshot.guardian).length > 0
+  ) {
+    return true;
+  }
+  if (typeof snapshot.requestedAt === "string" && snapshot.requestedAt.trim()) return true;
+  if (
+    typeof snapshot.invitationExpiresAt === "string" &&
+    snapshot.invitationExpiresAt.trim()
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Decide what a blocked minor sees: the guardian-email form when no request
+ * exists, or the waiting screen when an invitation was already sent.
+ */
+export function resolvePendingConsentView(
+  snapshot: ParentalConsentSnapshot | null | undefined
+): "request_form" | "waiting" {
+  return hasConsentRequest(snapshot) ? "waiting" : "request_form";
 }
 
 /**

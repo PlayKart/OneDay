@@ -29,7 +29,14 @@ import {
   PARENTAL_FLOW_COPY,
 } from "../../constants/parental";
 import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
-import { formatTimestamp, getDobValidationError, isDobAccepted } from "../../utils/parentConsent";
+import {
+  formatTimestamp,
+  getDobValidationError,
+  hasConsentRequest,
+  isDobAccepted,
+  maskEmail,
+  wasConsentEmailSent,
+} from "../../utils/parentConsent";
 
 function SupportLink() {
   return (
@@ -118,6 +125,133 @@ export function ParentalPendingScreen({
         resending={resending}
         error={error}
       />
+    </ConsentShell>
+  );
+}
+
+/**
+ * Entry screen for a minor whose backend status needs guardian approval.
+ *
+ * When the status shows no consent request and no guardian, this screen shows
+ * the guardian-email form instead of the waiting screen. After the request is
+ * sent, it shows the invitation status with resend. Access still unlocks only
+ * when the backend reports approval.
+ */
+export function ParentalConsentRequestScreen({
+  snapshot,
+  childEmail,
+  onSnapshot,
+  onRefresh,
+  refreshing,
+  onSignOut,
+}: {
+  snapshot: ParentalConsentSnapshot | null;
+  childEmail?: string | null;
+  onSnapshot: (snapshot: ParentalConsentSnapshot) => void;
+  onRefresh: () => void;
+  refreshing?: boolean;
+  onSignOut?: () => void;
+}) {
+  const [submitted, setSubmitted] = useState(false);
+  const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const showWaiting = submitted || hasConsentRequest(snapshot);
+
+  const submitRequest = async (input: ConsentRequestInput) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const next = await parentalApi.requestConsent(input);
+      setRequestedEmail(input.guardianEmail);
+      setSubmitted(true);
+      onSnapshot(next);
+      const delivered = wasConsentEmailSent(next);
+      setEmailSent(delivered === true);
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resendInvitation = async () => {
+    setResending(true);
+    setError(null);
+    try {
+      const next = await parentalApi.resendInvitation();
+      onSnapshot(next);
+      if (wasConsentEmailSent(next) === false) {
+        setError("We could not send the email. Use Resend invitation to try again.");
+      }
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+      onRefresh();
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (!showWaiting) {
+    return (
+      <ConsentShell
+        eyebrow="Guardian approval"
+        title="A grown-up needs to approve this"
+        description="You're under 18, so we ask a parent or legal guardian to approve your account before you continue. We'll email them a private link — it expires in 24 hours."
+      >
+        <ParentalConsentForm
+          childEmail={childEmail}
+          onSubmit={submitRequest}
+          submitting={submitting}
+          error={error}
+        />
+        {onSignOut && (
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+          >
+            <LogOut size={12} /> Sign out
+          </button>
+        )}
+      </ConsentShell>
+    );
+  }
+
+  return (
+    <ConsentShell
+      eyebrow="Guardian approval"
+      title="Waiting for parental approval"
+      description={
+        emailSent === false
+          ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
+          : `We sent a private approval link${
+              requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
+            }. You can continue once they approve.`
+      }
+    >
+      <ParentalInvitationStatus
+        snapshot={snapshot}
+        onRefresh={onRefresh}
+        onResend={() => void resendInvitation()}
+        refreshing={refreshing}
+        resending={resending}
+        error={error}
+        requestExists
+        deliveryError={emailSent === false}
+      />
+      {onSignOut && (
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+        >
+          <LogOut size={12} /> Sign out
+        </button>
+      )}
     </ConsentShell>
   );
 }
@@ -666,6 +800,107 @@ export function ParentalMinorFeaturesDisabledScreen({
             We received your deletion request. Our team will review it.
           </p>
         </ConsentCard>
+      )}
+
+      <p className="text-[11px] text-neutral-600">
+        {APP_NAME} privacy team · {ONEDAY_CONTACT.email}
+      </p>
+    </ConsentShell>
+  );
+}
+
+/**
+ * Shown when the backend holds an account change for manual review.
+ * Nothing unlocks here. The screen shows the support email and account ID,
+ * and offers Sign out and Delete account.
+ */
+export function ParentalManualReviewScreen({
+  snapshot,
+  accountId,
+  onSignOut,
+  onSnapshot,
+}: {
+  snapshot?: ParentalConsentSnapshot | null;
+  accountId?: string | null;
+  onSignOut: () => void;
+  onSnapshot?: (snapshot: ParentalConsentSnapshot) => void;
+}) {
+  const [requestingDeletion, setRequestingDeletion] = useState(false);
+  const [deletionReceived, setDeletionReceived] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const resolvedAccountId =
+    accountId ||
+    snapshot?.childUserId ||
+    snapshot?.account?.childId ||
+    null;
+
+  const requestDeletion = async () => {
+    setRequestingDeletion(true);
+    setError(null);
+    try {
+      const result = await parentalApi.requestDeletion();
+      if (result.snapshot && onSnapshot) onSnapshot(result.snapshot);
+      setDeletionReceived(true);
+    } catch (err: any) {
+      setError(getConsentErrorMessage(err));
+    } finally {
+      setRequestingDeletion(false);
+    }
+  };
+
+  return (
+    <ConsentShell
+      eyebrow="Manual review"
+      title="We need to check this change."
+      description="Contact support."
+    >
+      <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
+        <div className="flex items-start gap-3">
+          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-300" />
+          <div className="space-y-1.5 text-[13px] text-amber-100/90">
+            <p>Your account stays locked while our team checks this change.</p>
+            <p>
+              Support email:{" "}
+              <a
+                href={ONEDAY_CONTACT.emailMailto}
+                className="underline underline-offset-4 decoration-white/20 hover:text-white"
+              >
+                {ONEDAY_CONTACT.email}
+              </a>
+            </p>
+            <p>Account ID: {resolvedAccountId || "Not reported"}</p>
+          </div>
+        </div>
+      </ConsentCard>
+
+      {error && (
+        <p role="alert" className="text-[11px] font-medium text-rose-300">
+          {error}
+        </p>
+      )}
+
+      {deletionReceived ? (
+        <ConsentCard className="border-emerald-500/20 bg-emerald-500/[0.04]">
+          <p role="status" className="text-[13px] text-emerald-200/90 leading-relaxed">
+            We received your deletion request. Our team will review it.
+          </p>
+        </ConsentCard>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Button
+            size="lg"
+            variant="secondary"
+            onClick={() => void requestDeletion()}
+            isLoading={requestingDeletion}
+            leftIcon={<Trash2 size={15} />}
+          >
+            Delete account
+          </Button>
+          <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+            Sign out
+          </Button>
+        </div>
       )}
 
       <p className="text-[11px] text-neutral-600">
