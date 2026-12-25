@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import type { LegalBlock, LegalDocument } from "../legal/types";
+import { sanitizeExternalUrl } from "../utils/urlSafety";
 
 interface LegalDocumentViewProps {
   doc: LegalDocument;
@@ -29,12 +30,15 @@ function renderInline(text: string): React.ReactNode[] {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
       if (link) {
         const label = link[1];
-        const href = link[2];
-        const external = /^https?:\/\//.test(href);
+        const safeHref = sanitizeExternalUrl(link[2]);
+        if (!safeHref) {
+          return <React.Fragment key={index}>{label}</React.Fragment>;
+        }
+        const external = /^https?:\/\//.test(safeHref);
         return (
           <a
             key={index}
-            href={href}
+            href={safeHref}
             {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             className={`text-slate-200 underline decoration-white/30 underline-offset-2 hover:text-white ${FOCUS_RING}`}
           >
@@ -134,7 +138,7 @@ function LegalBlockView({ block }: { block: LegalBlock }) {
       return (
         <div className="bg-white/5 p-4 rounded-xl border border-white/5 inline-flex">
           <a
-            href={`mailto:${block.address}`}
+            href={sanitizeExternalUrl(`mailto:${block.address}`) ?? "#"}
             className={`font-mono text-slate-300 hover:text-white transition-colors text-sm font-semibold ${FOCUS_RING}`}
           >
             {block.address}
