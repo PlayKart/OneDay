@@ -34,7 +34,7 @@ export function getConsentErrorMessage(error: any): string {
 
   const status = error?.status ?? error?.response?.status;
   if (isEndpointMissing(error)) {
-    return "We can't reach the parental consent service right now. Please try again in a moment.";
+    return "We can't check parent approval right now. Try again in a moment.";
   }
   if (status === 429) return CONSENT_ERROR_COPY.RATE_LIMITED;
   if (status === 401) {
@@ -53,7 +53,7 @@ async function readSnapshot(promise: Promise<any>): Promise<ParentalConsentSnaps
   const payload = response?.data?.data ?? response?.data;
   const snapshot = normalizeParentalSnapshot(payload);
   if (!snapshot) {
-    throw Object.assign(new Error("The server returned an unexpected parental consent response."), {
+    throw Object.assign(new Error("We got an unexpected answer from OneDay. Try again."), {
       status: 502,
     });
   }
@@ -82,7 +82,7 @@ export const parentalApi = {
     const payload = response?.data?.data ?? response?.data;
     const snapshot = normalizeParentalSnapshot(payload);
     if (!snapshot) {
-      throw Object.assign(new Error("The server returned an unexpected parental consent response."), {
+      throw Object.assign(new Error("We got an unexpected answer from OneDay. Try again."), {
         status: 502,
       });
     }
@@ -115,7 +115,7 @@ export const parentalApi = {
     const payload = response?.data?.data ?? response?.data;
     const snapshot = normalizeParentalSnapshot(payload);
     if (!snapshot) {
-      throw Object.assign(new Error("The server returned an unexpected parental consent response."), {
+      throw Object.assign(new Error("We got an unexpected answer from OneDay. Try again."), {
         status: 502,
       });
     }

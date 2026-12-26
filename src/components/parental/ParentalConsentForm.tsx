@@ -5,14 +5,13 @@
 // The backend requires only the guardian's email address. The guardian name and
 // relationship are optional and are left out of the request when empty. Nothing
 // is preselected, and there is deliberately no checkbox: this screen only
-// *requests* approval. The guardian gives the actual approval from their own
+// requests approval. The guardian gives the actual approval from their own
 // portal.
 
 import React, { useState } from "react";
-import { ArrowRight, ChevronDown, Mail, User, Users } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
-import { ConsentCard, ConsentError } from "./ConsentShell";
+import { ConsentError } from "./ConsentShell";
 import {
   RELATIONSHIP_OPTIONS,
   CHILD_CONSENT_EXPLAINER,
@@ -28,10 +27,8 @@ export interface ParentalConsentFormProps {
   onSubmit: (input: ConsentRequestInput) => void | Promise<void>;
   submitting?: boolean;
   error?: string | null;
-  /** The signed-in child's own email, used for the "must differ" check. */
   childEmail?: string | null;
   initialGuardianEmail?: string;
-  /** Field label for the guardian email input. */
   emailLabel?: string;
 }
 
@@ -55,9 +52,9 @@ export function ParentalConsentForm({
   const emailError = !touched.guardianEmail
     ? null
     : !EMAIL_PATTERN.test(trimmedEmail)
-    ? "Enter a valid email address."
+    ? "Enter a valid email address, such as parent@gmail.com."
     : !isGmailAddress(trimmedEmail)
-    ? "Use your parent's Gmail address (it must end with @gmail.com)."
+    ? "Use a parent's Gmail address. It must end with @gmail.com."
     : sameAsChild
     ? "Use a different email from your own."
     : null;
@@ -78,23 +75,21 @@ export function ParentalConsentForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <section className="divide-y divide-line border-y border-line">
         {CHILD_CONSENT_EXPLAINER.map((item) => (
-          <ConsentCard key={item.title} className="text-[13px]">
-            <p className="text-xs font-bold uppercase tracking-wider text-white mb-1.5">
-              {item.title}
-            </p>
-            <p className="text-neutral-400 leading-relaxed">{item.body}</p>
-          </ConsentCard>
+          <div key={item.title} className="py-4 first:pt-0 last:pb-0">
+            <p className="text-15 font-medium text-text">{item.title}</p>
+            <p className="mt-1 text-15 text-secondary leading-relaxed max-w-[65ch]">{item.body}</p>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <div className="space-y-4 rounded-2xl border border-[#292929] bg-[#111111] p-4 sm:p-5">
-        <div>
-          <h2 className="text-sm font-bold text-white">Which parent should approve this?</h2>
-          <p className="text-xs text-neutral-500 mt-1">
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-17 font-semibold text-text">Which parent should approve this?</h2>
+          <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
             Enter your parent's Gmail address. We email them a private link. They approve from
-            their own dashboard — you never see their link.
+            their own dashboard, and you never see their link.
           </p>
         </div>
 
@@ -102,39 +97,36 @@ export function ParentalConsentForm({
           label={emailLabel}
           type="email"
           inputMode="email"
-          placeholder="guardian@gmail.com"
+          placeholder="parent@gmail.com"
           value={guardianEmail}
           onChange={(event) => {
             setGuardianEmail(event.target.value);
           }}
           onBlur={() => setTouched((prev) => ({ ...prev, guardianEmail: true }))}
           error={emailError || undefined}
-          leftIcon={<Mail size={15} />}
           autoComplete="email"
           maxLength={160}
         />
 
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-500 hover:text-neutral-300 transition-colors">
-            <ChevronDown size={13} className="transition-transform group-open:rotate-180" />
+        <details className="group rounded-control border border-line bg-bg p-4">
+          <summary className="cursor-pointer list-none text-15 text-secondary hover:text-text transition-colors duration-200 ease-out">
             Optional details
           </summary>
           <div className="mt-4 space-y-4">
             <Input
               label="Parent's name (optional)"
-              placeholder="e.g. Jordan Ellis"
+              placeholder="Parent's name"
               value={guardianName}
               onChange={(event) => setGuardianName(event.target.value)}
-              leftIcon={<User size={15} />}
               autoComplete="name"
               maxLength={120}
             />
 
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-neutral-300 tracking-tight mb-1.5 flex items-center gap-1.5">
-                <Users size={14} /> Relationship to you (optional)
+              <legend className="text-13 font-medium text-text mb-2">
+                Relationship to you (optional)
               </legend>
-              <div className="space-y-2" role="radiogroup" aria-label="Relationship to child">
+              <div className="space-y-2" role="radiogroup" aria-label="Relationship to you">
                 {RELATIONSHIP_OPTIONS.map((option) => {
                   const selected = relationship === option.id;
                   return (
@@ -147,28 +139,15 @@ export function ParentalConsentForm({
                         setRelationship(selected ? "" : option.id);
                       }}
                       className={cn(
-                        "w-full text-left rounded-xl border px-4 py-3 transition-all cursor-pointer min-h-[56px]",
+                        "w-full text-left rounded-control border px-4 py-3 transition-colors duration-200 ease-out cursor-pointer min-h-[56px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                         selected
-                          ? "border-white/40 bg-white/[0.07]"
-                          : "border-[#292929] bg-[#0d0d0d] hover:border-[#3a3a3a]"
+                          ? "border-accent bg-hover"
+                          : "border-line bg-bg hover:bg-hover"
                       )}
                     >
-                      <span className="flex items-center justify-between gap-3">
-                        <span>
-                          <span className="block text-[13px] font-semibold text-white">
-                            {option.label}
-                          </span>
-                          <span className="block text-[11px] text-neutral-500 mt-0.5">
-                            {option.description}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "h-4 w-4 shrink-0 rounded-full border transition-all",
-                            selected ? "border-white bg-white" : "border-neutral-600"
-                          )}
-                        />
+                      <span className="block text-15 font-medium text-text">{option.label}</span>
+                      <span className="block text-13 text-secondary mt-0.5">
+                        {option.description}
                       </span>
                     </button>
                   );
@@ -179,49 +158,44 @@ export function ParentalConsentForm({
         </details>
       </div>
 
-      <ConsentCard className="bg-[#0d0d0d]">
+      <section className="rounded-card border border-line bg-surface p-4">
         <button
           type="button"
           onClick={() => setNoticeOpen((open) => !open)}
           aria-expanded={noticeOpen}
-          className="flex w-full items-center justify-between gap-3 text-left cursor-pointer"
+          className="flex w-full items-start justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control"
         >
           <span>
-            <span className="block text-[13px] font-semibold text-white">
+            <span className="block text-15 font-medium text-text">
               What you are asking them to approve
             </span>
-            <span className="block text-[11px] text-neutral-500 mt-0.5">
-              The same notice your guardian will read before deciding.
+            <span className="block text-13 text-secondary mt-0.5">
+              The same notice your parent will read before deciding.
             </span>
           </span>
-          <ChevronDown
-            size={16}
-            className={cn("shrink-0 text-neutral-500 transition-transform", noticeOpen && "rotate-180")}
-          />
+          <span className="shrink-0 text-13 text-secondary">{noticeOpen ? "Hide" : "Show"}</span>
         </button>
 
         {noticeOpen && (
-          <div className="mt-4 space-y-4 border-t border-white/5 pt-4">
+          <div className="mt-4 space-y-4 border-t border-line pt-4">
             {CONSENT_NOTICE_SECTIONS.map((section) => (
               <section key={section.id} className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
-                  {section.title}
-                </h3>
-                <p className="text-[13px] text-neutral-400 leading-relaxed">{section.body}</p>
+                <h3 className="text-15 font-medium text-text">{section.title}</h3>
+                <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">{section.body}</p>
               </section>
             ))}
           </div>
         )}
-      </ConsentCard>
+      </section>
 
       <ConsentError>{error}</ConsentError>
 
       <div className="space-y-2">
-        <Button type="submit" size="lg" fullWidth isLoading={submitting} rightIcon={<ArrowRight size={16} />}>
+        <Button type="submit" size="lg" fullWidth isLoading={submitting}>
           Send approval request
         </Button>
-        <p className="text-[11px] text-neutral-600 text-center leading-relaxed">
-          Nothing is shared with your guardian until they approve. You can keep this screen open
+        <p className="text-13 text-secondary leading-relaxed max-w-[65ch]">
+          Nothing is shared with your parent until they approve. You can keep this screen open
           and refresh to check.
         </p>
       </div>

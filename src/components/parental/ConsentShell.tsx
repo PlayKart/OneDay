@@ -1,15 +1,12 @@
 // src/components/parental/ConsentShell.tsx
 //
-// Shared layout for every child-facing parental consent screen. Matches the
-// existing OneDay design system: black canvas, white type, dark neutral cards.
+// Shared layout for every child-facing parental consent screen.
+// Black canvas, text colors from tokens, one column, left aligned.
 
 import React from "react";
-import { ShieldCheck } from "lucide-react";
-import { MonolithLogo } from "../MonolithLogo";
 import { cn } from "../../lib/utils";
 
 export function ConsentShell({
-  eyebrow,
   title,
   description,
   children,
@@ -17,7 +14,6 @@ export function ConsentShell({
   maxWidth = "max-w-lg",
   className,
 }: {
-  eyebrow?: string;
   title: string;
   description?: string;
   children: React.ReactNode;
@@ -26,33 +22,19 @@ export function ConsentShell({
   className?: string;
 }) {
   return (
-    <div className="min-h-[100dvh] w-full bg-[#000000] text-white font-sans flex flex-col items-center px-5 py-10 sm:py-14 selection:bg-white/20">
-      <div className={cn("relative w-full", maxWidth, className)}>
-        <div className="flex items-center gap-2 mb-8">
-          <MonolithLogo size={22} />
-          <span className="text-[11px] font-black uppercase tracking-[0.24em] text-neutral-400">
-            OneDay
-          </span>
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-            <ShieldCheck size={12} />
-            Guardian approval
-          </span>
-        </div>
+    <div className="min-h-[100dvh] w-full bg-bg text-text font-sans flex flex-col px-6 py-8 sm:py-12">
+      <div className={cn("w-full mx-auto flex-1 flex flex-col", maxWidth, className)}>
+        <p className="text-15 font-medium text-text mb-8">OneDay</p>
 
         <header className="space-y-3 mb-6">
-          {eyebrow && (
-            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-500">
-              {eyebrow}
-            </span>
-          )}
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">{title}</h1>
+          <h1 className="text-28 font-semibold leading-tight text-text max-w-[65ch]">{title}</h1>
           {description && (
-            <p className="text-sm text-neutral-400 leading-relaxed">{description}</p>
+            <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">{description}</p>
           )}
         </header>
 
         <div className="space-y-5">{children}</div>
-        {footer && <div className="mt-8">{footer}</div>}
+        {footer && <div className="mt-auto pt-8">{footer}</div>}
       </div>
     </div>
   );
@@ -68,7 +50,7 @@ export function ConsentCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-[#292929] bg-[#111111] p-4 sm:p-5 text-sm leading-relaxed text-neutral-300",
+        "rounded-card border border-line bg-surface p-4 text-15 leading-relaxed text-secondary",
         className
       )}
     >
@@ -82,7 +64,7 @@ export function ConsentError({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3 text-xs font-medium text-rose-300"
+      className="rounded-control border border-error/40 bg-surface px-4 py-3 text-15 text-error"
     >
       {children}
     </div>

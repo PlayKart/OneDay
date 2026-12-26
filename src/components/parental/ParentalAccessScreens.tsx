@@ -4,17 +4,6 @@
 // guardian consent. Each screen is driven by the backend snapshot only.
 
 import React, { useState } from "react";
-import {
-  AlertTriangle,
-  LifeBuoy,
-  LogOut,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldOff,
-  Trash2,
-  UserPlus,
-  UserX,
-} from "lucide-react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { ConsentShell, ConsentCard } from "./ConsentShell";
@@ -38,22 +27,25 @@ import {
   wasConsentEmailSent,
 } from "../../utils/parentConsent";
 
+const primaryLinkClass =
+  "inline-flex w-full items-center justify-center h-12 px-5 rounded-control bg-text text-surface text-17 font-medium min-h-[48px] transition-colors duration-200 ease-out hover:bg-text/90 active:bg-text/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+
 function SupportLink() {
   return (
     <a
       href={ONEDAY_CONTACT.emailMailto}
-      className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors underline underline-offset-4 decoration-white/20"
+      className="text-15 text-text underline underline-offset-4"
     >
-      <LifeBuoy size={13} /> Contact support
+      Contact support
     </a>
   );
 }
 
-export function ParentalStatusLoading({ label = "Checking your account…" }: { label?: string }) {
+export function ParentalStatusLoading({ label = "Checking your account..." }: { label?: string }) {
   return (
-    <div className="min-h-[100dvh] bg-[#000000] flex flex-col items-center justify-center gap-4 text-white">
-      <div className="w-8 h-8 border-2 border-white/10 border-t-white rounded-full animate-spin" />
-      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">{label}</p>
+    <div className="min-h-[100dvh] bg-bg flex flex-col items-start justify-center gap-4 px-6 text-text">
+      <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
+      <p className="text-15 text-secondary">{label}</p>
     </div>
   );
 }
@@ -71,25 +63,19 @@ export function ParentalStatusError({
 }) {
   return (
     <ConsentShell
-      eyebrow="Account check"
-      title="We couldn't confirm your account status"
-      description="Your account access depends on a check with our servers. Nothing has changed on your account — retry, or sign out and back in."
+      title="We couldn't check your account"
+      description="We could not confirm your account status. Your access stays locked. Try again, or sign out and sign back in."
     >
-      <ConsentCard className="border-rose-500/20 bg-rose-500/[0.04] text-rose-200">
-        <p className="flex items-start gap-2 text-[13px]">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span>{message}</span>
-        </p>
-      </ConsentCard>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Button size="lg" onClick={onRetry} isLoading={retrying}>
-          Retry
-        </Button>
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+      <p role="alert" className="text-15 text-error max-w-[65ch]">{message}</p>
+      <div className="space-y-3">
+        <Button size="lg" fullWidth variant="secondary" onClick={onSignOut}>
           Sign out
         </Button>
+        <Button size="lg" fullWidth onClick={onRetry} isLoading={retrying}>
+          Try again
+        </Button>
       </div>
-      <p className="text-[11px] text-neutral-600">
+      <p className="text-15 text-secondary">
         Still stuck? <SupportLink />
       </p>
     </ConsentShell>
@@ -113,8 +99,7 @@ export function ParentalPendingScreen({
 }) {
   return (
     <ConsentShell
-      eyebrow="Guardian approval"
-      title="Waiting for parental approval"
+      title="Waiting for your parent to approve"
       description="OneDay is for ages 10 and older, so an account for someone under 18 needs a parent or guardian to approve it first."
     >
       <ParentalInvitationStatus
@@ -129,14 +114,6 @@ export function ParentalPendingScreen({
   );
 }
 
-/**
- * Entry screen for a minor whose backend status needs guardian approval.
- *
- * When the status shows no consent request and no guardian, this screen shows
- * the guardian-email form instead of the waiting screen. After the request is
- * sent, it shows the invitation status with resend. Access still unlocks only
- * when the backend reports approval.
- */
 export function ParentalConsentRequestScreen({
   snapshot,
   childEmail,
@@ -198,9 +175,8 @@ export function ParentalConsentRequestScreen({
   if (!showWaiting) {
     return (
       <ConsentShell
-        eyebrow="Guardian approval"
-        title="A grown-up needs to approve this"
-        description="You're under 18, so we ask a parent or legal guardian to approve your account before you continue. We'll email them a private link — it expires in 24 hours."
+        title="Your parent needs to approve your account"
+        description="You're under 18, so a parent or guardian must approve your account before you continue. We'll email them a private link. It expires in 24 hours."
       >
         <ParentalConsentForm
           childEmail={childEmail}
@@ -209,13 +185,9 @@ export function ParentalConsentRequestScreen({
           error={error}
         />
         {onSignOut && (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-          >
-            <LogOut size={12} /> Sign out
-          </button>
+          <Button type="button" variant="ghost" size="md" onClick={onSignOut}>
+            Sign out
+          </Button>
         )}
       </ConsentShell>
     );
@@ -223,13 +195,12 @@ export function ParentalConsentRequestScreen({
 
   return (
     <ConsentShell
-      eyebrow="Guardian approval"
-      title="Waiting for parental approval"
+      title="Waiting for your parent to approve"
       description={
         emailSent === false
           ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
           : `We sent a private approval link${
-              requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
+              requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your parent"
             }. You can continue once they approve.`
       }
     >
@@ -244,13 +215,9 @@ export function ParentalConsentRequestScreen({
         deliveryError={emailSent === false}
       />
       {onSignOut && (
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-        >
-          <LogOut size={12} /> Sign out
-        </button>
+        <Button type="button" variant="ghost" size="md" onClick={onSignOut}>
+          Sign out
+        </Button>
       )}
     </ConsentShell>
   );
@@ -269,54 +236,42 @@ export function ParentalRestrictedScreen({
 
   return (
     <ConsentShell
-      eyebrow="Restricted account"
-      title={declined ? "Guardian consent was declined" : "Guardian consent was withdrawn"}
+      title={declined ? "Your parent declined the request" : "Your parent withdrew approval"}
       description={
         declined
-          ? "A parent or guardian reviewed the request and did not approve it. The account stays restricted, and your habits and progress are kept intact."
-          : "The guardian who approved this account has since withdrawn consent. Access is paused and the deletion process may have started."
+          ? "A parent or guardian reviewed the request and did not approve it. The account stays restricted, and your habits and progress are kept."
+          : "The parent or guardian who approved this account has since withdrawn approval. Access is paused and the account stays restricted."
       }
     >
-      <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
-        <div className="flex items-start gap-3">
-          <ShieldOff size={18} className="mt-0.5 shrink-0 text-amber-300" />
-          <div className="space-y-2">
-            <p className="text-[13px] text-amber-100/90">
-              Nothing was deleted from this device. Your account data is only removed through the
-              guardian deletion flow, and only after our servers confirm it.
-            </p>
-            {decidedAt && (
-              <p className="text-[11px] text-amber-200/60">Decision recorded {formatTimestamp(decidedAt)}.</p>
-            )}
-          </div>
-        </div>
+      <ConsentCard>
+        <p>
+          Nothing was deleted from this device. Your account data is removed only through the
+          parent deletion process, and only after it is confirmed.
+        </p>
+        {decidedAt && (
+          <p className="mt-2 text-13 text-secondary">Decision recorded {formatTimestamp(decidedAt)}.</p>
+        )}
       </ConsentCard>
 
-      <div className="space-y-2 text-[13px] text-neutral-400 leading-relaxed">
+      <div className="space-y-3 text-15 text-secondary leading-relaxed max-w-[65ch]">
         <p>
-          If you think this is a mistake, ask your guardian to review the invitation email again, or
-          contact our team and we will look into it.
+          If you think this is a mistake, ask your parent to review the invitation email again, or
+          contact support and we will look into it.
         </p>
-        <p>
-          You can sign out now. Signing back in will not bypass this decision — the restriction comes
-          from the server.
-        </p>
+        <p>You can sign out now. Signing back in will not change this decision.</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+      <div className="space-y-3">
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
           Sign out
         </Button>
-        <a
-          href={ONEDAY_CONTACT.emailMailto}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
-        >
-          <LifeBuoy size={15} /> Contact support
+        <a href={ONEDAY_CONTACT.emailMailto} className={primaryLinkClass}>
+          Contact support
         </a>
       </div>
 
-      <p className="text-[11px] text-neutral-600">
-        {APP_NAME} privacy team · {ONEDAY_CONTACT.email}
+      <p className="text-13 text-secondary">
+        {APP_NAME} privacy team, {ONEDAY_CONTACT.email}
       </p>
     </ConsentShell>
   );
@@ -325,40 +280,27 @@ export function ParentalRestrictedScreen({
 export function ParentalIneligibleScreen({ onSignOut }: { onSignOut: () => void }) {
   return (
     <ConsentShell
-      eyebrow="Age requirement"
       title="OneDay is for ages 10 and older"
       description="Our records show this account is below the minimum age, so it cannot continue. If the date of birth on the account is wrong, a parent or guardian can ask us to correct it."
     >
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <UserX size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            We do not keep this account active while it is below the minimum age. Contact support
-            with the correct date of birth and we will review the account.
-          </p>
-        </div>
+        <p>
+          We do not keep this account active while it is below the minimum age. Contact support
+          with the correct date of birth and we will review the account.
+        </p>
       </ConsentCard>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+      <div className="space-y-3">
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
           Sign out
         </Button>
-        <a
-          href={ONEDAY_CONTACT.emailMailto}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
-        >
-          <LifeBuoy size={15} /> Contact support
+        <a href={ONEDAY_CONTACT.emailMailto} className={primaryLinkClass}>
+          Contact support
         </a>
       </div>
     </ConsentShell>
   );
 }
 
-/**
- * Shown when the backend reports a missing or invalid date of birth.
- *
- * The saved value is sent through the existing profile update route, and the
- * backend status is re-read afterwards. Access is never granted from the form.
- */
 export function MissingDobScreen({
   onSignOut,
   onSaveDob,
@@ -394,24 +336,20 @@ export function MissingDobScreen({
 
   return (
     <ConsentShell
-      eyebrow="One detail missing"
-      title="We need your date of birth"
-      description="Your account doesn't have a valid date of birth on our servers, so we can't tell whether guardian approval is needed. Access stays paused until that is fixed."
+      title="What's your date of birth?"
+      description="Your account does not have a valid date of birth, so we can't check if you need parent approval. Enter it below to continue. Access stays locked until then."
     >
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            Your date of birth is only used to check age eligibility. It is never shown publicly.
-            {onSaveDob
-              ? " Enter the correct date and we will re-check the account."
-              : " Contact our team with the correct date and we will update the account."}
-          </p>
-        </div>
+        <p>
+          We only use your date of birth to check age. It is never shown publicly.{" "}
+          {onSaveDob
+            ? "Enter the correct date and we will check the account again."
+            : "Contact support with the correct date and we will update the account."}
+        </p>
       </ConsentCard>
 
       {onSaveDob && (
-        <form onSubmit={submit} className="space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-4" noValidate>
           <Input
             label="Date of birth"
             type="date"
@@ -423,15 +361,16 @@ export function MissingDobScreen({
             }}
             error={validationError || undefined}
             max={new Date().toISOString().slice(0, 10)}
+            className="[color-scheme:dark]"
           />
           {error && (
-            <p role="alert" className="text-[11px] font-medium text-rose-300">
+            <p role="alert" className="text-15 text-error">
               {error}
             </p>
           )}
           {saved && (
-            <p role="status" className="text-[11px] text-emerald-300">
-              Date saved. We are checking the account now.
+            <p role="status" className="text-15 text-secondary">
+              Date saved. We're checking your account now.
             </p>
           )}
           <Button type="submit" size="lg" fullWidth isLoading={saving} disabled={!dob}>
@@ -440,26 +379,21 @@ export function MissingDobScreen({
         </form>
       )}
 
-      <p className="text-[11px] text-neutral-600 leading-relaxed">
+      <p className="text-13 text-secondary leading-relaxed max-w-[65ch]">
         OneDay is for ages {MINIMUM_AGE} and older. If the date is correct and the account is still
         locked, contact support.
       </p>
 
-      <div className="flex items-center justify-between text-[11px] text-neutral-600">
+      <div className="flex items-center justify-between gap-4 text-15">
         <SupportLink />
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="inline-flex items-center gap-1.5 hover:text-neutral-300 transition-colors cursor-pointer"
-        >
-          <LogOut size={12} /> Sign out
-        </button>
+        <Button type="button" variant="ghost" size="md" onClick={onSignOut}>
+          Sign out
+        </Button>
       </div>
     </ConsentShell>
   );
 }
 
-/** Shown when the backend restricts a guest session. */
 export function ParentalGuestRestrictedScreen({
   onSignOut,
   onCreateAccount,
@@ -469,71 +403,54 @@ export function ParentalGuestRestrictedScreen({
 }) {
   const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_GUEST_RESTRICTED;
   return (
-    <ConsentShell eyebrow="Guest session" title={copy.title} description={copy.description}>
+    <ConsentShell title={copy.title} description={copy.description}>
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <UserPlus size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            Creating an account keeps your habits and progress. You will confirm your date of birth
-            during setup. If you are under 18, a parent or guardian must approve the account before
-            personal features unlock.
-          </p>
-        </div>
+        <p>
+          Creating an account keeps your habits and progress. You will add your date of birth
+          during setup. If you are under 18, a parent or guardian must approve the account before
+          personal features unlock.
+        </p>
       </ConsentCard>
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button size="lg" onClick={onCreateAccount} leftIcon={<UserPlus size={15} />}>
-          Create a free account
-        </Button>
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+      <div className="space-y-3">
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
           Sign out
+        </Button>
+        <Button size="lg" fullWidth onClick={onCreateAccount}>
+          Create a free account
         </Button>
       </div>
 
-      <p className="text-[11px] text-neutral-600 leading-relaxed">
-        A guest session never counts as adult approval. The restriction comes from our servers, so
-        changing this screen or the URL will not unlock personal features.
+      <p className="text-13 text-secondary leading-relaxed max-w-[65ch]">
+        A guest session is not the same as an adult account. Creating an account lets you use
+        personal features.
       </p>
     </ConsentShell>
   );
 }
 
-/** Shown when the backend reports a deletion request in progress. */
 export function ParentalDeletionPendingScreen({ onSignOut }: { onSignOut: () => void }) {
   const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_DELETION_PENDING;
   return (
-    <ConsentShell eyebrow="Account deletion" title={copy.title} description={copy.description}>
+    <ConsentShell title={copy.title} description={copy.description}>
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <Trash2 size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            If the guardian did not ask for this deletion, contact support and we will review the
-            request. Signing out and back in does not cancel it.
-          </p>
-        </div>
+        <p>
+          If a parent did not ask for this deletion, contact support and we will review the
+          request. Signing out and back in does not cancel it.
+        </p>
       </ConsentCard>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+      <div className="space-y-3">
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
           Sign out
         </Button>
-        <a
-          href={ONEDAY_CONTACT.emailMailto}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
-        >
-          <LifeBuoy size={15} /> Contact support
+        <a href={ONEDAY_CONTACT.emailMailto} className={primaryLinkClass}>
+          Contact support
         </a>
       </div>
     </ConsentShell>
   );
 }
 
-/**
- * Main notice for an existing under-18 account that cannot use OneDay.
- *
- * It offers exactly two choices: verify a parent, or send an account deletion
- * request. The notice, the form and the deletion request all go through the
- * backend; none of them changes access locally.
- */
 export function ParentalVerificationScreen({
   childEmail,
   variant = "notice",
@@ -543,7 +460,6 @@ export function ParentalVerificationScreen({
 }: {
   childEmail?: string | null;
   variant?: "notice" | "declined";
-  /** "new" means this screen opened during onboarding, before the first finish. */
   audience?: "new" | "existing";
   onSnapshot: (snapshot: ParentalConsentSnapshot) => void;
   onSignOut: () => void;
@@ -575,7 +491,7 @@ export function ParentalVerificationScreen({
       if (result.snapshot) onSnapshot(result.snapshot);
       setDeletionNote(
         result.alreadyRequested
-          ? "We received your deletion request earlier. Our team will review it."
+          ? "We received your deletion request earlier. We will review it."
           : PARENTAL_FLOW_COPY.deletionRequestReceived
       );
       setMode("deletion_done");
@@ -589,34 +505,21 @@ export function ParentalVerificationScreen({
   if (mode === "delete_confirm") {
     return (
       <ConsentShell
-        eyebrow="Account deletion"
         title="Send an account deletion request?"
-        description="This sends a request for our team to review this account. It does not delete anything right away, and you cannot undo it."
+        description="This asks us to review deleting this account. Nothing is deleted yet. You cannot undo this request."
       >
-        <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
-          <div className="flex items-start gap-3">
-            <Trash2 size={18} className="mt-0.5 shrink-0 text-amber-300" />
-            <p className="text-[13px] text-amber-100/90 leading-relaxed">
-              Your account stays locked while the request is reviewed. Signing out and back in does
-              not cancel it.
-            </p>
-          </div>
+        <ConsentCard>
+          <p>
+            Your account stays locked while we review the request. Signing out and back in does
+            not cancel it.
+          </p>
         </ConsentCard>
         {error && (
-          <p role="alert" className="text-[11px] font-medium text-rose-300">
+          <p role="alert" className="text-15 text-error">
             {error}
           </p>
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Button
-            size="lg"
-            fullWidth
-            onClick={() => void requestDeletion()}
-            isLoading={requestingDeletion}
-            leftIcon={<Trash2 size={15} />}
-          >
-            Send deletion request
-          </Button>
+        <div className="space-y-3">
           <Button
             size="lg"
             variant="secondary"
@@ -629,6 +532,15 @@ export function ParentalVerificationScreen({
           >
             Keep my account
           </Button>
+          <Button
+            size="lg"
+            variant="danger"
+            fullWidth
+            onClick={() => void requestDeletion()}
+            isLoading={requestingDeletion}
+          >
+            Send deletion request
+          </Button>
         </div>
       </ConsentShell>
     );
@@ -637,25 +549,18 @@ export function ParentalVerificationScreen({
   if (mode === "deletion_done") {
     return (
       <ConsentShell
-        eyebrow="Account deletion"
         title="Deletion request received"
-        description={deletionNote || "We received your request. Our team will review it."}
+        description={deletionNote || "We received your request. We will review it."}
       >
         <ConsentCard>
-          <div className="flex items-start gap-3">
-            <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-300" />
-            <p className="text-[13px] text-neutral-300 leading-relaxed">
-              Nothing on your device was changed. We only delete account data after our servers
-              confirm it.
-            </p>
-          </div>
+          <p>
+            Nothing on your device changed. Account data is deleted only after it is confirmed.
+          </p>
         </ConsentCard>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
-            Sign out
-          </Button>
-        </div>
-        <p className="text-[11px] text-neutral-600">
+        <Button size="lg" fullWidth onClick={onSignOut}>
+          Sign out
+        </Button>
+        <p className="text-15 text-secondary">
           Questions? <SupportLink />
         </p>
       </ConsentShell>
@@ -671,23 +576,19 @@ export function ParentalVerificationScreen({
 
   return (
     <ConsentShell
-      eyebrow={variant === "declined" ? "Restricted account" : "Guardian approval needed"}
       title={title}
       description={
         variant === "declined"
-          ? "You can request account deletion below. Signing out and back in will not change this decision."
-          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Enter your parent's Gmail below, or request account deletion."
+          ? "You can ask us to delete this account below. Signing out and back in will not change this decision."
+          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Enter your parent's Gmail below, or ask us to delete the account."
       }
     >
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            {variant === "declined"
-              ? "Your account stays locked. If you ask us to delete the account, we send a deletion request for our team to review."
-              : "Your habits and progress stay safe while the account is locked. Enter your parent's Gmail so we can email them a private link to approve or decline this account."}
-          </p>
-        </div>
+        <p>
+          {variant === "declined"
+            ? "Your account stays locked. If you ask us to delete the account, we send a deletion request for review."
+            : "Your habits and progress stay safe while the account is locked. Enter your parent's Gmail so we can email them a private link to approve or decline this account."}
+        </p>
       </ConsentCard>
 
       {variant === "notice" ? (
@@ -698,12 +599,12 @@ export function ParentalVerificationScreen({
           error={error}
         />
       ) : error ? (
-        <p role="alert" className="text-[11px] font-medium text-rose-300">
+        <p role="alert" className="text-15 text-error">
           {error}
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-3">
+      <div className="space-y-3">
         <Button
           size="lg"
           variant="secondary"
@@ -712,30 +613,21 @@ export function ParentalVerificationScreen({
             setError(null);
             setMode("delete_confirm");
           }}
-          leftIcon={<Trash2 size={15} />}
         >
           Request account deletion
         </Button>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-neutral-600">
+      <div className="flex items-center justify-between gap-4 text-15">
         <SupportLink />
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="inline-flex items-center gap-1.5 hover:text-neutral-300 transition-colors cursor-pointer"
-        >
-          <LogOut size={12} /> Sign out
-        </button>
+        <Button type="button" variant="ghost" size="md" onClick={onSignOut}>
+          Sign out
+        </Button>
       </div>
     </ConsentShell>
   );
 }
 
-/**
- * Shown when the backend reports that the under-18 feature set is switched off,
- * even for an account a guardian approved. Nothing here unlocks the app.
- */
 export function ParentalMinorFeaturesDisabledScreen({
   onSignOut,
   onRequestDeletion,
@@ -751,69 +643,57 @@ export function ParentalMinorFeaturesDisabledScreen({
 }) {
   return (
     <ConsentShell
-      eyebrow="Account restricted"
       title={MINOR_FEATURES_DISABLED_COPY.title}
       description={MINOR_FEATURES_DISABLED_COPY.description}
     >
       <ConsentCard>
-        <div className="flex items-start gap-3">
-          <ShieldOff size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-          <p className="text-[13px] text-neutral-300 leading-relaxed">
-            Your account is safe. Personal features stay locked until the backend allows them for
-            minors. This is not a problem with your device or browser.
-          </p>
-        </div>
+        <p>
+          Your account is safe. Personal features stay locked until OneDay turns on the under-18
+          experience. This is not a problem with your device or browser.
+        </p>
       </ConsentCard>
 
       {error && (
-        <p role="alert" className="text-[11px] font-medium text-rose-300">
+        <p role="alert" className="text-15 text-error">
           {error}
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        {onRequestDeletion && !deletionReceived && (
-          <Button
-            size="lg"
-            variant="secondary"
-            onClick={onRequestDeletion}
-            isLoading={requestingDeletion}
-            leftIcon={<Trash2 size={15} />}
-          >
-            Request account deletion
-          </Button>
-        )}
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
-          Sign out
-        </Button>
-        <a
-          href={ONEDAY_CONTACT.emailMailto}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#292929] px-5 text-sm font-medium text-white hover:bg-white/[0.04] transition-colors"
-        >
-          <LifeBuoy size={15} /> Contact support
-        </a>
-      </div>
-
       {deletionReceived && (
-        <ConsentCard className="border-emerald-500/20 bg-emerald-500/[0.04]">
-          <p role="status" className="text-[13px] text-emerald-200/90 leading-relaxed">
-            We received your deletion request. Our team will review it.
+        <ConsentCard>
+          <p role="status">
+            We received your deletion request. We will review it.
           </p>
         </ConsentCard>
       )}
 
-      <p className="text-[11px] text-neutral-600">
-        {APP_NAME} privacy team · {ONEDAY_CONTACT.email}
+      <div className="space-y-3">
+        {onRequestDeletion && !deletionReceived && (
+          <Button
+            size="lg"
+            variant="danger"
+            fullWidth
+            onClick={onRequestDeletion}
+            isLoading={requestingDeletion}
+          >
+            Request account deletion
+          </Button>
+        )}
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
+          Sign out
+        </Button>
+        <a href={ONEDAY_CONTACT.emailMailto} className={primaryLinkClass}>
+          Contact support
+        </a>
+      </div>
+
+      <p className="text-13 text-secondary">
+        {APP_NAME} privacy team, {ONEDAY_CONTACT.email}
       </p>
     </ConsentShell>
   );
 }
 
-/**
- * Shown when the backend holds an account change for manual review.
- * Nothing unlocks here. The screen shows the support email and account ID,
- * and offers Sign out and Delete account.
- */
 export function ParentalManualReviewScreen({
   snapshot,
   accountId,
@@ -851,66 +731,61 @@ export function ParentalManualReviewScreen({
 
   return (
     <ConsentShell
-      eyebrow="Manual review"
       title="We need to check this change."
       description="Contact support."
     >
-      <ConsentCard className="border-amber-500/20 bg-amber-500/[0.04]">
-        <div className="flex items-start gap-3">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-300" />
-          <div className="space-y-1.5 text-[13px] text-amber-100/90">
-            <p>Your account stays locked while our team checks this change.</p>
-            <p>
-              Support email:{" "}
-              <a
-                href={ONEDAY_CONTACT.emailMailto}
-                className="underline underline-offset-4 decoration-white/20 hover:text-white"
-              >
-                {ONEDAY_CONTACT.email}
-              </a>
-            </p>
-            <p>Account ID: {resolvedAccountId || "Not reported"}</p>
-          </div>
+      <ConsentCard>
+        <div className="space-y-2 text-15 text-secondary">
+          <p>Your account stays locked while we review this change.</p>
+          <p>
+            Support email:{" "}
+            <a
+              href={ONEDAY_CONTACT.emailMailto}
+              className="text-text underline underline-offset-4"
+            >
+              {ONEDAY_CONTACT.email}
+            </a>
+          </p>
+          <p>Account ID: {resolvedAccountId || "Not reported"}</p>
         </div>
       </ConsentCard>
 
       {error && (
-        <p role="alert" className="text-[11px] font-medium text-rose-300">
+        <p role="alert" className="text-15 text-error">
           {error}
         </p>
       )}
 
       {deletionReceived ? (
-        <ConsentCard className="border-emerald-500/20 bg-emerald-500/[0.04]">
-          <p role="status" className="text-[13px] text-emerald-200/90 leading-relaxed">
-            We received your deletion request. Our team will review it.
+        <ConsentCard>
+          <p role="status">
+            We received your deletion request. We will review it.
           </p>
         </ConsentCard>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-3">
+          <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
+            Sign out
+          </Button>
           <Button
             size="lg"
-            variant="secondary"
+            variant="danger"
+            fullWidth
             onClick={() => void requestDeletion()}
             isLoading={requestingDeletion}
-            leftIcon={<Trash2 size={15} />}
           >
             Delete account
-          </Button>
-          <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
-            Sign out
           </Button>
         </div>
       )}
 
-      <p className="text-[11px] text-neutral-600">
-        {APP_NAME} privacy team · {ONEDAY_CONTACT.email}
+      <p className="text-13 text-secondary">
+        {APP_NAME} privacy team, {ONEDAY_CONTACT.email}
       </p>
     </ConsentShell>
   );
 }
 
-/** Shown when the backend cannot classify the account yet. */
 export function ParentalNotClassifiedScreen({
   onSignOut,
   onRetry,
@@ -922,16 +797,16 @@ export function ParentalNotClassifiedScreen({
 }) {
   const copy = PARENTAL_ACCESS_COPY.PARENTAL_ACCESS_NOT_CLASSIFIED;
   return (
-    <ConsentShell eyebrow="Account check" title={copy.title} description={copy.description}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Button size="lg" onClick={onRetry} isLoading={retrying}>
-          Retry check
-        </Button>
-        <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+    <ConsentShell title={copy.title} description={copy.description}>
+      <div className="space-y-3">
+        <Button size="lg" variant="secondary" fullWidth onClick={onSignOut}>
           Sign out
         </Button>
+        <Button size="lg" fullWidth onClick={onRetry} isLoading={retrying}>
+          Retry check
+        </Button>
       </div>
-      <p className="text-[11px] text-neutral-600">
+      <p className="text-15 text-secondary">
         Still stuck? <SupportLink />
       </p>
     </ConsentShell>

@@ -1,9 +1,4 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ArrowRight, ArrowLeft, Check, Sparkles, User as UserIcon, 
-  Calendar, Heart, Trophy, Search, X, ShieldAlert, AlertCircle 
-} from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { User } from '../types';
 import { userService } from '../services/userService';
@@ -13,13 +8,14 @@ import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../cons
 import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
-import { MonolithLogo } from './MonolithLogo';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
 import { Under18ConfirmDialog } from './parental/Under18ConfirmDialog';
 import { MinorDobConsentFlow } from './parental/MinorDobConsentFlow';
 import { MAX_SUPPORTED_AGE, MINIMUM_AGE, ADULT_AGE } from '../constants/parental';
 import { dobChangedToMinor } from '../utils/parentConsent';
 import { getConsentErrorMessage } from '../api/parental';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -353,15 +349,15 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const dobValidationError = useMemo(() => {
     if (!dob) return null;
     if (age === null) {
-      return "Please enter a date of birth for someone older than 10 years.";
+      return "Enter a valid date of birth.";
     }
     if (age < MINIMUM_AGE) {
-      return `OneDay is for ages ${MINIMUM_AGE} and older. Exactly ${MINIMUM_AGE} is allowed.`;
+      return `OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`;
     }
     // The backend supports ages up to 100 and stays authoritative; this bound
     // only rejects obvious typos instead of rejecting valid adults.
     if (age > MAX_SUPPORTED_AGE) {
-      return `Please enter a date of birth for someone younger than ${MAX_SUPPORTED_AGE} years.`;
+      return `Enter a date of birth less than ${MAX_SUPPORTED_AGE} years ago.`;
     }
     return null;
   }, [dob, age]);
@@ -469,24 +465,24 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   const handleNext = async () => {
     if (!validateStep(step)) {
-      if (step === 1) toast.error("Please enter a valid name (at least 2 characters).");
+      if (step === 1) toast.error("Enter at least 2 characters for your name.");
       if (step === 2) {
         if (!dob) {
-          toast.error("Please select a date of birth.");
+          toast.error("Enter your date of birth to continue.");
         } else if (age === null || age < MINIMUM_AGE) {
-          toast.error(`OneDay is for ages ${MINIMUM_AGE} and older.`);
+          toast.error(`OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`);
         } else if (age > MAX_SUPPORTED_AGE) {
-          toast.error(`Please enter a date of birth for someone younger than ${MAX_SUPPORTED_AGE} years.`);
+          toast.error(`Enter a date of birth less than ${MAX_SUPPORTED_AGE} years ago.`);
         } else {
-          toast.error("Please enter a valid date of birth.");
+          toast.error("Enter a valid date of birth.");
         }
       }
-      if (step === 3) toast.error("Please select a gender option.");
+      if (step === 3) toast.error("Choose one option to continue.");
       if (step === 4) {
         const hobbiesError = getHobbiesValidationError(hobbies);
         if (hobbiesError) toast.error(hobbiesError);
       }
-      if (step === 5) toast.error("Maximum 5 favorite sports allowed.");
+      if (step === 5) toast.error("Choose up to 5 sports.");
       if (step === 6) {
         const hasSomethingElse = improvementFocus.includes("something_else") || improvementFocus.includes("other");
         if (!improvementFocus || improvementFocus.length === 0) {
@@ -501,9 +497,9 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         const nonSpaceCount = whyOneday.replace(/\s/g, '').length;
         const totalCount = whyOneday.length;
         if (nonSpaceCount < 5) {
-          toast.error("Please enter at least 5 characters.");
+          toast.error("Write at least 5 characters to continue.");
         } else if (totalCount > 500) {
-          toast.error("Please keep your response under 500 characters.");
+          toast.error("Keep your answer under 500 characters.");
         }
       }
       return;
@@ -613,11 +609,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     } catch (e: any) {
       console.error("[ONBOARDING] backend failure", e);
       const errorMessage =
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.error ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "Backend did not confirm onboarding completion. Please tap retry.";
+        "We couldn't save your profile. Check your connection and try again.";
 
       setTransitionError(errorMessage);
       setTransitionStatus("error");
@@ -667,7 +659,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
     const finalGender = normalizeGenderValue(gender);
     if (!VALID_GENDERS.includes(finalGender as any)) {
-      toast.error("Valid gender is required (Male, Female, Prefer not to say, Other).");
+      toast.error("Choose one option to continue.");
       return;
     }
 
@@ -676,12 +668,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     const totalCount = cleanWhyOneday.length;
 
     if (nonSpaceCount < 5) {
-      toast.error("Please enter at least 5 characters.");
+      toast.error("Write at least 5 characters to continue.");
       return;
     }
 
     if (totalCount > 500) {
-      toast.error("Please keep your response under 500 characters.");
+      toast.error("Keep your answer under 500 characters.");
       return;
     }
 
@@ -693,7 +685,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       setHobbies(hobbies.filter(h => h !== hobby));
     } else {
       if (hobbies.length >= MAX_HOBBIES) {
-        toast.error("Select up to 10 hobbies.");
+        toast.error("Choose up to 10 hobbies.");
         return;
       }
       setHobbies([...hobbies, hobby]);
@@ -705,7 +697,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       setSports(sports.filter(s => s !== sport));
     } else {
       if (sports.length >= 5) {
-        toast.error("Maximum 5 favorite sports allowed.");
+        toast.error("Choose up to 5 sports.");
         return;
       }
       setSports([...sports, sport]);
@@ -714,18 +706,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   const filteredHobbies = HOBBIES_LIST.filter(h => h.toLowerCase().includes(hobbySearch.toLowerCase()));
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
-
   return (
-    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl">
+    <div className="fixed inset-0 z-[250] flex items-stretch sm:items-center justify-center bg-bg/90 backdrop-blur-md sm:p-4">
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:min-h-[560px] sm:max-h-[90dvh] sm:max-w-lg bg-bg sm:bg-surface sm:border sm:border-line sm:rounded-sheet flex flex-col overflow-hidden text-text">
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ type: "spring", damping: 30, stiffness: 350 }}
-        className="relative w-full max-w-xl bg-[#0d0d0d] border border-white/10 rounded-3xl p-8 shadow-[0_0_100px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col min-h-[580px]"
-      >
-        {/* Parental consent gate (10–17) — overlays the step, no renumbering */}
         {consentGateOpen && !isCompletedState && (
           <ParentalConsentGate
             dob={dob}
@@ -738,7 +722,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           />
         )}
 
-        {/* Under-18 confirmation before saving a minor date of birth */}
         {under18Confirm && !isCompletedState && (
           <Under18ConfirmDialog
             onContinue={() => void handleUnder18Continue()}
@@ -751,7 +734,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           />
         )}
 
-        {/* Edit Profile minor DOB consent flow */}
         {consentFlowOpen && (
           <MinorDobConsentFlow
             dob={dob}
@@ -765,536 +747,349 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           />
         )}
 
-        {/* Top Header / Progress */}
-        {!isCompletedState && (
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/5">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-white font-black text-xs">
-                {step}
-              </div>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                Step {step} of {totalSteps}
-              </span>
-            </div>
-            {!isEditing && (
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 bg-white/5 px-2.5 py-1 rounded-xl border border-white/5">
-                <MonolithLogo size={16} aria-hidden="true" />
-                <span>OneDay</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Success Screen */}
         {isCompletedState ? (
           isEditing ? (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex-1 flex flex-col items-center justify-center text-center py-12"
-            >
-              <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6 shadow-[0_0_50px_rgba(16,185,129,0.3)]">
-                <Trophy size={40} className="animate-bounce" />
+            <div className="flex-1 flex flex-col px-6 pt-10 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8">
+              <h2 className="text-28 font-semibold leading-tight text-text">Profile updated</h2>
+              <p className="mt-3 text-15 text-secondary max-w-[65ch]">Your changes are saved.</p>
+              <div className="mt-auto pt-8">
+                <Button
+                  size="lg"
+                  fullWidth
+                  onClick={() => {
+                    onComplete();
+                    refreshFromBackend();
+                  }}
+                >
+                  Done
+                </Button>
               </div>
-              <h2 className="text-3xl font-black text-white tracking-tight mb-2">
-                Profile Updated Successfully
-              </h2>
-              <p className="text-slate-400 text-sm max-w-sm mb-8 leading-relaxed">
-                Your changes have been saved instantly.
-              </p>
-              <button
-                onClick={() => {
-                  onComplete();
-                  refreshFromBackend();
-                }}
-                className="w-full max-w-xs bg-white text-black font-extrabold py-4 rounded-2xl hover:bg-slate-200 transition-all shadow-[0_4px_30px_rgba(255,255,255,0.2)] active:scale-95 cursor-pointer text-sm uppercase tracking-wider"
-              >
-                Done
-              </button>
-            </motion.div>
+            </div>
           ) : (
-            <div className="absolute inset-0 z-50 bg-[#050505] flex flex-col items-center justify-center p-4">
+            <div className="absolute inset-0 z-50 bg-bg">
               <OnboardingTransition
                 variant={activeVariant}
                 status={transitionStatus}
                 errorMessage={transitionError}
-                userName={name || "Champion"}
+                userName={name || "there"}
                 onRetry={() => {
                   const cleanWhy = (whyOneday || "").trim();
                   executeOnboardingPersistence(cleanWhy, gender);
                 }}
                 onComplete={() => {
-                  console.log("[ONBOARDING] navigation to dashboard");
                   onComplete();
                 }}
               />
             </div>
           )
         ) : (
-          <div className="flex-1 flex flex-col justify-between">
-            <AnimatePresence mode="wait">
-              {/* STEP 1: Welcome / Name */}
+          <>
+            <div className="flex-1 overflow-y-auto px-6 pt-8 sm:px-8 sm:pt-8">
+              <p className="text-13 text-secondary tabular-nums">
+                Step {step} of {totalSteps}
+              </p>
+
               {step === 1 && (
-                <motion.div
-                  key="step1"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6"
-                >
+                <div className="mt-6 space-y-6">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Identity</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">What shall we call you?</h2>
-                    <p className="text-slate-400 text-xs">Enter your preferred name or champion title.</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">What should we call you?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">This name shows on your profile.</p>
                   </div>
-                  <div>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Alex Vance"
-                      className="w-full bg-white/5 border border-white/10 focus:border-white/30 rounded-2xl px-5 py-4 text-white text-sm font-semibold outline-none transition-all placeholder:text-slate-600"
-                      autoFocus
-                    />
-                  </div>
-                </motion.div>
+                  <Input
+                    label="Your name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    autoFocus
+                  />
+                </div>
               )}
 
-              {/* STEP 2: DOB & Age */}
               {step === 2 && (
-                <motion.div
-                  key="step2"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6"
-                >
+                <div className="mt-6 space-y-6">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Chronology</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">When was your journey initiated?</h2>
-                    <p className="text-slate-400 text-xs">Select your date of birth. Age is calculated automatically.</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">What's your date of birth?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">We use this to check which features apply to you.</p>
                   </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[10px] uppercase font-bold text-slate-500 mb-2 tracking-wider">Date of Birth</label>
-                      <input
-                        type="date"
-                        value={dob}
-                        onChange={(e) => setDob(e.target.value)}
-                        className={`w-full bg-white/5 border rounded-2xl px-5 py-4 text-white text-sm font-semibold outline-none transition-all color-scheme-dark ${
-                          dobValidationError
-                            ? "border-rose-500/50 focus:border-rose-500 bg-rose-500/[0.04]"
-                            : "border-white/10 focus:border-white/30"
-                        }`}
-                      />
-                      <AnimatePresence>
-                        {dobValidationError && (
-                          <motion.div
-                            initial={{ opacity: 0, y: -4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.15 }}
-                            className="flex items-center gap-1.5 text-xs font-medium text-rose-400 mt-2.5 px-1"
-                          >
-                            <AlertCircle size={13} className="shrink-0 text-rose-400" />
-                            <span>{dobValidationError}</span>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-
-                    <div className={`border rounded-2xl p-4 flex items-center justify-between transition-colors ${
-                      dobValidationError
-                        ? "bg-rose-500/[0.04] border-rose-500/20"
-                        : "bg-white/5 border-white/10"
-                    }`}>
-                      <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Calculated Age</span>
-                      <span className={`text-xl font-black ${
-                        dobValidationError ? "text-rose-400" : "text-white"
-                      }`}>
-                        {age !== null ? `${age} Years` : "—"}
-                      </span>
-                    </div>
+                  <div className="space-y-3">
+                    <Input
+                      label="Date of birth"
+                      type="date"
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      error={dobValidationError || undefined}
+                      className="[color-scheme:dark]"
+                      max={new Date().toISOString().slice(0, 10)}
+                    />
+                    <p className="text-15 text-secondary tabular-nums">
+                      {age !== null ? `Age: ${age}` : "Age: not set"}
+                    </p>
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* STEP 3: Gender */}
               {step === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6"
-                >
+                <div className="mt-6 space-y-6">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Profile</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">How do you identify?</h2>
-                    <p className="text-slate-400 text-xs">Select the radio card that best represents you.</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">How do you identify?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">Choose one option.</p>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    {GENDER_OPTIONS.map(opt => {
+                  <div className="space-y-2" role="radiogroup" aria-label="How do you identify?">
+                    {GENDER_OPTIONS.map((opt) => {
                       const isSelected = gender === opt.id;
                       return (
                         <button
                           key={opt.id}
                           type="button"
+                          role="radio"
+                          aria-checked={isSelected}
                           onClick={() => setGender(opt.id)}
-                          className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
-                            isSelected 
-                              ? 'bg-white/15 border-white/40 text-white shadow-[0_0_20px_rgba(255,255,255,0.1)]' 
-                              : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200'
+                          className={`w-full min-h-[52px] rounded-control border px-4 py-3 text-left text-15 transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected
+                              ? "border-accent bg-hover text-text"
+                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
                           }`}
                         >
-                          <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                            <UserIcon className="w-4 h-4 text-zinc-300" />
-                          </div>
-                          <span className="text-xs font-bold uppercase tracking-wider">{opt.label}</span>
+                          {opt.label}
                         </button>
                       );
                     })}
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* STEP 4: Hobbies */}
               {step === 4 && (
-                <motion.div
-                  key="step4"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6 flex flex-col h-full"
-                >
+                <div className="mt-6 space-y-5">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Interests</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">What fuels your mind?</h2>
-                    <p className="text-slate-400 text-xs">Select 2–10 hobbies that reflect your lifestyle, or skip this step ({hobbies.length} selected).</p>
-                    <p className="text-[11px] text-slate-500 mt-1 font-medium italic">You can always add these later from Settings.</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">What hobbies do you enjoy?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">
+                      Choose 2 to 10 hobbies, or skip this step. You can change these later in Settings.
+                    </p>
+                    <p className="text-13 text-secondary tabular-nums">{hobbies.length} of {MAX_HOBBIES} selected</p>
                     {getHobbiesValidationError(hobbies) && (
-                      <p role="alert" className="text-[11px] font-semibold text-rose-400">
-                        {getHobbiesValidationError(hobbies)}
-                      </p>
+                      <p role="alert" className="text-15 text-error">{getHobbiesValidationError(hobbies)}</p>
                     )}
                   </div>
 
-                  <div className="relative">
-                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="text"
-                      value={hobbySearch}
-                      onChange={(e) => setHobbySearch(e.target.value)}
-                      placeholder="Search hobbies or type custom..."
-                      className="w-full bg-white/5 border border-white/10 focus:border-white/30 rounded-xl pl-11 pr-4 py-3 text-white text-xs outline-none transition-all"
-                    />
-                  </div>
+                  <Input
+                    aria-label="Search hobbies"
+                    type="text"
+                    value={hobbySearch}
+                    onChange={(e) => setHobbySearch(e.target.value)}
+                    placeholder="Search hobbies"
+                  />
 
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={customHobbyInput}
-                      onChange={(e) => setCustomHobbyInput(e.target.value)}
-                      placeholder="Add custom hobby..."
-                      className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none"
-                    />
-                    <button
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1">
+                      <Input
+                        aria-label="Add a custom hobby"
+                        type="text"
+                        value={customHobbyInput}
+                        onChange={(e) => setCustomHobbyInput(e.target.value)}
+                        placeholder="Add your own"
+                      />
+                    </div>
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => {
                         const trimmed = customHobbyInput.trim();
                         if (!trimmed || hobbies.includes(trimmed)) return;
                         if (hobbies.length >= MAX_HOBBIES) {
-                          toast.error("Select up to 10 hobbies.");
+                          toast.error("Choose up to 10 hobbies.");
                           return;
                         }
                         setHobbies([...hobbies, trimmed]);
                         setCustomHobbyInput("");
                       }}
-                      className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all"
                     >
                       Add
-                    </button>
+                    </Button>
                   </div>
 
-                  <div className="max-h-48 overflow-y-auto pr-1 flex flex-wrap gap-2 custom-scrollbar">
-                    {filteredHobbies.map(hobby => {
+                  <div className="max-h-52 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                    {filteredHobbies.map((hobby) => {
                       const isSelected = hobbies.includes(hobby);
                       return (
                         <button
                           key={hobby}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => toggleHobby(hobby)}
-                          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                            isSelected 
-                              ? 'bg-neutral-500/20 text-neutral-300 border-neutral-500/40 shadow-[0_0_15px_rgba(255,255,255,0.08)]' 
-                              : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-slate-200'
+                          className={`min-h-[40px] px-3.5 rounded-full border text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected
+                              ? "border-accent bg-hover text-text"
+                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
                           }`}
                         >
-                          {isSelected && <Check size={12} className="inline mr-1" />}
                           {hobby}
                         </button>
                       );
                     })}
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* STEP 5: Favourite Sports */}
               {step === 5 && (
-                <motion.div
-                  key="step5"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6 flex flex-col h-full"
-                >
+                <div className="mt-6 space-y-5">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Athletics</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">Favorite Sports</h2>
-                    <p className="text-slate-400 text-xs">Choose up to 5 favorite sports ({sports.length}/5 selected).</p>
-                    <p className="text-[11px] text-slate-500 mt-1 font-medium italic">You can always add these later from Settings.</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">What sports do you like?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">
+                      Choose up to 5 sports, or skip this step. You can change these later in Settings.
+                    </p>
+                    <p className="text-13 text-secondary tabular-nums">{sports.length} of 5 selected</p>
                   </div>
 
-                  <div className="relative">
-                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="text"
-                      value={sportSearch}
-                      onChange={(e) => setSportSearch(e.target.value)}
-                      placeholder="Search outdoor & indoor sports..."
-                      className="w-full bg-white/5 border border-white/10 focus:border-white/30 rounded-xl pl-11 pr-4 py-3 text-white text-xs outline-none transition-all"
-                    />
-                  </div>
+                  <Input
+                    aria-label="Search sports"
+                    type="text"
+                    value={sportSearch}
+                    onChange={(e) => setSportSearch(e.target.value)}
+                    placeholder="Search sports"
+                  />
 
-                  <div className="max-h-52 overflow-y-auto pr-1 flex flex-wrap gap-2 custom-scrollbar">
-                    {filteredSports.map(sport => {
+                  <div className="max-h-60 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                    {filteredSports.map((sport) => {
                       const isSelected = sports.includes(sport);
                       return (
                         <button
                           key={sport}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => toggleSport(sport)}
-                          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                            isSelected 
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.2)]' 
-                              : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-slate-200'
+                          className={`min-h-[40px] px-3.5 rounded-full border text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected
+                              ? "border-accent bg-hover text-text"
+                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
                           }`}
                         >
-                          {isSelected && <Check size={12} className="inline mr-1" />}
                           {sport}
                         </button>
                       );
                     })}
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* STEP 6: WHAT DO YOU WANT TO IMPROVE? */}
               {step === 6 && (
-                <motion.div
-                  key="step6"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-4"
-                >
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">Personal Growth & Focus</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight uppercase">WHAT DO YOU WANT TO IMPROVE?</h2>
-                    <p className="text-slate-400 text-xs">Choose the areas you want OneDay to help you improve.</p>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[290px] overflow-y-auto pr-1">
-                      {IMPROVEMENT_FOCUS_OPTIONS.map((opt) => {
-                        const isSelected = improvementFocus.includes(opt.id) || (opt.id === 'something_else' && (improvementFocus.includes('something_else') || improvementFocus.includes('other')));
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => toggleImprovementFocus(opt.id)}
-                            className={`p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer select-none ${
-                              isSelected
-                                ? 'bg-white/15 border-white/40 text-white shadow-[0_0_20px_rgba(255,255,255,0.08)]'
-                                : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200'
-                            }`}
-                          >
-                            <span className="text-xs font-bold uppercase tracking-wider">{opt.label}</span>
-                            <div
-                              className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-all ${
-                                isSelected ? 'bg-white text-black border-white' : 'border-white/20 bg-transparent'
-                              }`}
-                            >
-                              {isSelected && <Check size={12} strokeWidth={3} />}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Conditional Custom Input for Something Else */}
-                    <AnimatePresence>
-                      {(improvementFocus.includes('something_else') || improvementFocus.includes('other')) && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0, y: -4 }}
-                          animate={{ opacity: 1, height: 'auto', y: 0 }}
-                          exit={{ opacity: 0, height: 0, y: -4 }}
-                          transition={{ duration: 0.2 }}
-                          className="pt-1.5 space-y-1.5"
-                        >
-                          <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                            Tell us what you want to improve
-                          </label>
-                          <input
-                            type="text"
-                            value={improvementFocusOther}
-                            onChange={(e) => {
-                              setImprovementFocusOther(e.target.value);
-                              if (improvementValidationError) setImprovementValidationError(null);
-                            }}
-                            placeholder="Tell us what you want to improve..."
-                            className={`w-full bg-white/5 border rounded-2xl px-4 py-3 text-white text-xs font-semibold outline-none transition-all placeholder:text-slate-600 ${
-                              (improvementFocus.includes('something_else') || improvementFocus.includes('other')) && !improvementFocusOther.trim() && improvementValidationError
-                                ? 'border-rose-500/50 focus:border-rose-500 bg-rose-500/[0.04]'
-                                : 'border-white/10 focus:border-white/30'
-                            }`}
-                            autoFocus
-                          />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    {/* Inline Validation Feedback */}
-                    <AnimatePresence>
-                      {improvementValidationError && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.15 }}
-                          className="flex items-center gap-1.5 text-xs font-medium text-rose-400 mt-1 px-1"
-                        >
-                          <AlertCircle size={13} className="shrink-0 text-rose-400" />
-                          <span>{improvementValidationError}</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* STEP 7: Why did you choose OneDay? */}
-              {step === 7 && (
-                <motion.div
-                  key="step7"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-6"
-                >
+                <div className="mt-6 space-y-5">
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">Purpose & Commitment</span>
-                    <h2 className="text-2xl font-black text-white tracking-tight">Why did you choose OneDay?</h2>
-                    <p className="text-slate-400 text-xs">Declare your core intention and commitment (5 – 500 characters).</p>
+                    <h2 className="text-28 font-semibold leading-tight text-text">What do you want to improve?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">Choose one or more areas.</p>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="relative">
-                      <textarea
-                        value={whyOneday}
-                        onChange={(e) => setWhyOneday(e.target.value)}
-                        rows={6}
-                        placeholder="To build unbreakable consistency, eliminate distractions, and master my daily discipline..."
-                        className="w-full bg-white/5 border border-white/10 focus:border-white/30 rounded-2xl p-4 text-white text-sm outline-none transition-all resize-none placeholder:text-slate-600 leading-relaxed"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between px-1">
-                      <div>
-                        {nonSpaceCharCount === 0 ? (
-                          <span className="text-[11px] text-slate-500 font-medium">Please enter at least 5 characters.</span>
-                        ) : nonSpaceCharCount < 5 ? (
-                          <span className="text-[11px] text-amber-400 font-medium">
-                            {5 - nonSpaceCharCount} more character{5 - nonSpaceCharCount === 1 ? "" : "s"} needed (minimum 5)
-                          </span>
-                        ) : totalCharCount > 500 ? (
-                          <span className="text-[11px] text-rose-400 font-bold">
-                            Please keep your response under 500 characters ({totalCharCount - 500} over)
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-                            <Check size={12} /> Valid statement
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className={`text-xs font-bold uppercase tracking-wider ${
-                          totalCharCount > 500
-                            ? "text-rose-400 font-extrabold"
-                            : nonSpaceCharCount >= 5
-                            ? "text-slate-300"
-                            : "text-slate-500"
-                        }`}
-                      >
-                        {totalCharCount} / 500 chars
-                      </div>
-                    </div>
+                    {IMPROVEMENT_FOCUS_OPTIONS.map((opt) => {
+                      const isSelected = improvementFocus.includes(opt.id) || (opt.id === "something_else" && (improvementFocus.includes("something_else") || improvementFocus.includes("other")));
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => toggleImprovementFocus(opt.id)}
+                          className={`w-full min-h-[52px] rounded-control border px-4 py-3 text-left text-15 transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected
+                              ? "border-accent bg-hover text-text"
+                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
-            {/* Footer Navigation */}
-            <div className="flex items-center justify-between pt-6 mt-6 border-t border-white/5">
-              {step > 1 ? (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="px-5 py-3 rounded-xl border border-white/10 text-slate-400 hover:text-white hover:bg-white/5 text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
-                >
-                  <ArrowLeft size={14} /> Back
-                </button>
-              ) : (
-                <div />
-              )}
-
-              <div className="flex items-center gap-2.5">
-                {(step === 4 || step === 5) && (
-                  <button
-                    type="button"
-                    onClick={handleSkip}
-                    className="px-4.5 py-3 rounded-xl border border-white/10 hover:border-white/20 text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer active:scale-95"
-                  >
-                    Skip
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  disabled={saving || checkingEligibility}
-                  className="bg-white text-black hover:bg-slate-200 px-6 py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {saving || checkingEligibility ? (
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                  ) : step === totalSteps ? (
-                    <>Complete <Check size={14} /></>
-                  ) : (
-                    <>Continue <ArrowRight size={14} /></>
+                  {(improvementFocus.includes("something_else") || improvementFocus.includes("other")) && (
+                    <Input
+                      label="Tell us what you want to improve"
+                      type="text"
+                      value={improvementFocusOther}
+                      onChange={(e) => {
+                        setImprovementFocusOther(e.target.value);
+                        if (improvementValidationError) setImprovementValidationError(null);
+                      }}
+                      placeholder="Tell us what you want to improve"
+                      autoFocus
+                    />
                   )}
-                </button>
-              </div>
+
+                  {improvementValidationError && (
+                    <p role="alert" className="text-15 text-error">{improvementValidationError}</p>
+                  )}
+                </div>
+              )}
+
+              {step === 7 && (
+                <div className="mt-6 space-y-5">
+                  <div className="space-y-2">
+                    <h2 className="text-28 font-semibold leading-tight text-text">Why did you choose OneDay?</h2>
+                    <p className="text-15 text-secondary max-w-[65ch]">
+                      Write at least 5 characters. You can use up to 500.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label htmlFor="why-oneday" className="block text-13 font-medium text-text">Your answer</label>
+                    <textarea
+                      id="why-oneday"
+                      value={whyOneday}
+                      onChange={(e) => setWhyOneday(e.target.value)}
+                      rows={6}
+                      placeholder="Write what you want to change and why."
+                      className="w-full rounded-control border border-line bg-bg px-3 py-3 text-15 text-text placeholder:text-secondary outline-none transition-colors duration-200 ease-out focus:border-accent focus:ring-2 focus:ring-accent/30 resize-none leading-6"
+                    />
+                    <div className="flex items-start justify-between gap-3">
+                      <p
+                        role={nonSpaceCharCount > 0 && nonSpaceCharCount < 5 ? "alert" : undefined}
+                        className={`text-13 ${totalCharCount > 500 ? "text-error" : nonSpaceCharCount > 0 && nonSpaceCharCount < 5 ? "text-error" : "text-secondary"}`}
+                      >
+                        {nonSpaceCharCount === 0
+                          ? "Write at least 5 characters."
+                          : nonSpaceCharCount < 5
+                          ? `${5 - nonSpaceCharCount} more character${5 - nonSpaceCharCount === 1 ? "" : "s"} needed.`
+                          : totalCharCount > 500
+                          ? `Keep your answer under 500 characters. You are ${totalCharCount - 500} over.`
+                          : "Good to go."}
+                      </p>
+                      <span className={`shrink-0 text-13 tabular-nums ${totalCharCount > 500 ? "text-error" : "text-secondary"}`}>
+                        {totalCharCount} of 500
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
+
+            <div className="shrink-0 border-t border-line px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-8 space-y-2">
+              <Button
+                type="button"
+                size="lg"
+                fullWidth
+                onClick={handleNext}
+                disabled={saving || checkingEligibility}
+                isLoading={saving || checkingEligibility}
+              >
+                {step === totalSteps ? "Finish" : "Continue"}
+              </Button>
+              {(step > 1 || step === 4 || step === 5) && (
+                <div className="flex items-center justify-between gap-2">
+                  {step > 1 ? (
+                    <Button type="button" variant="ghost" size="md" onClick={handleBack}>
+                      Back
+                    </Button>
+                  ) : <span />}
+                  {(step === 4 || step === 5) && (
+                    <Button type="button" variant="ghost" size="md" onClick={handleSkip}>
+                      Skip
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

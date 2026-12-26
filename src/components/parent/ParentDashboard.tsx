@@ -13,20 +13,6 @@
 //   POST /api/parent-portal/children/:childId/correction-request
 
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  FileText,
-  Loader2,
-  Lock,
-  LogOut,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-  Users,
-} from "lucide-react";
 import { Button } from "../ui/Button";
 import { ParentShell } from "./ParentShell";
 import { ALLOWED_CORRECTION_FIELDS, parentApi } from "../../api/parentClient";
@@ -41,32 +27,9 @@ import {
 import { notifyRouteChange } from "../../utils/routes";
 import { cn } from "../../lib/utils";
 
-function statusTone(value: string) {
-  switch (value) {
-    case "approved":
-    case "active":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
-    case "pending":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-300";
-    case "declined":
-    case "withdrawn":
-    case "restricted":
-    case "deletion_pending":
-    case "failed":
-      return "border-rose-500/30 bg-rose-500/10 text-rose-300";
-    default:
-      return "border-white/10 bg-white/5 text-neutral-300";
-  }
-}
-
 function Pill({ value, label }: { value: string; label?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider",
-        statusTone(value)
-      )}
-    >
+    <span className="text-13 text-secondary">
       {label ?? value.replace(/_/g, " ")}
     </span>
   );
@@ -95,7 +58,6 @@ export function ParentDashboard({
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [withdrawReason, setWithdrawReason] = useState("");
 
-  // Confirmation dialog: Escape closes it and focus starts on the reason field.
   useEffect(() => {
     if (!confirmMode) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,7 +84,7 @@ export function ParentDashboard({
         return list[0]?.childId ?? null;
       });
     } catch (err: any) {
-      setError(err?.message || "We couldn't load your children's accounts.");
+      setError(err?.message || "We couldn't load your linked accounts. Check your connection and try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -135,10 +97,8 @@ export function ParentDashboard({
       const summary = await parentApi.getChildSummary(childId, base ?? null);
       setDetail(summary);
     } catch (err: any) {
-      // The list payload is still valid data from the backend, so keep rendering
-      // it and report that the detail is missing rather than inventing values.
       setDetail(base ?? null);
-      setError(err?.message || "We couldn't load that account's summary.");
+      setError(err?.message || "We couldn't load that account's summary. Try refreshing.");
     } finally {
       setLoadingDetail(false);
     }
@@ -163,8 +123,6 @@ export function ParentDashboard({
   const selected = detail ?? children.find((child) => child.childId === selectedId) ?? null;
   const pendingCards = getPendingApprovalCards(children);
   const progressRows = getProgressRows(selected?.progress);
-  // "disabled" means the backend switched the summary off for this account.
-  // "unavailable" means it sent no summary at all. Neither may show a number.
   const progressState = describeProgressState(selected?.progress);
 
   const refreshAll = async () => {
@@ -186,7 +144,7 @@ export function ParentDashboard({
       setWithdrawReason("");
       await refreshAll();
     } catch (err: any) {
-      setConfirmError(err?.message || "We couldn't record that request. Try again.");
+      setConfirmError(err?.message || "We couldn't record that request. Check your connection and try again.");
     } finally {
       setConfirmBusy(false);
     }
@@ -199,7 +157,7 @@ export function ParentDashboard({
     try {
       await parentApi.requestDataCorrection(selected.childId, [correctionField], correction);
       setCorrection("");
-      setCorrectionNotice("Request sent. Our team will review it and reply by email.");
+      setCorrectionNotice("Request sent. We will review it and reply by email.");
     } catch (err: any) {
       setCorrectionNotice(err?.message || "We couldn't send that request. Try again.");
     } finally {
@@ -216,18 +174,19 @@ export function ParentDashboard({
   return (
     <ParentShell
       title="Parent dashboard"
-      subtitle="Account status, approved progress summary and privacy controls for each child linked to this guardian account."
+      subtitle="Account status, approved progress summary and privacy controls for each child linked to this account."
       email={session.email}
       onLogout={onLogout}
       actions={
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => void refreshAll()}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#292929] px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer"
+          isLoading={refreshing}
         >
-          {refreshing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
           Refresh
-        </button>
+        </Button>
       }
     >
       {pendingCards.length > 0 && (
@@ -235,9 +194,9 @@ export function ParentDashboard({
           {pendingCards.map((card) => (
             <div
               key={card.childId}
-              className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5 flex flex-wrap items-center justify-between gap-3"
+              className="rounded-card border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-3"
             >
-              <p className="text-sm font-semibold text-white">{card.message}</p>
+              <p className="text-15 font-medium text-text">{card.message}</p>
               <Button onClick={() => openConsentReview(card.childId)}>Review and approve</Button>
             </div>
           ))}
@@ -245,23 +204,23 @@ export function ParentDashboard({
       )}
 
       {loading && (
-        <div className="flex items-center gap-3 text-sm text-neutral-400">
-          <Loader2 size={16} className="animate-spin" /> Loading linked accounts…
+        <div className="flex items-center gap-3 text-15 text-secondary">
+          <div className="w-5 h-5 border-2 border-line border-t-text rounded-full animate-spin" />
+          Loading linked accounts...
         </div>
       )}
 
       {error && (
-        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.04] p-4 flex items-start gap-2 text-sm text-rose-200">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}
-        </div>
+        <p role="alert" className="text-15 text-error leading-relaxed max-w-[65ch]">
+          {error}
+        </p>
       )}
 
       {!loading && children.length === 0 && !error && (
-        <div className="rounded-2xl border border-[#292929] bg-[#111111] p-6 text-center space-y-2">
-          <Users size={22} className="mx-auto text-neutral-500" />
-          <p className="text-sm font-semibold text-white">No linked accounts yet</p>
-          <p className="text-xs text-neutral-500 leading-relaxed max-w-sm mx-auto">
-            When a child adds this email to their consent request, their account appears here.
+        <div className="space-y-2">
+          <p className="text-17 font-semibold text-text">No linked accounts yet</p>
+          <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+            When a child adds this email to their approval request, their account appears here.
             Invitations expire after 24 hours.
           </p>
         </div>
@@ -272,14 +231,15 @@ export function ParentDashboard({
           {children.map((child) => (
             <button
               key={child.childId}
+              type="button"
               role="tab"
               aria-selected={child.childId === selectedId}
               onClick={() => setSelectedId(child.childId)}
               className={cn(
-                "min-h-[40px] rounded-xl border px-3 text-[12px] font-semibold transition-colors cursor-pointer",
+                "min-h-[40px] rounded-control border px-3 text-15 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 child.childId === selectedId
-                  ? "border-white/30 bg-white/[0.08] text-white"
-                  : "border-[#292929] text-neutral-400 hover:text-white"
+                  ? "border-accent bg-hover text-text"
+                  : "border-line text-secondary hover:bg-hover hover:text-text"
               )}
             >
               {child.displayName}
@@ -290,18 +250,17 @@ export function ParentDashboard({
 
       {selected && (
         <>
-          {/* A. Child account overview */}
           <section className="space-y-3">
-            <SectionTitle label="Child account" icon={<Users size={14} />} />
-            <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
+            <SectionTitle label="Child account" />
+            <div className="rounded-card border border-line bg-surface p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-black tracking-tight">{selected.displayName}</h2>
-                  <p className="text-[11px] text-neutral-500 mt-1">
+                  <h2 className="text-22 font-semibold leading-tight text-text">{selected.displayName}</h2>
+                  <p className="text-13 text-secondary mt-1">
                     Account created {formatTimestamp(selected.createdAt)}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-3">
                   {selected.decisionPending ? (
                     <Pill value="pending" label="Waiting for approval" />
                   ) : (
@@ -315,71 +274,63 @@ export function ParentDashboard({
             </div>
           </section>
 
-          {/* B. Progress summary */}
           <section className="space-y-3">
-            <SectionTitle label="Progress summary" icon={<CheckCircle2 size={14} />} />
-            <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5">
+            <SectionTitle label="Progress summary" />
+            <div className="rounded-card border border-line bg-surface p-5">
               {loadingDetail && progressState === "unavailable" ? (
-                <div className="flex items-center gap-2 text-[13px] text-neutral-500">
-                  <Loader2 size={14} className="animate-spin" /> Loading the summary…
+                <div className="flex items-center gap-2 text-15 text-secondary">
+                  <div className="w-5 h-5 border-2 border-line border-t-text rounded-full animate-spin" />
+                  Loading the summary...
                 </div>
               ) : progressState === "disabled" ? (
-                <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
-                  <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
-                  <span>
-                    {selected?.progress?.disabledFeature ||
-                      "Progress sharing is turned off for this account right now. OneDay only shows the summary the server is allowed to share."}
-                  </span>
-                </div>
+                <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+                  {selected?.progress?.disabledFeature ||
+                    "Progress sharing is turned off for this account right now. OneDay only shows what it is allowed to share."}
+                </p>
               ) : progressState === "unavailable" ? (
-                <div className="flex items-start gap-3 text-[13px] text-neutral-400 leading-relaxed">
-                  <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
-                  <span>
-                    {selected?.progress?.disabledFeature ||
-                      "No progress summary is available for this account. This is not a zero streak — the server simply did not send a summary."}
-                  </span>
-                </div>
+                <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+                  {selected?.progress?.disabledFeature ||
+                    "No progress summary is available for this account. This is not a zero streak. No summary was shared."}
+                </p>
               ) : progressRows.length === 0 ? (
-                <p className="text-[13px] text-neutral-500">
-                  The server has enabled the summary but hasn't reported any values yet.
+                <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+                  Progress sharing is on, but there are no values to show yet.
                 </p>
               ) : (
-                <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <dl className="divide-y divide-line">
                   {progressRows.map((row) => (
-                    <div key={row.key} className="rounded-xl border border-[#1f1f1f] bg-[#0d0d0d] p-3">
-                      <dt className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                        {row.label}
-                      </dt>
-                      <dd className="mt-1 text-lg font-black tabular-nums text-white">{row.value}</dd>
+                    <div key={row.key} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                      <dt className="text-13 text-secondary">{row.label}</dt>
+                      <dd className="text-17 font-medium tabular-nums text-text text-right">{row.value}</dd>
                     </div>
                   ))}
                 </dl>
               )}
-              <p className="mt-3 text-[11px] text-neutral-600 leading-relaxed">
+              <p className="mt-3 text-13 text-secondary leading-relaxed max-w-[65ch]">
                 Aggregate only. AI Coach conversations, private habit notes and personal content are
                 never included.
               </p>
             </div>
           </section>
 
-          {/* C. Consent management */}
           <section className="space-y-3">
-            <SectionTitle label="Consent" icon={<ShieldCheck size={14} />} />
-            <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
+            <SectionTitle label="Consent" />
+            <div className="rounded-card border border-line bg-surface divide-y divide-line">
               {!selected.decisionPending && (
                 <>
-                  <Row label="Current consent version" value={selected.consent?.version || "—"} />
+                  <Row label="Current consent version" value={selected.consent?.version || "Not reported"} />
                   <Row label="Approval date" value={formatTimestamp(selected.consent?.approvedAt)} />
                 </>
               )}
               <div className="p-5 space-y-3">
-                <p className="text-[13px] text-neutral-400 leading-relaxed">
-                  Withdrawing consent restricts the account immediately. Deleting the account asks our
-                  servers to remove its data.
+                <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+                  Withdrawing consent restricts the account right away. Deleting the account asks
+                  us to remove its data.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="space-y-3">
                   <Button
                     variant="danger"
+                    fullWidth
                     onClick={() => {
                       setConfirmMode("withdraw");
                       setConfirmError(null);
@@ -391,13 +342,13 @@ export function ParentDashboard({
                   </Button>
                   <Button
                     variant="secondary"
+                    fullWidth
                     onClick={() => {
                       setConfirmMode("delete");
                       setConfirmError(null);
                       setConfirmChecked(false);
                     }}
                     disabled={selected.accountStatus === "deleted"}
-                    leftIcon={<Trash2 size={15} />}
                   >
                     Delete account
                   </Button>
@@ -406,27 +357,25 @@ export function ParentDashboard({
             </div>
           </section>
 
-          {/* D. Privacy controls */}
           <section className="space-y-3">
-            <SectionTitle label="Privacy controls" icon={<FileText size={14} />} />
-            <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
+            <SectionTitle label="Privacy controls" />
+            <div className="rounded-card border border-line bg-surface p-5 space-y-4">
               <a
                 href="/privacy"
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#1f1f1f] bg-[#0d0d0d] px-4 py-3 text-[13px] font-semibold text-white hover:border-[#3a3a3a] transition-colors"
+                className="block text-15 font-medium text-text underline underline-offset-4"
               >
                 Read the privacy notice
-                <ChevronRight size={15} className="text-neutral-500" />
               </a>
 
               <div className="space-y-2">
-                <label htmlFor="correction-field" className="block text-[12px] font-semibold text-neutral-300">
+                <label htmlFor="correction-field" className="block text-13 font-medium text-text">
                   Field to correct
                 </label>
                 <select
                   id="correction-field"
                   value={correctionField}
                   onChange={(event) => setCorrectionField(event.target.value)}
-                  className="w-full rounded-xl border border-[#292929] bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-white outline-none focus:border-white/30 transition-colors"
+                  className="w-full min-h-[44px] rounded-control border border-line bg-bg px-3 text-15 text-text outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out"
                 >
                   {ALLOWED_CORRECTION_FIELDS.map((field) => (
                     <option key={field} value={field}>
@@ -434,7 +383,7 @@ export function ParentDashboard({
                     </option>
                   ))}
                 </select>
-                <label htmlFor="correction" className="block text-[12px] font-semibold text-neutral-300">
+                <label htmlFor="correction" className="block text-13 font-medium text-text">
                   Request a data correction
                 </label>
                 <textarea
@@ -444,10 +393,10 @@ export function ParentDashboard({
                   rows={3}
                   maxLength={1000}
                   placeholder="Describe what should be corrected."
-                  className="w-full rounded-xl border border-[#292929] bg-[#0d0d0d] px-3.5 py-3 text-[13px] text-white placeholder-neutral-600 outline-none focus:border-white/30 transition-colors resize-none"
+                  className="w-full rounded-control border border-line bg-bg px-3 py-3 text-15 text-text placeholder:text-secondary outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out resize-none"
                 />
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] text-neutral-600">{correction.length} / 1000</span>
+                  <span className="text-13 text-secondary tabular-nums">{correction.length} of 1000</span>
                   <Button
                     size="sm"
                     variant="secondary"
@@ -459,7 +408,7 @@ export function ParentDashboard({
                   </Button>
                 </div>
                 {correctionNotice && (
-                  <p role="status" className="text-[11px] text-neutral-400">
+                  <p role="status" className="text-15 text-secondary">
                     {correctionNotice}
                   </p>
                 )}
@@ -471,15 +420,14 @@ export function ParentDashboard({
             </div>
           </section>
 
-          {/* E. Account controls */}
           <section className="space-y-3">
-            <SectionTitle label="Account" icon={<Clock size={14} />} />
-            <div className="rounded-2xl border border-[#292929] bg-[#111111] divide-y divide-[#1f1f1f]">
-              <Row label="Signed in as" value={session.email || "—"} />
-              <Row label="Session expires" value={formatTimestamp(session.expiresAt)} />
+            <SectionTitle label="Account" />
+            <div className="rounded-card border border-line bg-surface divide-y divide-line">
+              <Row label="Signed in as" value={session.email || "Not reported"} />
+              <Row label="Sign-in expires" value={formatTimestamp(session.expiresAt)} />
               <div className="p-5">
-                <Button variant="secondary" onClick={onLogout} leftIcon={<LogOut size={15} />}>
-                  Logout
+                <Button variant="secondary" onClick={onLogout}>
+                  Sign out
                 </Button>
               </div>
             </div>
@@ -492,41 +440,39 @@ export function ParentDashboard({
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-title"
-          className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-bg/80 backdrop-blur-md sm:p-4"
         >
-          <div className="w-full max-w-lg rounded-3xl border border-[#292929] bg-[#0d0d0d] p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="space-y-1">
-              <h2 id="confirm-title" className="text-lg font-black tracking-tight text-white">
+          <div className="w-full sm:max-w-lg rounded-t-sheet sm:rounded-sheet border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 space-y-4 max-h-[90dvh] overflow-y-auto">
+            <div className="space-y-2">
+              <h2 id="confirm-title" className="text-22 font-semibold leading-tight text-text">
                 {confirmMode === "withdraw" ? "Withdraw consent" : "Delete account"}
               </h2>
-              <p className="text-[13px] text-neutral-400 leading-relaxed">
-                This affects <span className="text-white font-semibold">{selected.displayName}</span>'s
+              <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+                This affects <span className="text-text font-medium">{selected.displayName}</span>'s
                 account. Read what happens before confirming.
               </p>
             </div>
 
-            <ul className="space-y-2 rounded-xl border border-rose-500/20 bg-rose-500/[0.04] p-4 text-[13px] text-rose-100/90 leading-relaxed">
+            <ul className="space-y-2 rounded-control border border-error/40 bg-bg p-4 text-15 text-secondary leading-relaxed list-disc pl-5">
               {(confirmMode === "withdraw"
                 ? [
-                    "Child access will be restricted immediately.",
-                    "Our servers record the withdrawal against the consent record.",
+                    "Your child loses access right away.",
+                    "We record the withdrawal on the consent record.",
                     "You can contact support later if you want to discuss the account.",
                   ]
                 : [
                     "The account and its data will be scheduled for deletion.",
-                    "Habits, check-ins and coaching history are part of that request.",
-                    "Certain records may be retained where the law requires, such as proof of consent.",
-                    "We only report the deletion as complete once our servers confirm it.",
+                    "Habits, check-ins and coaching history are included.",
+                    "Some records may be kept where the law requires, such as proof of consent.",
+                    "We report deletion as complete only after it is confirmed.",
                   ]
               ).map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {line}
-                </li>
+                <li key={line}>{line}</li>
               ))}
             </ul>
 
             <div className="space-y-2">
-              <label htmlFor="confirm-reason" className="block text-[12px] font-semibold text-neutral-300">
+              <label htmlFor="confirm-reason" className="block text-13 font-medium text-text">
                 Reason (optional)
               </label>
               <input
@@ -536,31 +482,39 @@ export function ParentDashboard({
                 onChange={(event) => setWithdrawReason(event.target.value)}
                 maxLength={300}
                 placeholder={confirmMode === "withdraw" ? "Why are you withdrawing consent?" : "Why should the account be deleted?"}
-                className="w-full min-h-[44px] rounded-xl border border-[#292929] bg-[#111111] px-3.5 text-[13px] text-white placeholder-neutral-600 outline-none focus:border-white/30 transition-colors"
+                className="w-full min-h-[44px] rounded-control border border-line bg-bg px-3 text-15 text-text placeholder:text-secondary outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out"
               />
             </div>
 
-            <label className="flex items-start gap-3 rounded-xl border border-[#292929] bg-[#111111] p-4 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-control border border-line bg-bg p-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={confirmChecked}
                 onChange={(event) => setConfirmChecked(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
               />
-              <span className="text-[13px] text-neutral-300 leading-relaxed">
+              <span className="text-15 text-secondary leading-relaxed">
                 {confirmMode === "withdraw"
-                  ? "I understand this restricts the account immediately."
-                  : "I understand this asks our servers to delete the account and its data."}
+                  ? "I understand this restricts the account right away."
+                  : "I understand this asks us to delete the account and its data."}
               </span>
             </label>
 
             {confirmError && (
-              <p role="alert" className="flex items-start gap-2 text-[11px] text-rose-300">
-                <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {confirmError}
+              <p role="alert" className="text-15 text-error leading-relaxed max-w-[65ch]">
+                {confirmError}
               </p>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="space-y-3">
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => setConfirmMode(null)}
+                disabled={confirmBusy}
+              >
+                Cancel
+              </Button>
               <Button
                 variant="danger"
                 fullWidth
@@ -570,14 +524,6 @@ export function ParentDashboard({
               >
                 {confirmMode === "withdraw" ? "Confirm withdrawal" : "Confirm deletion"}
               </Button>
-              <Button
-                variant="secondary"
-                fullWidth
-                onClick={() => setConfirmMode(null)}
-                disabled={confirmBusy}
-              >
-                Cancel
-              </Button>
             </div>
           </div>
         </div>
@@ -586,20 +532,15 @@ export function ParentDashboard({
   );
 }
 
-function SectionTitle({ label, icon }: { label: string; icon: React.ReactNode }) {
-  return (
-    <h2 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-neutral-500">
-      <span className="text-neutral-600">{icon}</span>
-      {label}
-    </h2>
-  );
+function SectionTitle({ label }: { label: string }) {
+  return <h2 className="text-17 font-semibold text-text">{label}</h2>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4 px-5 py-3.5">
-      <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">{label}</span>
-      <span className="text-right text-[13px] font-semibold text-white capitalize">{value}</span>
+      <span className="text-13 text-secondary">{label}</span>
+      <span className="text-right text-15 font-medium text-text capitalize tabular-nums">{value}</span>
     </div>
   );
 }
@@ -612,24 +553,22 @@ function DeletionStatus({
   onRefresh: () => void;
 }) {
   const copy: Record<string, string> = {
-    requested: "Deletion requested. Our servers are processing it.",
-    processing: "Deletion in progress. We'll report completion only when the backend confirms it.",
-    completed: "Deletion completed and confirmed by our servers.",
-    failed: "The deletion request failed. You can retry or contact support.",
+    requested: "Deletion requested. We are working on it.",
+    processing: "Deletion in progress. We will report it when it is complete.",
+    completed: "Deletion completed and confirmed.",
+    failed: "The deletion request failed. Try again or contact support.",
   };
 
   return (
-    <div className="rounded-xl border border-[#1f1f1f] bg-[#0d0d0d] p-4 space-y-2">
+    <div className="rounded-control border border-line bg-bg p-4 space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12px] font-bold uppercase tracking-wider text-neutral-400">
-          Deletion request
-        </p>
+        <p className="text-15 font-medium text-text">Deletion request</p>
         <Pill value={deletion.status} />
       </div>
-      <p className="text-[13px] text-neutral-400 leading-relaxed">{copy[deletion.status]}</p>
-      <p className="text-[11px] text-neutral-600">
+      <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">{copy[deletion.status]}</p>
+      <p className="text-13 text-secondary">
         Requested {formatTimestamp(deletion.requestedAt)}
-        {deletion.completedAt ? ` · Completed ${formatTimestamp(deletion.completedAt)}` : ""}
+        {deletion.completedAt ? `. Completed ${formatTimestamp(deletion.completedAt)}` : ""}
       </p>
       <Button size="sm" variant="ghost" onClick={onRefresh}>
         Refresh deletion status

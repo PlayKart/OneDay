@@ -179,12 +179,12 @@ function toParentApiError(error: AxiosError): ParentApiError {
   else if (code && CONSENT_ERROR_COPY[code]) friendly = CONSENT_ERROR_COPY[code];
   else if (status === 429) friendly = CONSENT_ERROR_COPY.RATE_LIMITED;
   else if (status === 404 || status === 501)
-    friendly = "That parental feature isn't available on the server right now.";
-  else if (status === 401) friendly = "Your parent session has expired. Request a new sign-in link.";
+    friendly = "That parental feature isn't available right now.";
+  else if (status === 401) friendly = CONSENT_ERROR_COPY.PARENT_SESSION_EXPIRED;
   else if (status === 423 || status === 409)
     friendly = serverMessage || "This request conflicts with the current consent record.";
   else if (status === 503 || status === 502)
-    friendly = "Our servers are busy right now. Please try again in a moment.";
+    friendly = "OneDay is busy right now. Try again in a moment.";
   else if (serverMessage) friendly = serverMessage;
 
   const err: ParentApiError = new Error(friendly);
@@ -202,7 +202,7 @@ function toParentApiError(error: AxiosError): ParentApiError {
 
 function connectionCopy(error: AxiosError): string {
   if (!error.response) return "Check your connection and try again.";
-  return "The server couldn't complete that request.";
+  return "We couldn't complete that request. Try again.";
 }
 
 /**
@@ -296,7 +296,7 @@ parentClient.interceptors.response.use(
 );
 
 export const MISSING_CONSENT_DETAILS_COPY =
-  "The server did not send the consent version or notice hash. Reload the page and try again.";
+  "The consent version or notice details are missing. Reload the page and try again.";
 
 export const CONSENT_NOTICE_MISMATCH_COPY =
   "The consent notice details do not match. Reload the page and try again.";

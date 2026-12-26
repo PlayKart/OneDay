@@ -5,7 +5,6 @@
 // the link's fragment token on arrival (see useParentSession).
 
 import React, { useState } from "react";
-import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { ParentShell } from "./ParentShell";
@@ -50,24 +49,22 @@ export function ParentLoginScreen({
 
   return (
     <ParentShell
-      title="Guardian sign-in"
-      subtitle="A separate, passwordless session for parents and legal guardians. Your child's sign-in is never used here."
+      title="Sign in as a parent"
+      subtitle="Use your email to get a one-time sign-in link. Your child's sign-in is never used here."
       maxWidth="max-w-md"
     >
       {sentTo ? (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300">
-              <Mail size={12} /> Link sent
-            </div>
-            <h1 className="text-xl font-black tracking-tight">Check your email</h1>
-            <p className="text-sm text-neutral-400 leading-relaxed">
-              We sent a sign-in link to <span className="text-white font-semibold">{sentTo}</span>.
+          <div className="space-y-2">
+            <p className="text-13 text-secondary">Link sent</p>
+            <h1 className="text-28 font-semibold leading-tight text-text">Check your email</h1>
+            <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+              We sent a sign-in link to <span className="text-text font-medium">{sentTo}</span>.
               It works once and expires in {PARENT_LOGIN_LINK_TTL_HOURS} hours.
             </p>
-            <p className="text-[11px] text-neutral-600 leading-relaxed">
-              If it doesn't appear in a minute, check your spam folder. Only use the link from this
-              request — an older link will be rejected.
+            <p className="text-13 text-secondary leading-relaxed max-w-[65ch]">
+              If it does not appear in a minute, check your spam folder. Use only the link from this
+              request. An older link will be rejected.
             </p>
           </div>
           <Button variant="secondary" fullWidth onClick={() => setSentTo(null)}>
@@ -77,47 +74,42 @@ export function ParentLoginScreen({
       ) : (
         <form onSubmit={submit} className="space-y-5" noValidate>
           {(expired || error) && (
-            <div
+            <p
               role="alert"
-              className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs font-medium text-amber-200"
+              className="rounded-control border border-error/40 bg-surface px-4 py-3 text-15 text-error"
             >
-              {error || "Your parent session expired. Request a new sign-in link."}
-            </div>
+              {error || "Your sign-in expired. Request a new sign-in link."}
+            </p>
           )}
 
-          <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheck size={18} className="mt-0.5 shrink-0 text-neutral-400" />
-              <p className="text-[13px] text-neutral-400 leading-relaxed">
-                Enter the email address that received the consent invitation. We only send links to
-                addresses tied to an active invitation.
-              </p>
-            </div>
+          <div className="rounded-card border border-line bg-surface p-5 space-y-4">
+            <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+              Enter the email address that received the invitation. We only send links to
+              addresses tied to an active invitation.
+            </p>
             <Input
-              label="Guardian email"
+              label="Email address"
               type="email"
               inputMode="email"
               autoComplete="email"
-              placeholder="guardian@example.com"
+              placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               onBlur={() => setTouched(true)}
-              error={invalid ? "Enter a valid email address." : undefined}
-              leftIcon={<Mail size={15} />}
+              error={invalid ? "Enter a valid email address, such as you@example.com." : undefined}
             />
             <Button
               type="submit"
               size="lg"
               fullWidth
               isLoading={sending}
-              rightIcon={<ArrowRight size={16} />}
             >
               Email me a sign-in link
             </Button>
           </div>
 
-          <p className="text-[11px] text-neutral-600 leading-relaxed text-center">
-            Sign-in links are single-use and expire after {PARENT_LOGIN_LINK_TTL_HOURS} hours. We never
+          <p className="text-13 text-secondary leading-relaxed max-w-[65ch]">
+            Sign-in links work once and expire after {PARENT_LOGIN_LINK_TTL_HOURS} hours. We never
             store them in this browser.
           </p>
         </form>

@@ -24,6 +24,7 @@ import {
 import { toast } from "react-hot-toast";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
+import { Button } from "../ui/Button";
 
 const FAQS = [
   {
@@ -196,7 +197,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
   const handleGoogleLogin = async () => {
     if (!termsAccepted) {
-      toast.error("Please agree to the Terms and Privacy Policy first.");
+      toast.error("Agree to the Terms and Privacy Policy first.");
       return;
     }
     if (authLoading) return;
@@ -228,24 +229,24 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       console.error("[AUTH Error] Google login failed:", error);
       const code = String(error?.code || "");
       if (code === "auth/unauthorized-domain") {
-        toast.error(`Please add ${window.location.hostname} to your Firebase authorized domains.`);
+        toast.error(`We could not sign you in because this site is not on the allowed list. Add ${window.location.hostname} to the Firebase authorized domains, then try again.`);
       } else if (code === "auth/popup-blocked") {
         toast.error(
           window.self !== window.top
             ? "The preview frame blocks the sign-in popup. Open the app in its own browser tab, then try again."
-            : "Popup blocked by browser. Please allow popups or try again."
+            : "Your browser blocked the sign-in popup. Allow popups for this site, then try again."
         );
       } else if (code === "auth/popup-closed-by-user") {
-        toast.error("Sign-in cancelled.");
+        toast.error("Sign-in was closed before it finished. Try again.");
       } else if (
         code === "auth/operation-not-supported-in-this-environment" ||
         code === "auth/web-storage-unsupported"
       ) {
-        toast.error("This browser blocks Google sign-in. Open the app in a normal browser tab.");
+        toast.error("This browser blocks Google sign-in. Open the app in a normal browser tab and try again.");
       } else if (code === "auth/operation-not-allowed") {
-        toast.error("Google sign-in is turned off for this Firebase project. Turn it on in the Firebase console.");
+        toast.error("Google sign-in is turned off for this project. Turn it on in the Firebase console, then try again.");
       } else {
-        toast.error(error.message || "Google Login failed. Please retry.");
+        toast.error("We could not sign you in. Check your connection and try again.");
       }
     } finally {
       setAuthLoading(false);
@@ -254,7 +255,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
   const handleGuestLogin = async () => {
     if (!termsAccepted) {
-      toast.error("Please agree to the Terms and Privacy Policy first.");
+      toast.error("Agree to the Terms and Privacy Policy first.");
       return;
     }
     if (authLoading) return;
@@ -275,7 +276,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       if (synced) {
         setShowAuthModal(false);
         onLoginSuccess?.();
-        toast.success("Welcome, Guest");
+        toast.success("Signed in as a guest");
       }
     } catch (error: any) {
       console.error("[Auth Error] Guest login failed:", error);
@@ -287,12 +288,12 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
         guestMessage.includes("ADMIN_ONLY_OPERATION")
       ) {
         toast.error(
-          "Guest sign-in is off for this Firebase project. Turn on the Anonymous sign-in method, or continue with Google."
+          "Guest sign-in is turned off for this project. Turn on anonymous sign-in, or sign in with Google."
         );
       } else if (guestCode === "auth/unauthorized-domain") {
-        toast.error(`Please add ${window.location.hostname} to your Firebase authorized domains.`);
+        toast.error(`We could not sign you in because this site is not on the allowed list. Add ${window.location.hostname} to the Firebase authorized domains, then try again.`);
       } else {
-        toast.error(guestMessage || "Guest login failed.");
+        toast.error("We could not start a guest session. Check your connection and try again.");
       }
     } finally {
       setAuthLoading(false);
@@ -1059,12 +1060,13 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
           {/* AUTH MODAL */}
           <AnimatePresence>
             {showAuthModal && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                <motion.div 
+              <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
+                <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="absolute inset-0 bg-black/85 backdrop-blur-md"
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="absolute inset-0 bg-bg/80 backdrop-blur-md"
                   onClick={() => {
                     if (!authLoading) {
                       setShowAuthModal(false);
@@ -1073,115 +1075,104 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                     }
                   }}
                 />
-                
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                  transition={{ duration: 0.2 }}
-                  className="relative bg-[#0c0c0e] border border-white/10 rounded-3xl p-7 md:p-9 max-w-md w-full shadow-2xl space-y-6 z-10"
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Sign in to OneDay"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="relative z-10 w-full sm:max-w-md min-h-[70dvh] sm:min-h-0 sm:max-h-[90dvh] bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 flex flex-col text-left"
                 >
-                  <div className="flex flex-col items-center gap-3 text-center pb-2 select-none">
-                    <MonolithLogo size={44} />
-                    <div className="space-y-1">
-                      <h3 className="text-lg font-bold tracking-tight text-white">OneDay</h3>
-                      <p className="text-zinc-500 text-[11px] font-mono uppercase tracking-widest">
-                        {!termsAccepted ? "Step 1: Agreement" : "Step 2: Sign In"}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="text-13 text-secondary">OneDay</p>
 
                   {!termsAccepted ? (
-                    <div className="space-y-4">
-                      <div className="text-xs text-zinc-300 space-y-2 leading-relaxed">
-                        <p className="font-semibold text-white">Terms & Policies Consent</p>
-                        <p className="text-zinc-400">
-                          Before proceeding to create or access your OneDay system, please review and agree to our Terms & Conditions and Privacy Policy.
-                        </p>
-                      </div>
+                    <div className="flex-1 flex flex-col pt-6">
+                      <h2 className="text-28 font-semibold leading-tight text-text">
+                        Do you agree to the Terms and Privacy Policy?
+                      </h2>
+                      <p className="mt-3 text-15 text-secondary max-w-[65ch]">
+                        Read both, then tick the box to continue.
+                      </p>
 
-                      <div className="flex items-start gap-3 text-left bg-zinc-950/80 border border-white/10 rounded-xl p-3.5">
-                        <input 
-                          type="checkbox" 
+                      <label className="mt-6 flex items-start gap-3 rounded-control border border-line bg-bg p-4 cursor-pointer">
+                        <input
+                          type="checkbox"
                           id="agree-policies"
                           checked={isChecked}
                           onChange={(e) => setIsChecked(e.target.checked)}
-                          className="mt-1 w-4 h-4 rounded border-zinc-700 bg-black text-white focus:ring-0 cursor-pointer accent-white"
+                          className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)] cursor-pointer"
                         />
-                        <label htmlFor="agree-policies" className="text-[11px] text-zinc-400 leading-normal cursor-pointer select-none">
-                          I have read and agree to the{" "}
-                          <a
-                            href="/terms"
-                            className="text-white hover:underline font-semibold cursor-pointer inline-block"
-                          >
+                        <span className="text-15 text-secondary leading-relaxed">
+                          I agree to the{" "}
+                          <a href="/terms" className="text-text underline">
                             Terms
                           </a>{" "}
                           and{" "}
-                          <a
-                            href="/privacy"
-                            className="text-white hover:underline font-semibold cursor-pointer inline-block"
-                          >
-                            Privacy
-                          </a>.
-                        </label>
-                      </div>
+                          <a href="/privacy" className="text-text underline">
+                            Privacy Policy
+                          </a>
+                          .
+                        </span>
+                      </label>
 
-                      <button
-                        onClick={() => {
-                          if (isChecked) {
-                            setTermsAccepted(true);
-                          }
-                        }}
-                        disabled={!isChecked}
-                        className="w-full bg-white text-black font-semibold py-3.5 rounded-full hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all text-xs uppercase tracking-wider cursor-pointer shadow-lg"
-                      >
-                        Accept & Continue
-                      </button>
+                      <div className="mt-auto pt-8">
+                        <Button
+                          size="lg"
+                          fullWidth
+                          onClick={() => {
+                            if (isChecked) {
+                              setTermsAccepted(true);
+                            }
+                          }}
+                          disabled={!isChecked}
+                        >
+                          Agree and continue
+                        </Button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <div className="space-y-2.5">
-                        <button 
+                    <div className="flex-1 flex flex-col pt-6">
+                      <h2 className="text-28 font-semibold leading-tight text-text">
+                        How do you want to sign in?
+                      </h2>
+                      <p className="mt-3 text-15 text-secondary max-w-[65ch]">
+                        Use a Google account, or continue as a guest.
+                      </p>
+
+                      <div className="mt-auto pt-8 space-y-3">
+                        <Button
+                          size="lg"
+                          fullWidth
                           onClick={handleGoogleLogin}
                           disabled={authLoading}
-                          className="w-full bg-white text-black font-semibold py-3.5 rounded-full flex items-center justify-center gap-2.5 hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all text-xs tracking-tight cursor-pointer shadow-lg"
+                          isLoading={authLoading}
                         >
-                          {authLoading ? (
-                            <Loader2 size={16} className="animate-spin text-black" />
-                          ) : (
-                            <svg viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#000000"/>
-                              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#000000"/>
-                              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#000000"/>
-                              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#000000"/>
-                            </svg>
-                          )}
-                          {authLoading ? "Authenticating..." : "Continue with Google"}
-                        </button>
-
-                        <button 
+                          {authLoading ? "Signing in..." : "Continue with Google"}
+                        </Button>
+                        <Button
+                          size="lg"
+                          fullWidth
+                          variant="secondary"
                           onClick={handleGuestLogin}
                           disabled={authLoading}
-                          className="w-full bg-zinc-900 border border-white/10 text-white font-semibold py-3.5 rounded-full flex items-center justify-center gap-2.5 hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed transition-all text-xs tracking-tight cursor-pointer"
+                          isLoading={authLoading}
                         >
-                          {authLoading ? (
-                            <Loader2 size={16} className="animate-spin text-white" />
-                          ) : (
-                            <User size={16} />
-                          )}
-                          {authLoading ? "Authenticating..." : "Continue as Guest"}
-                        </button>
+                          {authLoading ? "Signing in..." : "Continue as guest"}
+                        </Button>
+                        {!authLoading && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="md"
+                            fullWidth
+                            onClick={() => setTermsAccepted(false)}
+                          >
+                            Back
+                          </Button>
+                        )}
                       </div>
-
-                      {!authLoading && (
-                        <button
-                          type="button"
-                          onClick={() => setTermsAccepted(false)}
-                          className="w-full text-center text-[11px] text-zinc-500 hover:text-white transition-colors cursor-pointer block pt-1"
-                        >
-                          ← Back to Terms
-                        </button>
-                      )}
                     </div>
                   )}
                 </motion.div>

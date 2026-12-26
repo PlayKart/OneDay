@@ -10,7 +10,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { signOut } from "firebase/auth";
-import { LogOut } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import { ConsentShell } from "./ConsentShell";
 import { ParentalConsentForm } from "./ParentalConsentForm";
@@ -23,6 +22,7 @@ import {
   ParentalRestrictedScreen,
   ParentalStatusError,
 } from "./ParentalAccessScreens";
+import { Button } from "../ui/Button";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
 import type { ConsentRequestInput, ParentalConsentSnapshot } from "../../types/parental";
 import {
@@ -136,20 +136,18 @@ export function MinorDobConsentFlow({
 
   if (loading && !snapshot && !statusError) {
     return (
-      <div className="fixed inset-0 z-[280] flex flex-col items-center justify-center gap-4 bg-[#0d0d0d] px-6 text-center">
-        <div className="w-8 h-8 border-2 border-white/10 border-t-white rounded-full animate-spin" />
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
-          Checking your account…
-        </p>
+      <div className="fixed inset-0 z-[280] flex flex-col items-start justify-center gap-4 bg-bg px-6">
+        <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
+        <p className="text-15 text-secondary">Checking your account...</p>
       </div>
     );
   }
 
   if (!snapshot) {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalStatusError
-          message={statusError || "We couldn't confirm your account status."}
+          message={statusError || "We couldn't confirm your account status. Try again."}
           onRetry={() => void loadStatus()}
           onSignOut={handleSignOut}
           retrying={refreshing}
@@ -162,7 +160,7 @@ export function MinorDobConsentFlow({
 
   if (access === "manual_review" || isManualReviewSnapshot(snapshot)) {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalManualReviewScreen
           snapshot={snapshot}
           accountId={accountId}
@@ -175,7 +173,7 @@ export function MinorDobConsentFlow({
 
   if (access === "minor_features_disabled" || areMinorFeaturesDisabled(snapshot)) {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalMinorFeaturesDisabledScreen onSignOut={handleSignOut} />
       </div>
     );
@@ -183,7 +181,7 @@ export function MinorDobConsentFlow({
 
   if (access === "ineligible") {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalIneligibleScreen onSignOut={handleSignOut} />
       </div>
     );
@@ -191,7 +189,7 @@ export function MinorDobConsentFlow({
 
   if (access === "declined") {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalRestrictedScreen snapshot={snapshot} onSignOut={handleSignOut} />
       </div>
     );
@@ -199,7 +197,7 @@ export function MinorDobConsentFlow({
 
   if (access === "guest_restricted") {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalGuestRestrictedScreen
           onSignOut={handleSignOut}
           onCreateAccount={handleSignOut}
@@ -216,9 +214,9 @@ export function MinorDobConsentFlow({
     access === "missing_dob"
   ) {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ParentalStatusError
-          message="We couldn't confirm what this account needs right now. Access stays locked."
+          message="We couldn't confirm what this account needs right now. Access stays locked. Try again or sign out."
           onRetry={() => void refreshStatus()}
           onSignOut={handleSignOut}
           retrying={refreshing}
@@ -230,16 +228,14 @@ export function MinorDobConsentFlow({
   const approved = access === "allow" || snapshot.status === "approved";
   const hasRequest = Boolean(requestedEmail) || submitted || hasConsentRequest(snapshot);
 
-  // On reload, pending_guardian with no request shows the email form again.
   if (!hasRequest && !approved) {
     return (
-      <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
         <ConsentShell
-          eyebrow="Guardian approval"
-          title="We need parental verification."
-          description="You're under 18, so we ask a parent or legal guardian to approve your account before you continue. Your features stay locked until then."
+          title="Your parent needs to approve your account"
+          description="You're under 18, so a parent or guardian must approve your account before you continue. Your features stay locked until then."
         >
-          <p className="text-[11px] text-neutral-500">Date of birth: {dob}</p>
+          <p className="text-13 text-secondary">Date of birth: {dob}</p>
           <ParentalConsentForm
             emailLabel="Parent or guardian's email"
             childEmail={childEmail}
@@ -247,13 +243,9 @@ export function MinorDobConsentFlow({
             submitting={submitting}
             error={error}
           />
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-          >
-            <LogOut size={12} /> Sign out
-          </button>
+          <Button type="button" variant="ghost" size="md" onClick={handleSignOut}>
+            Sign out
+          </Button>
         </ConsentShell>
       </div>
     );
@@ -261,26 +253,26 @@ export function MinorDobConsentFlow({
 
   const sentConfirmed = invitationOutcome === "sent";
   const title = approved
-    ? "Your guardian approved your account"
+    ? "Your parent approved your account"
     : sentConfirmed
     ? "Invitation sent"
     : invitationOutcome === "failed"
     ? "The invitation email did not send"
-    : "Waiting for parental approval";
+    : "Waiting for your parent to approve";
 
   const description = approved
-    ? "Our servers recorded the approval."
+    ? "Your account is approved. You can continue now."
     : sentConfirmed
     ? `We sent a private approval link${
-        requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your guardian"
+        requestedEmail ? ` to ${maskEmail(requestedEmail)}` : " to your parent"
       }.`
     : invitationOutcome === "failed"
     ? "Your request was saved, but we could not send the email. Use Resend invitation to try again."
     : "Your account stays paused until a parent or guardian decides.";
 
   return (
-    <div className="fixed inset-0 z-[280] overflow-y-auto bg-[#0d0d0d]">
-      <ConsentShell eyebrow="Guardian approval" title={title} description={description}>
+    <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
+      <ConsentShell title={title} description={description}>
         <ParentalInvitationStatus
           snapshot={snapshot}
           onRefresh={() => void refreshStatus()}
@@ -292,13 +284,9 @@ export function MinorDobConsentFlow({
           deliveryError={invitationOutcome === "failed"}
           onContinue={approved ? onDone : undefined}
         />
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-        >
-          <LogOut size={12} /> Sign out
-        </button>
+        <Button type="button" variant="ghost" size="md" onClick={handleSignOut}>
+          Sign out
+        </Button>
       </ConsentShell>
     </div>
   );

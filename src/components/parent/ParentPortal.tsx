@@ -11,7 +11,6 @@
 // screen.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, ShieldAlert } from "lucide-react";
 import { useParentSession } from "../../hooks/useParentSession";
 import { PARENT_CSRF_FAILED_EVENT, PARENT_SESSION_EXPIRED_EVENT } from "../../api/parentClient";
 import { ParentLoginScreen } from "./ParentLoginScreen";
@@ -157,11 +156,9 @@ export function ParentPortal() {
 
   if (status === "checking") {
     return (
-      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center gap-3">
-        <Loader2 size={18} className="animate-spin text-neutral-500" />
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-          Checking guardian session
-        </span>
+      <div className="min-h-[100dvh] bg-bg text-text flex flex-col items-start justify-center gap-4 px-6">
+        <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
+        <span className="text-15 text-secondary">Checking your account...</span>
       </div>
     );
   }
@@ -171,11 +168,9 @@ export function ParentPortal() {
   // yet, because the client would refuse to send it without the token.
   if (status === "authenticated_initializing_csrf") {
     return (
-      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center gap-3">
-        <Loader2 size={18} className="animate-spin text-neutral-500" />
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-          Securing your guardian session
-        </span>
+      <div className="min-h-[100dvh] bg-bg text-text flex flex-col items-start justify-center gap-4 px-6">
+        <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
+        <span className="text-15 text-secondary">Securing your sign-in...</span>
       </div>
     );
   }
@@ -184,21 +179,20 @@ export function ParentPortal() {
   if (status === "csrf_unavailable") {
     return (
       <ParentShell
-        title="Security check unavailable"
-        subtitle="Your guardian session is open, but the security check did not finish. Approving, declining, withdrawing or deleting stays locked until it does."
+        title="We couldn't finish the security check"
+        subtitle="You are signed in, but the security check did not finish. You cannot approve, decline, withdraw or delete until it does."
         maxWidth="max-w-md"
       >
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5 space-y-4">
-          <p className="flex items-start gap-2 text-[13px] text-amber-100 leading-relaxed">
-            <ShieldAlert size={16} className="mt-0.5 shrink-0" />
-            {error || "We couldn't finish the security check for your guardian session."}
+        <div className="space-y-4">
+          <p role="alert" className="text-15 text-error leading-relaxed max-w-[65ch]">
+            {error || "We couldn't finish the security check. Try again."}
           </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button size="lg" fullWidth onClick={() => void retryCsrf()}>
-              Retry security check
-            </Button>
+          <div className="space-y-3">
             <Button size="lg" variant="secondary" fullWidth onClick={handleLogout}>
               Sign out
+            </Button>
+            <Button size="lg" fullWidth onClick={() => void retryCsrf()}>
+              Try again
             </Button>
           </div>
         </div>
@@ -221,18 +215,18 @@ export function ParentPortal() {
     if (route === "consent") {
       return (
         <ParentShell
-          title="Guardian sign-in required"
-          subtitle="Reviewing a consent request needs a guardian session. Sign in with the email that received the invitation."
+          title="Sign in to review this request"
+          subtitle="Reviewing an approval request needs a parent or guardian sign-in. Use the email that received the invitation."
           maxWidth="max-w-md"
         >
-          <div className="rounded-2xl border border-[#292929] bg-[#111111] p-5 space-y-3">
-            <p className="text-[13px] text-neutral-400 leading-relaxed">
-              The invitation link signs you in automatically when you open it from your email. If you
-              opened this page directly, request a new link — links expire after 24 hours and work
-              once.
+          <div className="space-y-4">
+            <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
+              The invitation link signs you in automatically when you open it from your email. If
+              you opened this page directly, request a new link. Links expire after 24 hours and
+              work once.
             </p>
             <Button size="lg" fullWidth onClick={() => navigate(PARENT_ROUTE_PATHS.login)}>
-              Go to guardian sign-in
+              Go to sign in
             </Button>
           </div>
         </ParentShell>
@@ -243,7 +237,7 @@ export function ParentPortal() {
       <ParentLoginScreen
         onSendLink={signIn}
         initialEmail={suggestedEmail}
-        error={sessionExpired ? "Your parent session expired. Request a new sign-in link." : error}
+        error={sessionExpired ? "Your sign-in expired. Request a new sign-in link." : error}
         expired={status === "expired" || sessionExpired}
       />
     );
