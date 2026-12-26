@@ -164,19 +164,19 @@ describe("New-user onboarding · backend branch decisions", () => {
 });
 
 describe("Parental flow copy and guard codes", () => {
-  it("uses the exact required messages for new and existing users", () => {
-    assert.equal(PARENTAL_FLOW_COPY.newMinorVerificationTitle, "We need parental verification.");
+  it("uses the plain messages for new and existing users", () => {
+    assert.equal(PARENTAL_FLOW_COPY.newMinorVerificationTitle, "Your parent needs to approve your account");
     assert.equal(
       PARENTAL_FLOW_COPY.existingMinorNoticeTitle,
-      "We need parent verification for you to use OneDay."
+      "Your parent needs to approve your account"
     );
     assert.equal(
       PARENTAL_FLOW_COPY.newMinorDeclinedTitle,
-      "Sorry, your parent didn't accept, so you can't use OneDay."
+      "Your parent did not approve your account"
     );
     assert.equal(
       PARENTAL_FLOW_COPY.existingMinorDeclinedTitle,
-      "Your request was rejected, you can't use OneDay."
+      "Your parent did not approve your account"
     );
   });
 

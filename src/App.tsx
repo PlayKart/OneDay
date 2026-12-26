@@ -399,7 +399,7 @@ function AppContent() {
         variant="calibrating"
         status="syncing"
         persistent={true}
-        buttonText="Initializing..."
+        buttonText="Setting up OneDay"
         onAction={() => {}}
       />
     );
@@ -513,7 +513,7 @@ function AppContent() {
         status={backendError ? "error" : "syncing"}
         errorMessage={backendError ? getAuthErrorMessage(backendError) : null}
         persistent={true}
-        buttonText="Retry Sync"
+        buttonText="Try again"
         onRetry={async () => {
           console.log("[SYNC] Retrying sync from loading screen...");
           useStore.setState({ backendError: null, loading: false, profileSynced: false });

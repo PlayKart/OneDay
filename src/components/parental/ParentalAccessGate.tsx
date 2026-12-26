@@ -119,11 +119,9 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
 
   if (state === "idle" || (state === "loading" && !snapshot)) {
     return (
-      <div className="min-h-[100dvh] bg-[#000000] flex flex-col items-center justify-center gap-4 text-white">
-        <div className="w-8 h-8 border-2 border-white/10 border-t-white rounded-full animate-spin" />
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-          Checking your account…
-        </p>
+      <div className="min-h-[100dvh] bg-bg flex flex-col items-start justify-center gap-4 px-6 text-text">
+        <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
+        <p className="text-15 text-secondary">Checking your account...</p>
       </div>
     );
   }
@@ -146,7 +144,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
     }
     return (
       <ParentalStatusError
-        message={error || "We couldn't reach our servers."}
+        message={error || "We couldn't reach OneDay. Check your connection and try again."}
         onRetry={() => void refresh()}
         onSignOut={handleSignOut}
         retrying={refreshing}
@@ -244,7 +242,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
       // value the frontend does not know, and it stays locked on purpose.
       return (
         <ParentalStatusError
-          message="We could not confirm whether this account may use OneDay. Access stays locked until our servers give a clear answer."
+          message="We could not confirm whether this account can use OneDay. Access stays locked. Try again or sign out."
           onRetry={() => void refresh()}
           onSignOut={handleSignOut}
           retrying={refreshing}

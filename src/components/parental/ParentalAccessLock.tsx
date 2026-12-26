@@ -7,7 +7,6 @@
 // account). Nothing on this screen grants access.
 
 import React from "react";
-import { LogOut, RefreshCw } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ConsentShell } from "./ConsentShell";
 import {
@@ -30,7 +29,6 @@ export interface ParentalAccessLockProps {
   onCreateAccount: () => void;
   onRetry: () => void;
   retrying?: boolean;
-  /** Optional DOB correction path, used where the session can save a new date. */
   onSaveDob?: (dob: string) => Promise<void>;
 }
 
@@ -81,13 +79,13 @@ export function ParentalAccessLock({
       );
     case "pending":
       return (
-        <ConsentShell eyebrow="Guardian approval" title={copy.title} description={copy.description}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button size="lg" onClick={onRetry} isLoading={retrying} leftIcon={<RefreshCw size={15} />}>
-              Refresh status
-            </Button>
-            <Button size="lg" variant="secondary" onClick={onSignOut} leftIcon={<LogOut size={15} />}>
+        <ConsentShell title={copy.title} description={copy.description}>
+          <div className="space-y-3">
+            <Button size="lg" fullWidth variant="secondary" onClick={onSignOut}>
               Sign out
+            </Button>
+            <Button size="lg" fullWidth onClick={onRetry} isLoading={retrying}>
+              Refresh status
             </Button>
           </div>
         </ConsentShell>

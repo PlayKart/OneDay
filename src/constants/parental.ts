@@ -117,11 +117,11 @@ export const CONSENT_NOTICE_SECTIONS: ConsentNoticeSection[] = [
 
 /** Exact child-facing copy for each step of the login and consent flow. */
 export const PARENTAL_FLOW_COPY = {
-  newMinorVerificationTitle: "We need parental verification.",
-  existingMinorNoticeTitle: "We need parent verification for you to use OneDay.",
-  newMinorDeclinedTitle: "Sorry, your parent didn't accept, so you can't use OneDay.",
-  existingMinorDeclinedTitle: "Your request was rejected, you can't use OneDay.",
-  deletionRequestReceived: "We received your deletion request. Our team will review it.",
+  newMinorVerificationTitle: "Your parent needs to approve your account",
+  existingMinorNoticeTitle: "Your parent needs to approve your account",
+  newMinorDeclinedTitle: "Your parent did not approve your account",
+  existingMinorDeclinedTitle: "Your parent did not approve your account",
+  deletionRequestReceived: "We received your deletion request. We will review it.",
 } as const;
 
 /** Confirmation shown before a date of birth that makes the user under 18 is saved. */
@@ -164,22 +164,22 @@ export const PARENTAL_ACCESS_COPY: Record<
   PARENTAL_ACCESS_GUEST_RESTRICTED: {
     title: "Create an account to continue",
     description:
-      "Guest sessions cannot use personal features. Create a free OneDay account and confirm your date of birth to continue. If you are under 18, a parent or guardian must approve the account first.",
+      "Guest sessions cannot use personal features. Create a free OneDay account and add your date of birth to continue. If you are under 18, a parent or guardian must approve the account first.",
   },
   PARENTAL_ACCESS_NOT_CLASSIFIED: {
     title: "We can't confirm your account type yet",
     description:
-      "Your account is not classed as an adult or a minor yet, so personal features stay locked. Retry the check. If it keeps happening, contact support.",
+      "Your account is not marked as an adult or a minor yet, so personal features stay locked. Try again. If it keeps happening, contact support.",
   },
   PARENTAL_ACCESS_DOB_REQUIRED: {
-    title: "We need your date of birth",
+    title: "What's your date of birth?",
     description:
-      "Your date of birth is missing or not valid, so we can't tell whether guardian approval is needed. Correct it to continue. Access stays paused until then.",
+      "Your date of birth is missing or not valid, so we can't tell whether parent approval is needed. Add the correct date to continue. Access stays locked until then.",
   },
   PARENTAL_ACCESS_CONSENT_PENDING: {
-    title: "Waiting for parental approval",
+    title: "Waiting for your parent to approve",
     description:
-      "A parent or guardian still has to approve this account. Personal features stay locked until our servers record that approval.",
+      "A parent or guardian still has to approve this account. Personal features stay locked until they approve.",
   },
   PARENTAL_ACCESS_INELIGIBLE: {
     title: "OneDay is for ages 10 and older",
@@ -187,19 +187,19 @@ export const PARENTAL_ACCESS_COPY: Record<
       "This account is below the minimum age, so it cannot use personal features. A parent or guardian can ask us to correct the date of birth.",
   },
   PARENTAL_ACCESS_CONSENT_WITHDRAWN: {
-    title: "Guardian consent was withdrawn",
+    title: "Your parent withdrew approval",
     description:
-      "The guardian who approved this account has since withdrawn consent. Access is paused and the account stays restricted.",
+      "The parent or guardian who approved this account has since withdrawn approval. Access is paused and the account stays restricted.",
   },
   PARENTAL_ACCESS_ACCOUNT_RESTRICTED: {
     title: "This account is restricted",
     description:
-      "This account cannot use OneDay while it is restricted. You can request account deletion or contact support.",
+      "This account cannot use OneDay while it is restricted. You can ask us to delete the account or contact support.",
   },
   PARENTAL_ACCESS_DELETION_PENDING: {
     title: "Deletion request received",
     description:
-      "We received a deletion request for this account. It stays locked while our team reviews it. We only report the account as deleted after our servers confirm it.",
+      "We received a deletion request for this account. It stays locked while we review it. We report the account as deleted only after it is confirmed.",
   },
   PARENTAL_ACCESS_MINOR_FEATURES_DISABLED: {
     title: "This feature is turned off for minors",
@@ -209,12 +209,12 @@ export const PARENTAL_ACCESS_COPY: Record<
   PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED: {
     title: "This feature is not available for this account",
     description:
-      "OneDay keeps this feature locked for this account. No refresh or direct link will unlock it.",
+      "OneDay keeps this feature locked for this account. Refreshing or opening a direct link will not unlock it.",
   },
   PARENTAL_ACCESS_CHECK_FAILED: {
     title: "We couldn't confirm your account status",
     description:
-      "The account check did not finish, so access stays locked. Retry in a moment, or sign out and back in.",
+      "The account check did not finish, so access stays locked. Try again in a moment, or sign out and sign back in.",
   },
 };
 
@@ -231,42 +231,42 @@ export const MINOR_FEATURES_DISABLED_COPY = {
 /** Friendly copy for backend error codes returned by the consent endpoints. */
 export const CONSENT_ERROR_COPY: Record<string, string> = {
   GUARDIAN_EMAIL_MUST_DIFFER:
-    "Enter a different email. The parent email must not be the child's own email address.",
+    "Use a different email. The parent email must not be your own email address.",
   GUARDIAN_EMAIL_REQUIRED: "Enter your parent or guardian's email address.",
-  INVALID_GUARDIAN_EMAIL: "Enter a valid email address for your parent or guardian.",
+  INVALID_GUARDIAN_EMAIL: "Enter a valid email address for your parent or guardian, such as parent@gmail.com.",
   INVALID_GUARDIAN_NAME: "Enter a valid name for your parent or guardian, or leave it empty.",
   INVALID_GUARDIAN_RELATIONSHIP:
     "Choose a valid relationship, or leave it empty.",
   ACCOUNT_INELIGIBLE: "OneDay is for ages 10 and older.",
-  CONSENT_NOT_REQUIRED: "This account does not need guardian approval.",
-  DOB_REQUIRED: "Add your date of birth before you ask for guardian approval.",
+  CONSENT_NOT_REQUIRED: "This account does not need parent approval.",
+  DOB_REQUIRED: "Add your date of birth before you ask for parent approval.",
   PARENTAL_CONSENT_PENDING:
     "A parent or guardian must approve this account before you can continue.",
   ONBOARDING_PROFILE_REQUIRED:
-    "Finish onboarding before you correct your date of birth.",
+    "Finish your profile before you change your date of birth.",
   PARENTAL_CONSENT_SCHEMA_UNAVAILABLE:
-    "The date-of-birth check is unavailable right now. Try again shortly.",
+    "We can't check your date of birth right now. Try again in a moment.",
   RESEND_LIMIT_REACHED:
-    "You have reached the limit of 5 invitations in 24 hours. Try again once the window resets.",
+    "You reached the limit of 5 invitations in 24 hours. Try again after the window resets.",
   NO_CONSENT_REQUEST:
-    "There is no consent request to review. Ask your child to send a new invitation.",
+    "There is no approval request to review. Ask your child to send a new invitation.",
   CONSENT_REQUEST_EXPIRED:
-    "This consent request has expired. Ask your child to send a new invitation.",
+    "This approval request expired. Ask your child to send a new invitation.",
   NO_PENDING_CONSENT_REQUEST:
-    "There is no pending consent request to resend.",
-  INVITATION_EXPIRED: "This invitation has expired. Send a new one to continue.",
-  INVITATION_ALREADY_DECIDED: "A decision has already been recorded for this invitation.",
-  CONSENT_ALREADY_DECIDED: "A decision has already been recorded for this request.",
-  CONSENT_ALREADY_APPROVED: "Consent is already approved for this account.",
+    "There is no pending request to resend.",
+  INVITATION_EXPIRED: "This invitation expired. Send a new one to continue.",
+  INVITATION_ALREADY_DECIDED: "A decision was already recorded for this invitation.",
+  CONSENT_ALREADY_DECIDED: "A decision was already recorded for this request.",
+  CONSENT_ALREADY_APPROVED: "This account is already approved.",
   GUARDIAN_MISMATCH:
-    "This parent email does not match the invitation. Use the email address that received the invitation.",
+    "This email does not match the invitation. Use the email address that received the invitation.",
   GUARDIAN_NAME_REQUIRED: "Enter your parent or guardian's full name.",
-  RELATIONSHIP_REQUIRED: "Choose how this guardian is related to you.",
-  PARENT_SESSION_EXPIRED: "Your parent session has expired. Request a new sign-in link.",
-  PARENT_SESSION_REVOKED: "This parent session is no longer valid. Sign in again.",
-  FORBIDDEN: "This account is not authorised to view that child.",
-  LOGIN_LINK_EXPIRED: "That sign-in link has expired. Request a new one.",
-  LOGIN_LINK_USED: "That sign-in link has already been used. Request a new one.",
+  RELATIONSHIP_REQUIRED: "Choose how this person is related to you.",
+  PARENT_SESSION_EXPIRED: "Your sign-in expired. Request a new sign-in link.",
+  PARENT_SESSION_REVOKED: "This sign-in is no longer valid. Sign in again.",
+  FORBIDDEN: "This account cannot view that child's information.",
+  LOGIN_LINK_EXPIRED: "That sign-in link expired. Request a new one.",
+  LOGIN_LINK_USED: "That sign-in link was already used. Request a new one.",
   INVITATION_INVALID: "That invitation link is not valid. Ask your child to send a new one.",
   CSRF_TOKEN_INVALID: "Your security check expired. Reload the page and try again.",
   CSRF_TOKEN_MISSING: "Your security check expired. Reload the page and try again.",
@@ -276,24 +276,24 @@ export const CONSENT_ERROR_COPY: Record<string, string> = {
   PARENTAL_ACCESS_GUEST_RESTRICTED:
     "Guest sessions cannot use this feature. Create a free account to continue.",
   PARENTAL_ACCESS_NOT_CLASSIFIED:
-    "We can't confirm your account type yet. Retry the check.",
+    "We can't confirm your account type yet. Try again in a moment.",
   PARENTAL_ACCESS_DOB_REQUIRED:
-    "Your date of birth is missing or not valid. Correct it to continue.",
+    "Your date of birth is missing or not valid. Add the correct date to continue.",
   PARENTAL_ACCESS_CONSENT_PENDING:
     "A parent or guardian still has to approve this account.",
   PARENTAL_ACCESS_INELIGIBLE:
     "This account is below the minimum age for OneDay.",
   PARENTAL_ACCESS_CONSENT_WITHDRAWN:
-    "Guardian consent was withdrawn, so this account stays restricted.",
+    "Your parent withdrew approval, so this account stays restricted.",
   PARENTAL_ACCESS_ACCOUNT_RESTRICTED:
-    "This account is restricted. You can request account deletion or contact support.",
+    "This account is restricted. You can ask us to delete it or contact support.",
   PARENTAL_ACCESS_DELETION_PENDING:
-    "We received a deletion request for this account, so access stays locked while it is reviewed.",
+    "We received a deletion request for this account, so access stays locked while we review it.",
   PARENTAL_ACCESS_MINOR_FEATURES_DISABLED:
     "Under-18 features are turned off for this account right now.",
   PARENTAL_ACCESS_FEATURE_NOT_ALLOWLISTED:
     "This feature is not available for this account.",
   PARENTAL_ACCESS_CHECK_FAILED:
-    "We couldn't confirm your account status. Retry in a moment.",
-  RATE_LIMITED: "Too many attempts. Please wait a moment and try again.",
+    "We couldn't confirm your account status. Try again in a moment.",
+  RATE_LIMITED: "Too many attempts. Wait a moment and try again.",
 };
