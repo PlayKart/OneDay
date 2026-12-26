@@ -24,6 +24,8 @@ No other hues.
 
 - Accent is only for: completed or selected state, focus ring, links, and
   progress fill. Never for decoration. Never as a gradient.
+- `#007AFF` is used as text only on `#000000`. On `#1D1D1F` it fails contrast
+  for small text, so links there use `#F5F5F7` with an underline.
 - XP, streaks, levels, and achievements use white and accent only. Never gold,
   green, cyan, or rose.
 - Primary button: fill `#F5F5F7`, text `#1D1D1F`.
@@ -68,9 +70,10 @@ No other hues.
 - A list is a list with dividers, not a card per item.
 - No 3-up feature cards, bento grids, checkmark bullet lists, dot grids,
   radial orbs, or glowing cards.
-- Memorable element: the Today screen leads with the date and "n of m done"
-  in large type, and each habit's leading dot turns blue when done. Everything
-  else stays quiet.
+- Product demos must use real app components.
+- Signature element: the Today screen leads with the date and "n of m done"
+  in large type; each habit's dot turns blue when done. Keep everything around
+  it quiet.
 
 ## Copy
 
@@ -79,6 +82,9 @@ No other hues.
 - Errors say what happened and how to fix it. No apology and no "oops".
 - No emoji in UI chrome.
 - Banned words: journey, fuel, champion, unbreakable, unlock, elevate.
+- Also banned: em dashes in UI copy, "it's not X, it's Y" phrasing, coloured
+  side borders on cards, fake testimonials or made-up numbers, terminal-window
+  mockups, pricing tiers, neon and pastel colours.
 - Never change legal or consent text (Terms, Privacy, parental consent
   notice). The backend hashes the parental consent notice.
 

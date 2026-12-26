@@ -71,8 +71,21 @@ if (typeof window !== "undefined") {
 
 const root = createRoot(document.getElementById('root')!);
 const legalRoute = resolveLegalRoute(window.location.pathname);
+const isDesignPreview =
+  import.meta.env.DEV && window.location.pathname === '/design-preview';
 
-if (legalRoute) {
+if (isDesignPreview) {
+  // Local development only. This branch is removed from the production build.
+  void import('./dev/DesignPreview').then(({ DesignPreview }) => {
+    root.render(
+      <StrictMode>
+        <ErrorBoundary>
+          <DesignPreview />
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+  });
+} else if (legalRoute) {
   // Legal pages boot without the app shell, so there is no auth, no gate and no
   // API call on direct load or refresh.
   root.render(
