@@ -1,25 +1,36 @@
-/* Font stylesheet is linked from index.html (preconnected + display=swap) instead
-   of being @import-ed here: @import inside CSS blocks rendering behind an
-   external round-trip on slow connections. */
+/* OneDay design tokens. This is the only CSS file allowed to hold raw color
+   values. See docs/DESIGN.md. */
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-}
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-:root {
-  --background: #050505;
-  --foreground: #ffffff;
-  --surface-base: #111111;
-  --surface-elevated: #191919;
-  --surface-overlay: #1e1e1e;
-  --border-subtle: #1c1c1c;
-  --border-default: #292929;
-  --border-strong: #3f3f46;
-  --text-primary: #ffffff;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --color-bg: #000000;
+  --color-surface: #1D1D1F;
+  --color-text: #F5F5F7;
+  --color-secondary: #AAAAAA;
+  --color-accent: #007AFF;
+  --color-line: rgba(245, 245, 247, 0.10);
+  --color-hover: rgba(245, 245, 247, 0.06);
+  --color-error: #FF453A;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+
+  --text-13: 13px;
+  --text-13--line-height: 18px;
+  --text-15: 15px;
+  --text-15--line-height: 22px;
+  --text-17: 17px;
+  --text-17--line-height: 24px;
+  --text-22: 22px;
+  --text-22--line-height: 28px;
+  --text-28: 28px;
+  --text-28--line-height: 34px;
+  --text-40: 40px;
+  --text-40--line-height: 44px;
 }
 
 html,
@@ -31,7 +42,7 @@ body {
 }
 
 body {
-  @apply bg-[#050505] text-white antialiased font-sans;
+  @apply bg-bg text-text antialiased font-sans;
   min-height: 100vh;
 }
 
@@ -63,69 +74,26 @@ svg {
   }
 }
 
-/* Master Design System Surfaces & Controls */
-.surface-card {
-  background-color: #111111;
-  border: 1px solid #292929;
-}
-
-.surface-elevated {
-  background-color: #191919;
-  border: 1px solid #292929;
-}
-
 .touch-target {
   min-width: 44px;
   min-height: 44px;
 }
 
-.focus-ring {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-black;
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.glass {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
+/* Sticky tab bar: one of the two places where backdrop blur is allowed. */
+.glass-nav {
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--color-line);
 }
 
-.glow-fire {
-  filter: drop-shadow(0 0 15px rgba(249, 115, 22, 0.3));
-}
-
-.glow-ice {
-  filter: drop-shadow(0 0 15px rgba(6, 182, 212, 0.3));
-}
-
-.progress-bg {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 100px;
-  height: 8px;
-  width: 100%;
-}
-
-.progress-fill {
-  background: linear-gradient(90deg, #10b981, #34d399);
-  height: 100%;
-  border-radius: 100px;
-  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
+/* Legacy decorative orbs are hidden. New layouts must not use radial orbs. */
 .orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  z-index: 0;
-  pointer-events: none;
-}
-
-.habit-btn {
-  @apply w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 border border-white/10 cursor-pointer;
-}
-
-.habit-btn.active {
-  @apply bg-[#10b981] border-[#10b981] shadow-lg shadow-green-500/20;
+  display: none;
 }
 
 /* Custom Scrollbar */
@@ -136,30 +104,18 @@ svg {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-line);
   border-radius: 10px;
 }
 
-.glass-nav {
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
-
-.chat-bubble-bot {
-  background: rgba(255,255,255,0.05);
-  border-left: 3px solid #f97316;
-}
-
