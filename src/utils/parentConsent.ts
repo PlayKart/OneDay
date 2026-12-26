@@ -111,7 +111,7 @@ export function getDobValidationError(
 ): string | null {
   if (!dob) return null;
   const age = calculateAge(dob, now);
-  if (age === null) return "Enter a valid date of birth.";
+  if (age === null) return "That date doesn't exist. Check the day and month.";
   if (age < MINIMUM_AGE) {
     return `OneDay is for ages ${MINIMUM_AGE} and older. Ask a parent or guardian for help if this looks wrong.`;
   }
@@ -1329,3 +1329,5 @@ export function canApproveConsentNotice(notice: any): boolean {
   if (notice.approvalBlockedReason) return false;
   return consentNoticeValuesMatch(notice);
 }
+
+export * from "./dobValidation";

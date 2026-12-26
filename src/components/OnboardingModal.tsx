@@ -7,6 +7,7 @@ import { VALID_GENDERS, normalizeGenderValue, countWords, getOnboardingStatus, r
 import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../constants/improvementFocus';
 import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
+import { DOB_INVALID_MESSAGE, isPossibleDobDate, getDobFieldError } from '../utils/dobValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
 import { Under18ConfirmDialog } from './parental/Under18ConfirmDialog';
@@ -456,10 +457,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   }, [dob]);
 
   // Specific user-facing validation message for Date of Birth
+  // "That date doesn't exist. Check the day and month."
+  const dobFieldError = useMemo(() => getDobFieldError(dobDay, dobMonth, dobYear), [dobDay, dobMonth, dobYear]);
   const dobValidationError = useMemo(() => {
     if (!dob) return null;
     if (age === null) {
-      return "Enter a valid date of birth.";
+      return DOB_INVALID_MESSAGE;
     }
     if (age < MINIMUM_AGE) {
       return `OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`;
@@ -579,8 +582,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     if (!validateStep(step)) {
       if (step === 1) toast.error("Enter at least 2 characters for your name.");
       if (step === 2) {
-        if (!dob) {
+        if (!dobDay || !dobMonth || !dobYear) {
           toast.error("Enter your date of birth to continue.");
+        } else if (dobFieldError) {
+          toast.error(dobFieldError);
+        } else if (!dob) {
+          toast.error(DOB_INVALID_MESSAGE);
         } else if (age === null || age < MINIMUM_AGE) {
           toast.error(`OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`);
         } else if (age > MAX_SUPPORTED_AGE) {
@@ -821,30 +828,48 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const rebuildDob = (d: string, m: string, y: string) => {
-    if (d && m && y && y.length === 4) {
+    if (d && m && y && y.length === 4 && isPossibleDobDate(d, m, y)) {
       setDob(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`);
     } else {
       setDob("");
     }
   };
 
+  const sanitizeDobDigits = (value: string, max: number) =>
+    value.replace(/\D/g, "").slice(0, max);
+
   const handleDobDayChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/\D/g, "").slice(0, 2);
+    const v = sanitizeDobDigits(e.target.value, 2);
     setDobDay(v);
     if (v.length === 2) dobMonthRef.current?.focus();
     rebuildDob(v, dobMonth, dobYear);
   };
   const handleDobMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/\D/g, "").slice(0, 2);
+    const v = sanitizeDobDigits(e.target.value, 2);
     setDobMonth(v);
     if (v.length === 2) dobYearRef.current?.focus();
     rebuildDob(dobDay, v, dobYear);
   };
   const handleDobYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+    const v = sanitizeDobDigits(e.target.value, 4);
     setDobYear(v);
     rebuildDob(dobDay, dobMonth, v);
   };
+
+  const handleDobMonthKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && dobMonth === "") {
+      e.preventDefault();
+      dobDayRef.current?.focus();
+    }
+  };
+  const handleDobYearKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && dobYear === "") {
+      e.preventDefault();
+      dobMonthRef.current?.focus();
+    }
+  };
+
+
 
   const filteredHobbies = HOBBIES_LIST.filter(h => h.toLowerCase().includes(hobbySearch.toLowerCase()));
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
@@ -991,8 +1016,11 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         ref={dobDayRef}
                         inputMode="numeric"
                         pattern="[0-9]*"
+                        autoComplete="bday-day"
                         value={dobDay}
                         onChange={handleDobDayChange}
+                        onInput={handleDobDayChange as any}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobDay(digits); rebuildDob(digits, dobMonth, dobYear); }}
                         placeholder="Day"
                         aria-label="Day"
                         className="w-20 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
@@ -1001,8 +1029,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         ref={dobMonthRef}
                         inputMode="numeric"
                         pattern="[0-9]*"
+                        autoComplete="bday-month"
                         value={dobMonth}
                         onChange={handleDobMonthChange}
+                        onInput={handleDobMonthChange as any}
+                        onKeyDown={handleDobMonthKeyDown}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobMonth(digits); rebuildDob(dobDay, digits, dobYear); }}
                         placeholder="Month"
                         aria-label="Month"
                         className="w-24 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
@@ -1011,15 +1043,19 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         ref={dobYearRef}
                         inputMode="numeric"
                         pattern="[0-9]*"
+                        autoComplete="bday-year"
                         value={dobYear}
                         onChange={handleDobYearChange}
+                        onInput={handleDobYearChange as any}
+                        onKeyDown={handleDobYearKeyDown}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4); setDobYear(digits); rebuildDob(dobDay, dobMonth, digits); }}
                         placeholder="Year"
                         aria-label="Year"
                         className="flex-1 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
                       />
                     </div>
-                    {dobValidationError && (
-                      <p className="text-15 text-error">{dobValidationError}</p>
+                    {(dobFieldError || dobValidationError) && (
+                      <p className="text-15 text-error">{dobFieldError || dobValidationError}</p>
                     )}
                     <p className="text-15 text-secondary tabular-nums">
                       {age !== null ? `Age: ${age}` : "Age: not set"}
