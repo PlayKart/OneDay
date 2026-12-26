@@ -580,14 +580,14 @@ export function ParentalVerificationScreen({
       description={
         variant === "declined"
           ? "You can ask us to delete this account below. Signing out and back in will not change this decision."
-          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Enter your parent's Gmail below, or ask us to delete the account."
+          : "OneDay is for people 10 and older. Because this account is under 18, a parent or guardian must approve it. Enter your parent or guardian's email below, or ask us to delete the account."
       }
     >
       <ConsentCard>
         <p>
           {variant === "declined"
             ? "Your account stays locked. If you ask us to delete the account, we send a deletion request for review."
-            : "Your habits and progress stay safe while the account is locked. Enter your parent's Gmail so we can email them a private link to approve or decline this account."}
+            : "Your habits and progress stay safe while the account is locked. Enter your parent or guardian's email so we can email them a private link to approve or decline this account."}
         </p>
       </ConsentCard>
 

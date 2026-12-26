@@ -226,10 +226,10 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
         toast.success("Welcome to OneDay");
       }
     } catch (error: any) {
-      console.error("[AUTH Error] Google login failed:", error);
+      console.warn("[AUTH] Google login failed:", error);
       const code = String(error?.code || "");
       if (code === "auth/unauthorized-domain") {
-        toast.error(`We could not sign you in because this site is not on the allowed list. Add ${window.location.hostname} to the Firebase authorized domains, then try again.`);
+        toast.error("Sign-in isn't available right now. Try again later, or contact support.");
       } else if (code === "auth/popup-blocked") {
         toast.error(
           window.self !== window.top
@@ -244,7 +244,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
       ) {
         toast.error("This browser blocks Google sign-in. Open the app in a normal browser tab and try again.");
       } else if (code === "auth/operation-not-allowed") {
-        toast.error("Google sign-in is turned off for this project. Turn it on in the Firebase console, then try again.");
+        toast.error("Sign-in isn't available right now. Try again later, or contact support. You can still continue as a guest.");
       } else {
         toast.error("We could not sign you in. Check your connection and try again.");
       }
@@ -279,7 +279,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
         toast.success("Signed in as a guest");
       }
     } catch (error: any) {
-      console.error("[Auth Error] Guest login failed:", error);
+      console.warn("[Auth] Guest login failed:", error);
       const guestCode = String(error?.code || "");
       const guestMessage = String(error?.message || "");
       if (
@@ -288,10 +288,10 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
         guestMessage.includes("ADMIN_ONLY_OPERATION")
       ) {
         toast.error(
-          "Guest sign-in is turned off for this project. Turn on anonymous sign-in, or sign in with Google."
+          "Sign-in isn't available right now. Try again later, or contact support. You can still sign in with Google."
         );
       } else if (guestCode === "auth/unauthorized-domain") {
-        toast.error(`We could not sign you in because this site is not on the allowed list. Add ${window.location.hostname} to the Firebase authorized domains, then try again.`);
+        toast.error("Sign-in isn't available right now. Try again later, or contact support.");
       } else {
         toast.error("We could not start a guest session. Check your connection and try again.");
       }
@@ -1166,7 +1166,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                             type="button"
                             variant="ghost"
                             size="md"
-                            fullWidth
                             onClick={() => setTermsAccepted(false)}
                           >
                             Back

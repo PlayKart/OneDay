@@ -38,7 +38,7 @@ export function ParentalConsentForm({
   error,
   childEmail,
   initialGuardianEmail = "",
-  emailLabel = "Parent's email",
+  emailLabel = "Parent or guardian's email",
 }: ParentalConsentFormProps) {
   const [guardianEmail, setGuardianEmail] = useState(initialGuardianEmail);
   const [guardianName, setGuardianName] = useState("");
@@ -52,9 +52,9 @@ export function ParentalConsentForm({
   const emailError = !touched.guardianEmail
     ? null
     : !EMAIL_PATTERN.test(trimmedEmail)
-    ? "Enter a valid email address, such as parent@gmail.com."
+    ? "Enter a valid email address, such as parent@example.com."
     : !isGmailAddress(trimmedEmail)
-    ? "Use a parent's Gmail address. It must end with @gmail.com."
+    ? "Use an email address that ends with @gmail.com."
     : sameAsChild
     ? "Use a different email from your own."
     : null;
@@ -88,7 +88,7 @@ export function ParentalConsentForm({
         <div className="space-y-1">
           <h2 className="text-17 font-semibold text-text">Which parent should approve this?</h2>
           <p className="text-15 text-secondary leading-relaxed max-w-[65ch]">
-            Enter your parent's Gmail address. We email them a private link. They approve from
+            Enter your parent or guardian's email address. We email them a private link. They approve from
             their own dashboard, and you never see their link.
           </p>
         </div>
@@ -97,7 +97,7 @@ export function ParentalConsentForm({
           label={emailLabel}
           type="email"
           inputMode="email"
-          placeholder="parent@gmail.com"
+          placeholder="parent@example.com"
           value={guardianEmail}
           onChange={(event) => {
             setGuardianEmail(event.target.value);

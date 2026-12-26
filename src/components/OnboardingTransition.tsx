@@ -145,16 +145,17 @@ export function OnboardingTransition({
 
   const copy = VARIANT_COPY[variant] || VARIANT_COPY.calibrating;
   const showProgress = currentStatus === "syncing";
+  const isError = currentStatus === "error";
 
   return (
     <div className="fixed inset-0 z-[300] flex flex-col bg-bg px-6 py-10 sm:items-center sm:justify-center">
       <div className="w-full max-w-md flex flex-1 flex-col sm:flex-none text-left">
-        <h2 className="text-28 font-semibold leading-tight text-text">{copy.title}</h2>
-        <p className="mt-3 text-15 text-secondary max-w-[65ch]">
-          {variant === "ready" && currentStatus !== "success"
-            ? copy.description
-            : copy.description}
-        </p>
+        <h2 className="text-28 font-semibold leading-tight text-text">{isError ? "Something went wrong" : copy.title}</h2>
+        {!isError && (
+          <p className="mt-3 text-15 text-secondary max-w-[65ch]">
+            {copy.description}
+          </p>
+        )}
 
         {variant === "ready" && currentStatus === "success" && (
           <p className="mt-2 text-17 text-text">Welcome, {userName}.</p>
