@@ -17,10 +17,10 @@ import { dobChangedToMinor } from '../utils/parentConsent';
 import { getConsentErrorMessage } from '../api/parental';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
-import { colors } from './ui/tokens';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check } from '@phosphor-icons/react';
-import { MonolithLogo } from './MonolithLogo';
+import { LogoProgressTile } from './onboarding-light/LogoProgressTile';
+import { useLightThemeColor, useVisualViewportHeight } from './onboarding-light/OnboardingLight';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -116,7 +116,7 @@ function getSavedDraftData(isEditing: boolean) {
   return null;
 }
 
-function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name: string; reduceMotion: boolean; vibrate: (ms?: number) => void; onComplete: () => void }) {
+export function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name: string; reduceMotion: boolean; vibrate: (ms?: number) => void; onComplete: () => void }) {
   const [phase, setPhase] = useState(0);
   useEffect(() => {
     vibrate(12);
@@ -138,23 +138,12 @@ function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name: strin
       onClick={onComplete}
       className="absolute inset-0 z-50 bg-bg flex flex-col items-center justify-center cursor-pointer px-6"
     >
-      <div className="flex flex-col items-center gap-6">
+      <div className="flex flex-col items-center gap-5">
         <motion.div
-          aria-hidden="true"
-          className="relative w-3 h-[72px] bg-text/90 overflow-hidden"
-          style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)" }}
-          animate={{ opacity: phase >= 2 ? 0 : 1 }}
-          transition={{ duration: 0.3 }}
+          animate={{ scale: phase >= 1 ? 1.1 : 1 }}
+          transition={reduceMotion ? { duration: 0.15 } : { type: "spring", stiffness: 180, damping: 20 }}
         >
-          <motion.div
-            className="absolute bottom-0 left-0 right-0"
-            initial={{ height: "0%", backgroundColor: colors.accent }}
-            animate={{
-              height: "100%",
-              backgroundColor: phase >= 1 ? colors.text : colors.accent,
-            }}
-            transition={reduceMotion ? { duration: 0.2 } : { duration: phase >= 1 ? 0.3 : 0.5, ease: "easeOut" }}
-          />
+          <LogoProgressTile size={96} progress={1} />
         </motion.div>
 
         <AnimatePresence>
@@ -166,7 +155,6 @@ function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name: strin
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="flex flex-col items-center gap-2 text-center"
             >
-              <MonolithLogo size={64} />
               <h1 className="text-40 font-semibold leading-tight text-text">Day 1</h1>
               <p className="text-17 text-secondary">{name}</p>
             </motion.div>
@@ -187,6 +175,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const [step, setStep] = useState<number>(() => getInitialOnboardingStep(user, isEditing));
   const totalSteps = 7;
   const reduceMotion = useReducedMotion();
+  useLightThemeColor();
+  const viewportHeight = useVisualViewportHeight();
   const [direction, setDirection] = useState<number>(1);
 
   const vibrate = (ms: number = 10) => {
@@ -874,8 +864,11 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const filteredHobbies = HOBBIES_LIST.filter(h => h.toLowerCase().includes(hobbySearch.toLowerCase()));
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
   return (
-    <div className="fixed inset-0 z-[250] flex items-stretch sm:items-center justify-center bg-bg/90 backdrop-blur-md sm:p-4">
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:min-h-[560px] sm:max-h-[90dvh] sm:max-w-lg bg-bg sm:bg-surface sm:border sm:border-line sm:rounded-sheet flex flex-col overflow-hidden text-text">
+    <div
+      className="ol-light fixed inset-0 z-[250] flex items-stretch sm:items-center justify-center bg-bg/90 backdrop-blur-md sm:p-4"
+      style={viewportHeight ? ({ "--ol-vv": `${viewportHeight}px` } as React.CSSProperties) : undefined}
+    >
+      <div className="relative w-full ol-viewport sm:h-auto sm:min-h-[560px] sm:max-h-[90dvh] sm:max-w-lg bg-bg sm:bg-surface sm:border sm:border-line sm:rounded-sheet flex flex-col overflow-hidden text-text">
 
         {consentGateOpen && !isCompletedState && (
           <ParentalConsentGate
@@ -923,6 +916,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                 <Button
                   size="lg"
                   fullWidth
+                  className="ol-primary"
                   onClick={() => {
                     onComplete();
                     refreshFromBackend();
@@ -958,24 +952,20 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           )
         ) : (
           <>
-            <div className="flex flex-col flex-1 min-h-0 px-6 pt-6 sm:px-8 sm:pt-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div
-                  aria-hidden="true"
-                  className="relative w-3 h-[72px] bg-text/90 overflow-hidden"
-                  style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)" }}
-                >
-                  <motion.div
-                    className="absolute bottom-0 left-0 right-0 bg-accent"
-                    initial={false}
-                    animate={{ height: `${Math.min(100, (step / totalSteps) * 100)}%` }}
-                    transition={reduceMotion ? { duration: 0.2 } : { type: "spring", stiffness: 220, damping: 24 }}
-                  />
-                </div>
+            <div className="flex flex-col flex-1 min-h-0">
+              {/* The logo sits in a fixed, compact header. It keeps the same
+                  height on every step, so the page never jumps between steps,
+                  and it stays usable with the keyboard open. */}
+              <div className="shrink-0 flex flex-col items-center px-5 pt-4 pb-3 sm:px-8 sm:pt-5 sm:pb-4">
+                <LogoProgressTile size={96} progress={step / totalSteps} />
                 <span className="sr-only">Step {step} of {totalSteps}</span>
               </div>
 
-              <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto">
+              {/* One scroll area for the whole step, above the fixed footer.
+                  The step group balances in the free space, and still scrolls
+                  when it is taller than the area. */}
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-hide px-5 pb-6 sm:px-8">
+                <div className="min-h-full flex flex-col">
                 <AnimatePresence mode="wait" custom={direction}>
                   <motion.div
                     key={step}
@@ -984,10 +974,10 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     animate={{ opacity: 1, x: 0 }}
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -20 : 20 }}
                     transition={reduceMotion ? { duration: 0.18 } : { type: "spring", stiffness: 320, damping: 30 }}
-                    className="space-y-6"
+                    className="space-y-6 my-auto w-full"
                   >
                 {step === 1 && (
-                <div className="mt-6 space-y-6">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What should we call you?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">This name shows on your profile.</p>
@@ -999,19 +989,19 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     placeholder="Your name"
                     autoFocus
                     aria-label="Your name"
-                    className="w-full bg-transparent border-0 outline-none text-40 font-semibold text-text placeholder:text-secondary/60 caret-accent leading-tight"
+                    className="ol-field w-full min-w-0 px-4 py-3 text-28 font-semibold text-text placeholder:text-secondary caret-accent leading-tight"
                   />
                 </div>
               )}
 
               {step === 2 && (
-                <div className="mt-6 space-y-6">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What's your date of birth?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">We use this to check which features apply to you.</p>
                   </div>
                   <div className="space-y-3">
-                    <div className="flex gap-3">
+                    <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
                       <input
                         ref={dobDayRef}
                         inputMode="numeric"
@@ -1023,7 +1013,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobDay(digits); rebuildDob(digits, dobMonth, dobYear); }}
                         placeholder="Day"
                         aria-label="Day"
-                        className="w-20 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                       <input
                         ref={dobMonthRef}
@@ -1037,7 +1027,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobMonth(digits); rebuildDob(dobDay, digits, dobYear); }}
                         placeholder="Month"
                         aria-label="Month"
-                        className="w-24 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                       <input
                         ref={dobYearRef}
@@ -1051,7 +1041,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4); setDobYear(digits); rebuildDob(dobDay, dobMonth, digits); }}
                         placeholder="Year"
                         aria-label="Year"
-                        className="flex-1 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                     </div>
                     {(dobFieldError || dobValidationError) && (
@@ -1065,7 +1055,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
 
               {step === 3 && (
-                <div className="mt-6 space-y-6">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">Good to meet you, {name || "there"}.</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">Choose one option.</p>
@@ -1082,10 +1072,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           onClick={() => { vibrate(8); setGender(opt.id); }}
                           whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          className={`w-full min-h-[56px] rounded-control border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected
-                              ? "border-accent bg-hover text-text"
-                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
+                          className={`ol-choice w-full min-h-[56px] px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "text-text" : "text-secondary hover:text-text"
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -1098,7 +1086,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
 
               {step === 4 && (
-                <div className="mt-6 space-y-5">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What hobbies do you enjoy?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">
@@ -1131,6 +1119,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <Button
                       type="button"
                       variant="secondary"
+                      className="ol-secondary"
                       onClick={() => {
                         const trimmed = customHobbyInput.trim();
                         if (!trimmed || hobbies.includes(trimmed)) return;
@@ -1146,7 +1135,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     </Button>
                   </div>
 
-                  <div className="max-h-52 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                  <div className="flex flex-wrap gap-2">
                     {filteredHobbies.map((hobby) => {
                       const isSelected = hobbies.includes(hobby);
                       return (
@@ -1155,10 +1144,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => toggleHobby(hobby)}
-                          className={`min-h-[40px] px-3.5 rounded-full border text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected
-                              ? "border-accent bg-hover text-text"
-                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
+                          className={`ol-choice min-h-[40px] px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "text-text" : "text-secondary hover:text-text"
                           }`}
                         >
                           {hobby}
@@ -1170,7 +1157,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
 
               {step === 5 && (
-                <div className="mt-6 space-y-5">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What sports do you like?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">
@@ -1187,7 +1174,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     placeholder="Search sports"
                   />
 
-                  <div className="max-h-60 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                  <div className="flex flex-wrap gap-2">
                     {filteredSports.map((sport) => {
                       const isSelected = sports.includes(sport);
                       return (
@@ -1196,10 +1183,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => toggleSport(sport)}
-                          className={`min-h-[40px] px-3.5 rounded-full border text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected
-                              ? "border-accent bg-hover text-text"
-                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
+                          className={`ol-choice min-h-[40px] px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "text-text" : "text-secondary hover:text-text"
                           }`}
                         >
                           {sport}
@@ -1211,7 +1196,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
 
               {step === 6 && (
-                <div className="mt-6 space-y-5">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What do you want to improve?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">Choose one or more areas.</p>
@@ -1228,10 +1213,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           onClick={() => toggleImprovementFocus(opt.id)}
                           whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          className={`w-full min-h-[56px] rounded-control border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected
-                              ? "border-accent bg-hover text-text"
-                              : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
+                          className={`ol-choice w-full min-h-[56px] px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "text-text" : "text-secondary hover:text-text"
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -1262,7 +1245,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
 
               {step === 7 && (
-                <div className="mt-6 space-y-5">
+                <div className="space-y-5">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">Why did you choose OneDay?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">
@@ -1276,9 +1259,9 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                       id="why-oneday"
                       value={whyOneday}
                       onChange={(e) => setWhyOneday(e.target.value)}
-                      rows={6}
+                      rows={4}
                       placeholder="Write what you want to change and why."
-                      className="w-full rounded-control border border-line bg-bg px-3 py-3 text-15 text-text placeholder:text-secondary outline-none transition-colors duration-200 ease-out focus:border-accent focus:ring-2 focus:ring-accent/30 resize-none leading-6"
+                      className="ol-field scrollbar-hide w-full px-4 py-3 text-15 text-text placeholder:text-secondary outline-none resize-none leading-6"
                     />
                     <div className="flex items-start justify-between gap-3">
                       <p
@@ -1302,14 +1285,16 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               )}
                   </motion.div>
                 </AnimatePresence>
-            </div>
+                </div>
+              </div>
             </div>
 
-            <div className="shrink-0 border-t border-line px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-8 space-y-2">
+                          <div className="shrink-0 border-t border-line px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-8 space-y-2">
               <Button
                 type="button"
                 size="lg"
                 fullWidth
+                className="ol-primary"
                 onClick={handleNext}
                 disabled={saving || checkingEligibility}
                 isLoading={saving || checkingEligibility}

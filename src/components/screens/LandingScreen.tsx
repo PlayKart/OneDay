@@ -25,6 +25,7 @@ import { toast } from "react-hot-toast";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
 import { Button } from "../ui/Button";
+import { useLightThemeColor } from "../onboarding-light/OnboardingLight";
 
 const FAQS = [
   {
@@ -73,6 +74,8 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
+  // The sign-in dialog is a first-run screen, so it uses the light theme.
+  useLightThemeColor(showAuthModal);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
@@ -131,6 +134,15 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     setTermsAccepted(false);
     setShowAuthModal(true);
   };
+
+  // The sign-in sheet owns the screen. Hide the page scrollbar behind it, so
+  // the scrim covers the full width and the page cannot scroll underneath.
+  useEffect(() => {
+    if (!showAuthModal) return;
+    const root = document.documentElement;
+    root.classList.add("ol-modal-open");
+    return () => root.classList.remove("ol-modal-open");
+  }, [showAuthModal]);
 
   // Mobile menu: Escape closes, outside tap/click closes, and it always
   // closes when the viewport grows to the desktop breakpoint.
@@ -1060,13 +1072,13 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
           {/* AUTH MODAL */}
           <AnimatePresence>
             {showAuthModal && (
-              <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
+              <div className="ol-light fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="absolute inset-0 bg-bg/80 backdrop-blur-md"
+                  className="ol-scrim absolute inset-0 backdrop-blur-md"
                   onClick={() => {
                     if (!authLoading) {
                       setShowAuthModal(false);
@@ -1083,7 +1095,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 12 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="relative z-10 w-full sm:max-w-md min-h-[70dvh] sm:min-h-0 sm:max-h-[90dvh] bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 flex flex-col text-left"
+                  className="ol-surface relative z-10 w-full sm:max-w-md min-h-[70dvh] sm:min-h-0 sm:max-h-[90dvh] bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 flex flex-col text-left"
                 >
                   <p className="text-13 text-secondary">OneDay</p>
 
@@ -1096,7 +1108,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         Read both, then tick the box to continue.
                       </p>
 
-                      <label className="mt-6 flex items-start gap-3 rounded-control border border-line bg-bg p-4 cursor-pointer">
+                      <label className="ol-choice mt-6 flex items-start gap-3 p-4 cursor-pointer">
                         <input
                           type="checkbox"
                           id="agree-policies"
@@ -1121,6 +1133,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         <Button
                           size="lg"
                           fullWidth
+                          className="ol-primary"
                           onClick={() => {
                             if (isChecked) {
                               setTermsAccepted(true);
@@ -1145,6 +1158,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         <Button
                           size="lg"
                           fullWidth
+                          className="ol-primary"
                           onClick={handleGoogleLogin}
                           disabled={authLoading}
                           isLoading={authLoading}
@@ -1155,6 +1169,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           size="lg"
                           fullWidth
                           variant="secondary"
+                          className="ol-secondary"
                           onClick={handleGuestLogin}
                           disabled={authLoading}
                           isLoading={authLoading}

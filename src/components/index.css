@@ -119,3 +119,167 @@ svg {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* ------------------------------------------------------------------------
+   First-run light theme. Scoped by the `ol-light` wrapper class so every
+   screen outside the login dialog, onboarding, transition, finish and the
+   child-side parental screens keeps the dark system. See docs/DESIGN.md.
+   ------------------------------------------------------------------------ */
+.ol-light {
+  color-scheme: light;
+
+  --color-bg: #F5F5F7;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1F;
+  --color-secondary: #6E6E73;
+  --color-accent: #007AFF;
+  --color-line: rgba(29, 29, 31, 0.08);
+  --color-hover: rgba(29, 29, 31, 0.04);
+  --color-placeholder: #AAAAAA;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* #AAAAAA is only for placeholders and lines in the light theme. */
+.ol-light ::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+/* The dialog height follows the visual viewport, so the primary button
+   stays above the on-screen keyboard. */
+.ol-light .ol-viewport {
+  height: var(--ol-vv, 100dvh);
+}
+@media (min-width: 640px) {
+  .ol-light .ol-viewport {
+    height: auto;
+  }
+}
+
+/* Scrim behind the sign-in sheet: dims the page it covers. */
+.ol-light .ol-scrim {
+  background: rgba(0, 0, 0, 0.36);
+}
+
+/* While the sign-in sheet is open, the page has no scrollbar. The scrim then
+   covers the full width, with no dark strip at the right edge. */
+html.ol-modal-open {
+  overflow-y: hidden;
+}
+
+/* Surfaces: white, 16px radius, very soft shadow, no hard border. */
+.ol-light .ol-surface {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+/* Fields: white, 16px radius, very soft shadow, no hard border. */
+.ol-light .ol-field {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.05);
+  color: var(--color-text);
+}
+.ol-light .ol-field:focus,
+.ol-light .ol-field:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Choices: white, 16px radius, very soft shadow, no hard border. */
+.ol-light .ol-choice {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05);
+  color: var(--color-text);
+}
+.ol-light .ol-choice:hover {
+  background: var(--color-surface);
+}
+.ol-light .ol-choice[aria-checked="true"],
+.ol-light .ol-choice[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-accent), 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+/* Primary button: full-width #007AFF pill, white 19px bold text. */
+.ol-light .ol-primary {
+  width: 100%;
+  background: var(--color-accent);
+  color: #FFFFFF;
+  border-radius: 9999px;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  min-height: 52px;
+}
+.ol-light .ol-primary:hover,
+.ol-light .ol-primary:active {
+  background: var(--color-accent);
+}
+
+/* The Button primitive is shared with the dark app; these rules only apply
+   inside the light screens. */
+.ol-light button[data-variant="primary"] {
+  width: 100%;
+  background: var(--color-accent);
+  color: #FFFFFF;
+  border-radius: 9999px;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  min-height: 52px;
+}
+.ol-light button[data-variant="primary"]:hover,
+.ol-light button[data-variant="primary"]:active {
+  background: var(--color-accent);
+}
+.ol-light button[data-variant="secondary"] {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 0;
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+/* Secondary button: white pill with the same soft shadow. */
+.ol-light .ol-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 0;
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+.ol-light .ol-secondary:hover,
+.ol-light .ol-secondary:active {
+  background: var(--color-surface);
+}
+
+/* Every text field inside the light screens uses the same soft surface.
+   Checkboxes and the range control keep their native look. */
+.ol-light input:not([type="checkbox"]):not([type="radio"]),
+.ol-light textarea {
+  background: var(--color-surface);
+  border-color: transparent;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.05);
+  color: var(--color-text);
+}
+.ol-light input:not([type="checkbox"]):not([type="radio"]):focus,
+.ol-light textarea:focus {
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Long-answer box: no visible scrollbar. */
+.ol-light textarea.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ol-light textarea.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Button } from "./ui/Button";
 import { ProgressBar } from "./ui/ProgressBar";
+import { useLightThemeColor } from "./onboarding-light/OnboardingLight";
 
 export type TransitionVariant = "calibrating" | "building" | "protocol" | "one-day" | "ready";
 export type TransitionStatus = "syncing" | "success" | "error";
@@ -57,6 +58,9 @@ export function OnboardingTransition({
   onSignOut,
   timeoutMs = 15000,
 }: OnboardingTransitionProps) {
+  // Transition is a first-run screen, so it uses the light theme.
+  useLightThemeColor();
+
   const [internalProgress, setInternalProgress] = useState(0);
   const [timeoutError, setTimeoutError] = useState<string | null>(null);
   const [completedFired, setCompletedFired] = useState(false);
@@ -148,7 +152,7 @@ export function OnboardingTransition({
   const isError = currentStatus === "error";
 
   return (
-    <div className="fixed inset-0 z-[300] flex flex-col bg-bg px-6 py-10 sm:items-center sm:justify-center">
+    <div className="ol-light fixed inset-0 z-[300] flex flex-col bg-bg px-6 py-10 sm:items-center sm:justify-center">
       <div className="w-full max-w-md flex flex-1 flex-col sm:flex-none text-left">
         <h2 className="text-28 font-semibold leading-tight text-text">{isError ? "Something went wrong" : copy.title}</h2>
         {!isError && (
@@ -176,11 +180,11 @@ export function OnboardingTransition({
 
         <div className="mt-auto pt-10 sm:mt-10 space-y-3">
           {currentStatus === "error" ? (
-            <Button size="lg" fullWidth onClick={handleAction}>
+            <Button size="lg" fullWidth className="ol-primary" onClick={handleAction}>
               {buttonText || "Try again"}
             </Button>
           ) : currentStatus === "success" ? (
-            <Button size="lg" fullWidth onClick={handleAction}>
+            <Button size="lg" fullWidth className="ol-primary" onClick={handleAction}>
               {buttonText || "Go to OneDay"}
             </Button>
           ) : persistent ? (
@@ -188,7 +192,7 @@ export function OnboardingTransition({
               {buttonText || "Setting up OneDay"}
             </Button>
           ) : (
-            <Button size="lg" fullWidth onClick={handleAction}>
+            <Button size="lg" fullWidth className="ol-primary" onClick={handleAction}>
               {buttonText || "Continue"}
             </Button>
           )}
