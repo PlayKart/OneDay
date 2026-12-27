@@ -5,7 +5,6 @@
 
 import React, { useState } from "react";
 import { Button } from "../ui/Button";
-import { useLightThemeColor } from "../onboarding-light/OnboardingLight";
 import { Input } from "../ui/Input";
 import { ConsentShell, ConsentCard } from "./ConsentShell";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
@@ -43,10 +42,8 @@ function SupportLink() {
 }
 
 export function ParentalStatusLoading({ label = "Checking your account..." }: { label?: string }) {
-  useLightThemeColor();
-
   return (
-    <div className="ol-light min-h-[100dvh] bg-bg flex flex-col items-start justify-center gap-4 px-6 text-text">
+    <div className="ol-firstrun min-h-[100dvh] bg-bg flex flex-col items-start justify-center gap-4 px-6 text-text">
       <div className="w-8 h-8 border-2 border-line border-t-text rounded-full animate-spin" />
       <p className="text-15 text-secondary">{label}</p>
     </div>

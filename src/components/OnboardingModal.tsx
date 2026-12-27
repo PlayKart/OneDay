@@ -19,8 +19,8 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check } from '@phosphor-icons/react';
-import { LogoProgressTile } from './onboarding-light/LogoProgressTile';
-import { useLightThemeColor, useVisualViewportHeight } from './onboarding-light/OnboardingLight';
+import { LogoProgressTile } from './onboarding-firstrun/LogoProgressTile';
+import { useVisualViewportHeight } from './onboarding-firstrun/FirstRun';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -175,7 +175,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const [step, setStep] = useState<number>(() => getInitialOnboardingStep(user, isEditing));
   const totalSteps = 7;
   const reduceMotion = useReducedMotion();
-  useLightThemeColor();
   const viewportHeight = useVisualViewportHeight();
   const [direction, setDirection] = useState<number>(1);
 
@@ -865,7 +864,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
   return (
     <div
-      className="ol-light fixed inset-0 z-[250] flex items-stretch sm:items-center justify-center bg-bg/90 backdrop-blur-md sm:p-4"
+      className="ol-firstrun fixed inset-0 z-[250] flex items-stretch sm:items-center justify-center bg-bg/90 backdrop-blur-md sm:p-4"
       style={viewportHeight ? ({ "--ol-vv": `${viewportHeight}px` } as React.CSSProperties) : undefined}
     >
       <div className="relative w-full ol-viewport sm:h-auto sm:min-h-[560px] sm:max-h-[90dvh] sm:max-w-lg bg-bg sm:bg-surface sm:border sm:border-line sm:rounded-sheet flex flex-col overflow-hidden text-text">
@@ -916,7 +915,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                 <Button
                   size="lg"
                   fullWidth
-                  className="ol-primary"
                   onClick={() => {
                     onComplete();
                     refreshFromBackend();
@@ -989,7 +987,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     placeholder="Your name"
                     autoFocus
                     aria-label="Your name"
-                    className="ol-field w-full min-w-0 px-4 py-3 text-28 font-semibold text-text placeholder:text-secondary caret-accent leading-tight"
+                    className="rounded-card w-full min-w-0 border border-line bg-surface px-4 py-3 text-28 font-semibold text-text placeholder:text-secondary caret-accent leading-tight"
                   />
                 </div>
               )}
@@ -1013,7 +1011,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobDay(digits); rebuildDob(digits, dobMonth, dobYear); }}
                         placeholder="Day"
                         aria-label="Day"
-                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
+                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                       <input
                         ref={dobMonthRef}
@@ -1027,7 +1025,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobMonth(digits); rebuildDob(dobDay, digits, dobYear); }}
                         placeholder="Month"
                         aria-label="Month"
-                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
+                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                       <input
                         ref={dobYearRef}
@@ -1041,7 +1039,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                         onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4); setDobYear(digits); rebuildDob(dobDay, dobMonth, digits); }}
                         placeholder="Year"
                         aria-label="Year"
-                        className="ol-field w-full min-w-0 px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
+                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
                       />
                     </div>
                     {(dobFieldError || dobValidationError) && (
@@ -1072,8 +1070,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           onClick={() => { vibrate(8); setGender(opt.id); }}
                           whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          className={`ol-choice w-full min-h-[56px] px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected ? "text-text" : "text-secondary hover:text-text"
+                          className={`rounded-card w-full min-h-[56px] border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "border-accent bg-surface text-text" : "border-line bg-surface text-secondary hover:text-text"
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -1119,7 +1117,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <Button
                       type="button"
                       variant="secondary"
-                      className="ol-secondary"
                       onClick={() => {
                         const trimmed = customHobbyInput.trim();
                         if (!trimmed || hobbies.includes(trimmed)) return;
@@ -1144,8 +1141,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => toggleHobby(hobby)}
-                          className={`ol-choice min-h-[40px] px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected ? "text-text" : "text-secondary hover:text-text"
+                          className={`rounded-full min-h-[40px] border px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "border-accent bg-surface text-text" : "border-line bg-surface text-secondary hover:text-text"
                           }`}
                         >
                           {hobby}
@@ -1183,8 +1180,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => toggleSport(sport)}
-                          className={`ol-choice min-h-[40px] px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected ? "text-text" : "text-secondary hover:text-text"
+                          className={`rounded-full min-h-[40px] border px-3.5 text-13 font-medium transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "border-accent bg-surface text-text" : "border-line bg-surface text-secondary hover:text-text"
                           }`}
                         >
                           {sport}
@@ -1213,8 +1210,8 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                           onClick={() => toggleImprovementFocus(opt.id)}
                           whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          className={`ol-choice w-full min-h-[56px] px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            isSelected ? "text-text" : "text-secondary hover:text-text"
+                          className={`rounded-card w-full min-h-[56px] border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "border-accent bg-surface text-text" : "border-line bg-surface text-secondary hover:text-text"
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -1261,7 +1258,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                       onChange={(e) => setWhyOneday(e.target.value)}
                       rows={4}
                       placeholder="Write what you want to change and why."
-                      className="ol-field scrollbar-hide w-full px-4 py-3 text-15 text-text placeholder:text-secondary outline-none resize-none leading-6"
+                      className="rounded-card scrollbar-hide w-full border border-line bg-surface px-4 py-3 text-15 text-text placeholder:text-secondary outline-none resize-none leading-6"
                     />
                     <div className="flex items-start justify-between gap-3">
                       <p
@@ -1294,7 +1291,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                 type="button"
                 size="lg"
                 fullWidth
-                className="ol-primary"
                 onClick={handleNext}
                 disabled={saving || checkingEligibility}
                 isLoading={saving || checkingEligibility}

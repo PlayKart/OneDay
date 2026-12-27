@@ -1,7 +1,10 @@
-// src/components/onboarding-light/LogoProgressTile.tsx
+// src/components/onboarding-firstrun/LogoProgressTile.tsx
 //
-// The OneDay app icon as SVG: black rounded square, white rim, soft shadow,
-// and a centred white vertical bar with the small clipped top-right corner.
+// The OneDay app icon as SVG: black rounded square, white rim, and a centred
+// white vertical bar with the small clipped top-right corner.
+//
+// The page behind it is black, so the white rim is what keeps the tile visible.
+// Keep the rim on every surface of the first-run screens.
 //
 // The same bar is the onboarding progress bar. It starts as a faint outline
 // and fills from the bottom in white, one step at a time.
@@ -26,6 +29,9 @@ const BAR_WIDTH = 15;
 const BAR_HEIGHT = 52;
 const BAR_CUT = 6;
 
+// The white rim is 4 units wide, so it reads as a clear line at 96px.
+const RIM_INSET = 4;
+
 export function LogoProgressTile({
   size = 96,
   progress = 0,
@@ -45,7 +51,6 @@ export function LogoProgressTile({
       aria-label={label}
       aria-hidden={label ? undefined : "true"}
       className={`block shrink-0 select-none ${className}`}
-      style={{ filter: "drop-shadow(0 6px 12px rgba(0, 0, 0, 0.18))" }}
     >
       <defs>
         <clipPath id={clipId}>
@@ -63,7 +68,14 @@ export function LogoProgressTile({
       {/* White rim */}
       <rect x="0" y="0" width="100" height="100" rx="23" fill={iconColors.rim} />
       {/* Black rounded square */}
-      <rect x="4" y="4" width="92" height="92" rx="20" fill={iconColors.tile} />
+      <rect
+        x={RIM_INSET}
+        y={RIM_INSET}
+        width={100 - RIM_INSET * 2}
+        height={100 - RIM_INSET * 2}
+        rx="20"
+        fill={iconColors.tile}
+      />
 
       {/* Faint outline of the full bar */}
       <rect

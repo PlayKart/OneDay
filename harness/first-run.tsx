@@ -1,6 +1,6 @@
-// Local harness for the light first-run screens.
+// Local harness for the first-run screens.
 //
-// Open /harness/onboarding-light.html?step=1 at 320, 360 or 412px wide.
+// Open /harness/first-run.html?step=1 at 320, 360 or 412px wide.
 // It renders the real OnboardingModal, so screenshots and the overflow
 // measurement use the shipping component and styles, not a copy.
 //
@@ -58,7 +58,7 @@ function OverflowReport() {
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <div className="ol-light fixed inset-0 bg-bg">
+    <div className="ol-firstrun fixed inset-0 bg-bg">
       {finish ? (
         <FinishMoment name="Alex" reduceMotion={false} vibrate={() => {}} onComplete={() => {}} />
       ) : (

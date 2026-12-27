@@ -5,7 +5,6 @@
 
 import React from "react";
 import { cn } from "../../lib/utils";
-import { useLightThemeColor } from "../onboarding-light/OnboardingLight";
 
 export function ConsentShell({
   title,
@@ -22,11 +21,8 @@ export function ConsentShell({
   maxWidth?: string;
   className?: string;
 }) {
-  // Child-side parental screens use the light first-run theme.
-  useLightThemeColor();
-
   return (
-    <div className="ol-light min-h-[100dvh] w-full bg-bg text-text font-sans flex flex-col px-6 py-8 sm:py-12">
+    <div className="ol-firstrun min-h-[100dvh] w-full bg-bg text-text font-sans flex flex-col px-6 py-8 sm:py-12">
       <div className={cn("w-full mx-auto flex-1 flex flex-col", maxWidth, className)}>
         <p className="text-15 font-medium text-text mb-8">OneDay</p>
 
@@ -54,7 +50,7 @@ export function ConsentCard({
   return (
     <div
       className={cn(
-        "ol-surface rounded-card p-4 text-15 leading-relaxed text-secondary",
+        "rounded-card border border-line bg-surface p-4 text-15 leading-relaxed text-secondary",
         className
       )}
     >

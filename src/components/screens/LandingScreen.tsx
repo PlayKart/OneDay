@@ -25,7 +25,6 @@ import { toast } from "react-hot-toast";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
 import { Button } from "../ui/Button";
-import { useLightThemeColor } from "../onboarding-light/OnboardingLight";
 
 const FAQS = [
   {
@@ -74,8 +73,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
-  // The sign-in dialog is a first-run screen, so it uses the light theme.
-  useLightThemeColor(showAuthModal);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1072,7 +1069,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
           {/* AUTH MODAL */}
           <AnimatePresence>
             {showAuthModal && (
-              <div className="ol-light fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
+              <div className="ol-firstrun fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -1095,7 +1092,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 12 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="ol-surface relative z-10 w-full sm:max-w-md min-h-[70dvh] sm:min-h-0 sm:max-h-[90dvh] bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 flex flex-col text-left"
+                  className="relative z-10 w-full sm:max-w-md min-h-[70dvh] sm:min-h-0 sm:max-h-[90dvh] bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 flex flex-col text-left"
                 >
                   <p className="text-13 text-secondary">OneDay</p>
 
@@ -1108,7 +1105,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         Read both, then tick the box to continue.
                       </p>
 
-                      <label className="ol-choice mt-6 flex items-start gap-3 p-4 cursor-pointer">
+                      <label className="mt-6 flex items-start gap-3 rounded-card border border-line bg-surface p-4 cursor-pointer">
                         <input
                           type="checkbox"
                           id="agree-policies"
@@ -1133,7 +1130,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         <Button
                           size="lg"
                           fullWidth
-                          className="ol-primary"
                           onClick={() => {
                             if (isChecked) {
                               setTermsAccepted(true);
@@ -1158,7 +1154,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         <Button
                           size="lg"
                           fullWidth
-                          className="ol-primary"
                           onClick={handleGoogleLogin}
                           disabled={authLoading}
                           isLoading={authLoading}
@@ -1169,7 +1164,6 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           size="lg"
                           fullWidth
                           variant="secondary"
-                          className="ol-secondary"
                           onClick={handleGuestLogin}
                           disabled={authLoading}
                           isLoading={authLoading}
