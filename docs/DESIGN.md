@@ -5,7 +5,77 @@ source of truth for colors, type, shape, motion, icons, layout, and copy.
 Later phases must follow these rules and shrink
 `design-migration-allowlist.json` as screens move to the system.
 
-Dark only. There is no light theme.
+Dark only for the product. There is one light theme, and it is confined to the
+first-run screens. See "First-run light theme" below.
+
+## First-run light theme
+
+This section overrides the palette, shape, motion and layout rules below for
+these screens only:
+
+- the login (sign-in) dialog on the landing screen
+- the onboarding steps
+- the transition screen
+- the finish moment
+- the child-side parental screens (consent request, invitation status, waiting,
+ineligible, restricted, manual review, under-18 confirmation)
+
+Every other screen keeps the dark system.
+
+### Palette
+
+| Role | Value |
+| --- | --- |
+| Page | `#F5F5F7` |
+| Surface | `#FFFFFF` |
+| Text | `#1D1D1F` |
+| Secondary text | `#6E6E73` |
+| Placeholders, lines | `#AAAAAA` |
+| Accent | `#007AFF` |
+
+- `#AAAAAA` is only for placeholders and lines. Never for body text.
+- Primary button: full-width `#007AFF` pill, white 19px bold label.
+- Fields and choices: white, 16px radius, a very soft shadow and no hard
+  border. Selected choices get a 2px `#007AFF` ring instead of a border.
+- The browser `theme-color` is set to `#F5F5F7` while a light screen is shown
+  and restored when it closes.
+
+### Logo and progress
+
+- The logo is the app icon as SVG: a black rounded square, a white rim, a soft
+  shadow, and a centred white vertical bar with the small clipped top-right
+  corner.
+- It is centred at about 96px at the top of each step.
+- The bar inside the tile is the progress bar. It starts as a faint outline and
+  fills from the bottom in white, one seventh per step.
+- At finish the tile scales up gently, then "Day 1" appears.
+
+### Layout
+
+- Logo, then title and helper, then the answer: one centred group, vertically
+  balanced, with no large empty gap.
+- The primary button stays visible above the on-screen keyboard. The dialog
+  follows the visual viewport height, and the content scrolls under a fixed
+  footer.
+- At 320, 360 and 412px wide nothing scrolls sideways. The date fields shrink:
+  `min-width: 0` and a `1fr 1fr 1.6fr` grid.
+- The long-answer box is about four lines and shows no scrollbar.
+
+### Scope and implementation
+
+- The theme is scoped by the wrapper class `ol-light`. It overrides the color
+  CSS variables for its subtree only, so the dark app is unchanged.
+- Light color values live in `src/components/ui/tokens.ts` (`lightColors`,
+  `iconColors`) and in the `.ol-light` block of `src/components/index.css`.
+- Logo: `src/components/onboarding-light/LogoProgressTile.tsx`. Theme, theme
+  color and viewport height: `src/components/onboarding-light/OnboardingLight.tsx`.
+- Behaviour, validation, API calls, minor and consent logic, and legal and
+  consent text are unchanged by this theme.
+- `src/__tests__/onboardingLight.test.ts` guards the scoping and the overflow
+  constraints. `harness/onboarding-light.html` reports the measured
+  `scrollWidth === clientWidth` result and serves screenshots.
+- Screenshots at 360px live in `docs/design-review/`
+  (`onboarding-light-*-360.png`).
 
 ## Palette
 
