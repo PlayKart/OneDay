@@ -82,6 +82,35 @@ ineligible, restricted, manual review, under-18 confirmation)
 - Screenshots at 360px live in `docs/design-review/`
   (`onboarding-dark-*-360.png`).
 
+## Today screen
+
+The Today screen (`src/components/screens/DashboardScreen.tsx`) and the habit
+list (`src/components/HabitList.tsx`) use the dark tokens only. The same habit
+rows appear on the Habits screen.
+
+- The date (`text-28`) and "n of m done" (`text-40`, tabular) are the largest
+text. A thin accent progress bar sits under the count.
+- Each habit is one row in a list with 1px dividers. The whole left side of the
+row is one button with a 64px minimum height. The 28px dot turns `#007AFF`
+with a white check when done, and nothing else on the screen uses the accent
+fill.
+- The complete action plays one short, quiet scale pop on the dot (220ms,
+ease-out). `useReducedMotion` and `MotionConfig` turn it off when the OS asks
+for reduced motion. CSS colour changes also respect the reduced-motion rule.
+- Completion failures stay on the row: the row shows an error line in
+`#FF453A` and the next tap retries.
+- States: loading (skeleton rows), error (sync failure with Try again), empty
+(no habits with Add a habit), rest day, all done (accent check plus "All done
+for today"), and saving (spinner in the row dot).
+- Menu, notes, edit, delete, undo, share, level-up acknowledgement, the streak
+freeze panel, the level/XP row (opens progress), and the share prompt keep
+their existing actions and logic.
+- The bottom tab bar is solid `#000000` with a 1px top line. No blur, no
+glass, no uppercase labels.
+- `harness/today.html?state=default|all-done|empty|rest|loading|error|frozen|saving`
+renders the real screen and reports overflow. Screenshots at 360px live in
+`docs/design-review/` (`today-*-360.png`).
+
 ## Palette
 
 | Role | Value |
