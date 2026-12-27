@@ -96,6 +96,34 @@ describe("No horizontal overflow at 320, 360 and 412px", () => {
   });
 });
 
+describe("First-run polish", () => {
+  it("keeps the logo in a fixed header on every step", () => {
+    assert.match(
+      modal,
+      /shrink-0 flex flex-col items-center[^"]*">\s*<LogoProgressTile size=\{96\} progress=\{step \/ totalSteps\} \/>/
+    );
+    // The logo header comes before the one scroll area.
+    assert.ok(modal.indexOf("progress={step / totalSteps}") < modal.indexOf("scrollbar-hide px-5"));
+  });
+
+  it("scrolls the whole step as one area, with no nested scroll boxes", () => {
+    assert.equal((modal.match(/overflow-y-auto/g) || []).length, 1);
+    assert.doesNotMatch(modal, /max-h-52/);
+    assert.doesNotMatch(modal, /max-h-60/);
+  });
+
+  it("dims the page behind the sign-in sheet", () => {
+    assert.match(landing, /className="ol-scrim absolute inset-0 backdrop-blur-md"/);
+    assert.match(css, /\.ol-light \.ol-scrim \{\n  background: rgba\(0, 0, 0, 0\.36\);/);
+  });
+
+  it("hides the page scrollbar while the sign-in sheet is open", () => {
+    assert.match(css, /html\.ol-modal-open \{\n  overflow-y: hidden;/);
+    assert.match(landing, /root\.classList\.add\("ol-modal-open"\)/);
+    assert.match(landing, /root\.classList\.remove\("ol-modal-open"\)/);
+  });
+});
+
 describe("Logo and progress", () => {
   it("draws the app icon as SVG: black tile, white rim, clipped white bar", () => {
     assert.match(logo, /<svg/);

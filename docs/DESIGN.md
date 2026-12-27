@@ -45,7 +45,9 @@ Every other screen keeps the dark system.
 - The logo is the app icon as SVG: a black rounded square, a white rim, a soft
   shadow, and a centred white vertical bar with the small clipped top-right
   corner.
-- It is centred at about 96px at the top of each step.
+- It sits centred in a fixed, compact header above the scrolling content, at
+  the same height on every step (about 96px). The header is small enough to
+  stay usable while the on-screen keyboard is open.
 - The bar inside the tile is the progress bar. It starts as a faint outline and
   fills from the bottom in white, one seventh per step.
 - At finish the tile scales up gently, then "Day 1" appears.
@@ -57,6 +59,12 @@ Every other screen keeps the dark system.
 - The primary button stays visible above the on-screen keyboard. The dialog
   follows the visual viewport height, and the content scrolls under a fixed
   footer.
+- Each step scrolls as one area, below the fixed logo header and above the
+  fixed footer. There are no nested scroll boxes, so a selected chip's ring is
+  never clipped.
+- The sign-in sheet dims the page behind it with a dark scrim. The page
+  scrollbar is hidden while the sheet is open, so no dark strip shows at the
+  right edge.
 - At 320, 360 and 412px wide nothing scrolls sideways. The date fields shrink:
   `min-width: 0` and a `1fr 1fr 1.6fr` grid.
 - The long-answer box is about four lines and shows no scrollbar.

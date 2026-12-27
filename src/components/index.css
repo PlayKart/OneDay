@@ -158,6 +158,17 @@ svg {
   }
 }
 
+/* Scrim behind the sign-in sheet: dims the page it covers. */
+.ol-light .ol-scrim {
+  background: rgba(0, 0, 0, 0.36);
+}
+
+/* While the sign-in sheet is open, the page has no scrollbar. The scrim then
+   covers the full width, with no dark strip at the right edge. */
+html.ol-modal-open {
+  overflow-y: hidden;
+}
+
 /* Surfaces: white, 16px radius, very soft shadow, no hard border. */
 .ol-light .ol-surface {
   background: var(--color-surface);

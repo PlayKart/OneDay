@@ -135,6 +135,15 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     setShowAuthModal(true);
   };
 
+  // The sign-in sheet owns the screen. Hide the page scrollbar behind it, so
+  // the scrim covers the full width and the page cannot scroll underneath.
+  useEffect(() => {
+    if (!showAuthModal) return;
+    const root = document.documentElement;
+    root.classList.add("ol-modal-open");
+    return () => root.classList.remove("ol-modal-open");
+  }, [showAuthModal]);
+
   // Mobile menu: Escape closes, outside tap/click closes, and it always
   // closes when the viewport grows to the desktop breakpoint.
   useEffect(() => {
@@ -1069,7 +1078,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="absolute inset-0 bg-bg/80 backdrop-blur-md"
+                  className="ol-scrim absolute inset-0 backdrop-blur-md"
                   onClick={() => {
                     if (!authLoading) {
                       setShowAuthModal(false);

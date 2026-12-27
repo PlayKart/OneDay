@@ -952,15 +952,21 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           )
         ) : (
           <>
-            <div className="flex flex-col flex-1 min-h-0 px-5 pt-5 sm:px-8 sm:pt-7">
-              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-                <div className="min-h-full flex flex-col justify-center">
-                  <div className="flex flex-col items-center shrink-0 pb-6 sm:pb-8">
-                    <LogoProgressTile size={96} progress={step / totalSteps} />
-                    <span className="sr-only">Step {step} of {totalSteps}</span>
-                  </div>
+            <div className="flex flex-col flex-1 min-h-0">
+              {/* The logo sits in a fixed, compact header. It keeps the same
+                  height on every step, so the page never jumps between steps,
+                  and it stays usable with the keyboard open. */}
+              <div className="shrink-0 flex flex-col items-center px-5 pt-4 pb-3 sm:px-8 sm:pt-5 sm:pb-4">
+                <LogoProgressTile size={96} progress={step / totalSteps} />
+                <span className="sr-only">Step {step} of {totalSteps}</span>
+              </div>
 
-                  <AnimatePresence mode="wait" custom={direction}>
+              {/* One scroll area for the whole step, above the fixed footer.
+                  The step group balances in the free space, and still scrolls
+                  when it is taller than the area. */}
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-hide px-5 pb-6 sm:px-8">
+                <div className="min-h-full flex flex-col">
+                <AnimatePresence mode="wait" custom={direction}>
                   <motion.div
                     key={step}
                     custom={direction}
@@ -968,7 +974,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     animate={{ opacity: 1, x: 0 }}
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -20 : 20 }}
                     transition={reduceMotion ? { duration: 0.18 } : { type: "spring", stiffness: 320, damping: 30 }}
-                    className="space-y-6"
+                    className="space-y-6 my-auto w-full"
                   >
                 {step === 1 && (
                 <div className="space-y-5">
@@ -1129,7 +1135,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     </Button>
                   </div>
 
-                  <div className="max-h-52 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                  <div className="flex flex-wrap gap-2">
                     {filteredHobbies.map((hobby) => {
                       const isSelected = hobbies.includes(hobby);
                       return (
@@ -1168,7 +1174,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     placeholder="Search sports"
                   />
 
-                  <div className="max-h-60 overflow-y-auto flex flex-wrap gap-2 pr-1">
+                  <div className="flex flex-wrap gap-2">
                     {filteredSports.map((sport) => {
                       const isSelected = sports.includes(sport);
                       return (
