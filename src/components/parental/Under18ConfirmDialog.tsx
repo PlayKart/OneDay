@@ -6,7 +6,6 @@
 
 import React from "react";
 import { Button } from "../ui/Button";
-import { useLightThemeColor } from "../onboarding-light/OnboardingLight";
 import { UNDER_18_CONFIRM_MESSAGE } from "../../constants/parental";
 
 export function Under18ConfirmDialog({
@@ -20,16 +19,14 @@ export function Under18ConfirmDialog({
   busy?: boolean;
   error?: string | null;
 }) {
-  useLightThemeColor();
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Under-18 approval needed"
-      className="ol-light fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-bg/80 backdrop-blur-md sm:p-4"
+      className="ol-firstrun fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-bg/80 backdrop-blur-md sm:p-4"
     >
-      <div className="ol-surface w-full sm:max-w-md rounded-t-sheet sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 space-y-5 text-left">
+      <div className="w-full sm:max-w-md rounded-t-sheet border border-line bg-surface sm:rounded-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 space-y-5 text-left">
         <h2 className="text-28 font-semibold leading-tight text-text">
           Your parent needs to approve
         </h2>
@@ -49,7 +46,6 @@ export function Under18ConfirmDialog({
             type="button"
             size="lg"
             fullWidth
-            className="ol-primary"
             onClick={onContinue}
             isLoading={busy}
             disabled={busy}
@@ -61,7 +57,6 @@ export function Under18ConfirmDialog({
             size="lg"
             fullWidth
             variant="secondary"
-            className="ol-secondary"
             onClick={onCancel}
             disabled={busy}
           >

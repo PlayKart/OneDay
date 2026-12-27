@@ -15,21 +15,9 @@ export const colors = {
   error: "#FF453A",
 } as const;
 
-// Light palette for the first-run screens only. Scoped by the `ol-light`
-// wrapper class, so the rest of the app keeps the dark palette above.
-export const lightColors = {
-  bg: "#F5F5F7",
-  surface: "#FFFFFF",
-  text: "#1D1D1F",
-  secondary: "#6E6E73",
-  placeholder: "#AAAAAA",
-  accent: "#007AFF",
-  line: "rgba(29, 29, 31, 0.08)",
-  hover: "rgba(29, 29, 31, 0.04)",
-  dark: "#000000",
-} as const;
-
-// Fixed brand mark colors: black tile, white rim and white bar.
+// Fixed brand mark colors: black tile, white rim and white bar. The first-run
+// logo is the only mark that sits on its own, so the white rim keeps it
+// visible on the dark page.
 export const iconColors = {
   tile: "#000000",
   rim: "#FFFFFF",

@@ -5,13 +5,13 @@ source of truth for colors, type, shape, motion, icons, layout, and copy.
 Later phases must follow these rules and shrink
 `design-migration-allowlist.json` as screens move to the system.
 
-Dark only for the product. There is one light theme, and it is confined to the
-first-run screens. See "First-run light theme" below.
+Dark only for the product, including the first-run screens. See "First-run
+screens" below.
 
-## First-run light theme
+## First-run screens
 
-This section overrides the palette, shape, motion and layout rules below for
-these screens only:
+The first-run screens use the dark palette, shape, motion and buttons below,
+like every other screen. This section records only their layout. It covers:
 
 - the login (sign-in) dialog on the landing screen
 - the onboarding steps
@@ -20,31 +20,21 @@ these screens only:
 - the child-side parental screens (consent request, invitation status, waiting,
 ineligible, restricted, manual review, under-18 confirmation)
 
-Every other screen keeps the dark system.
+### Color and buttons
 
-### Palette
-
-| Role | Value |
-| --- | --- |
-| Page | `#F5F5F7` |
-| Surface | `#FFFFFF` |
-| Text | `#1D1D1F` |
-| Secondary text | `#6E6E73` |
-| Placeholders, lines | `#AAAAAA` |
-| Accent | `#007AFF` |
-
-- `#AAAAAA` is only for placeholders and lines. Never for body text.
-- Primary button: full-width `#007AFF` pill, white 19px bold label.
-- Fields and choices: white, 16px radius, a very soft shadow and no hard
-  border. Selected choices get a 2px `#007AFF` ring instead of a border.
-- The browser `theme-color` is set to `#F5F5F7` while a light screen is shown
-  and restored when it closes.
+- No light palette. Colors come from the palette below and the dark tokens in
+  `src/components/ui/tokens.ts`.
+- Buttons come from the `Button` primitive: primary is a `#F5F5F7` fill with
+  `#1D1D1F` text, secondary is a `#1D1D1F` fill with a 1px line.
+- Fields and choices use `bg-surface` with a 1px line. A selected choice gets
+  an accent border and the accent check mark. Chips keep the full radius.
+- The browser `theme-color` stays `#000000`. No screen changes it.
 
 ### Logo and progress
 
-- The logo is the app icon as SVG: a black rounded square, a white rim, a soft
-  shadow, and a centred white vertical bar with the small clipped top-right
-  corner.
+- The logo is the app icon as SVG: a black rounded square, a white rim, and a
+  centred white vertical bar with the small clipped top-right corner. The page
+  behind it is black, so the white rim is what keeps the tile clearly visible.
 - It sits centred in a fixed, compact header above the scrolling content, at
   the same height on every step (about 96px). The header is small enough to
   stay usable while the on-screen keyboard is open.
@@ -71,19 +61,19 @@ Every other screen keeps the dark system.
 
 ### Scope and implementation
 
-- The theme is scoped by the wrapper class `ol-light`. It overrides the color
-  CSS variables for its subtree only, so the dark app is unchanged.
-- Light color values live in `src/components/ui/tokens.ts` (`lightColors`,
-  `iconColors`) and in the `.ol-light` block of `src/components/index.css`.
-- Logo: `src/components/onboarding-light/LogoProgressTile.tsx`. Theme, theme
-  color and viewport height: `src/components/onboarding-light/OnboardingLight.tsx`.
+- The wrapper class `ol-firstrun` marks the first-run subtree. It adds no
+  colors: only the dialog height, the scrim and the scrollbar rules.
+- Brand mark colors live in `src/components/ui/tokens.ts` (`iconColors`). The
+  layout rules live in the `.ol-firstrun` block of `src/components/index.css`.
+- Logo: `src/components/onboarding-firstrun/LogoProgressTile.tsx`. Viewport
+  height: `src/components/onboarding-firstrun/FirstRun.tsx`.
 - Behaviour, validation, API calls, minor and consent logic, and legal and
   consent text are unchanged by this theme.
-- `src/__tests__/onboardingLight.test.ts` guards the scoping and the overflow
-  constraints. `harness/onboarding-light.html` reports the measured
+- `src/__tests__/firstRun.test.ts` guards the dark palette, the layout and the
+  overflow constraints. `harness/first-run.html` reports the measured
   `scrollWidth === clientWidth` result and serves screenshots.
 - Screenshots at 360px live in `docs/design-review/`
-  (`onboarding-light-*-360.png`).
+  (`onboarding-dark-*-360.png`).
 
 ## Palette
 
