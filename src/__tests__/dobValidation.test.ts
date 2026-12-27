@@ -13,7 +13,7 @@ function source(path: string): string {
   return readFileSync(new URL(path, import.meta.url), "utf8");
 }
 
-describe("DOB split fields · impossible dates", () => {
+describe("DOB date field · impossible dates", () => {
   it("rejects 31/02/2005", () => {
     assert.equal(isPossibleDobDate("31", "02", "2005"), false);
     assert.equal(isPossibleDobDate(31, 2, 2005), false);
@@ -45,20 +45,25 @@ describe("DOB split fields · impossible dates", () => {
   });
 });
 
-describe("DOB split fields · backspace and paste handling", () => {
-  it("wires Backspace handling for Month and Year fields", () => {
+describe("DOB date field · markup", () => {
+  it("uses one native date field, not three text fields", () => {
     const modal = source("../components/OnboardingModal.tsx");
-    assert.match(modal, /handleDobMonthKeyDown/);
-    assert.match(modal, /handleDobYearKeyDown/);
-    assert.match(modal, /e\.key === "Backspace"/);
+    assert.match(modal, /type="date"/);
+    assert.doesNotMatch(modal, /autoComplete="bday-day"/);
+    assert.doesNotMatch(modal, /placeholder="Day"/);
+    assert.doesNotMatch(modal, /placeholder="Month"/);
+    assert.doesNotMatch(modal, /placeholder="Year"/);
   });
 
-  it("keeps autocomplete tokens and sanitised paste handlers", () => {
+  it("keeps a dark picker and today as the latest date", () => {
     const modal = source("../components/OnboardingModal.tsx");
-    assert.match(modal, /autoComplete="bday-day"/);
-    assert.match(modal, /autoComplete="bday-month"/);
-    assert.match(modal, /autoComplete="bday-year"/);
-    assert.match(modal, /sanitizeDobDigits/);
+    assert.match(modal, /\[color-scheme:dark\]/);
+    assert.match(modal, /max=\{new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\}/);
+  });
+
+  it("keeps the field full width and able to shrink", () => {
+    const modal = source("../components/OnboardingModal.tsx");
+    assert.match(modal, /dob-input h-12 min-w-0 w-full/);
   });
 
   it("shows the invalid-date message in the UI", () => {

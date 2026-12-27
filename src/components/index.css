@@ -139,6 +139,17 @@ svg {
   }
 }
 
+/* Native date field. It stays inside its row at every width, and the date
+   text sits at the left like the other fields. */
+.ol-firstrun .dob-input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.ol-firstrun .dob-input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* Scrim behind the sign-in sheet: dims the page it covers. */
 .ol-firstrun .ol-scrim {
   background: rgba(0, 0, 0, 0.6);
