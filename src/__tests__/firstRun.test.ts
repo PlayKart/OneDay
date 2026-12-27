@@ -1,7 +1,7 @@
 // Layout and theme guards for the first-run screens.
 //
 // A node test cannot measure layout, so this file checks the exact
-// constraints that stop sideways scrolling (header, date grid, min-width 0,
+// constraints that stop sideways scrolling (header, date field, min-width 0,
 // overflow guards, long-answer box) and that the first-run screens use the
 // app's dark system, with no light palette and no theme-color switching. The
 // browser harness in harness/first-run.html reports the measured
@@ -84,7 +84,7 @@ describe("First-run screens use the dark system", () => {
 
   it("gives fields and choices a dark surface with a 1px line", () => {
     assert.match(modal, /rounded-card w-full min-w-0 border border-line bg-surface px-4 py-3 text-28/);
-    assert.equal((modal.match(/rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22/g) || []).length, 3);
+    assert.match(modal, /dob-input h-12 min-w-0 w-full text-17 tabular-nums \[color-scheme:dark\]/);
     assert.match(modal, /isSelected \? "border-accent bg-surface text-text"/);
     assert.doesNotMatch(modal, /ol-field/);
     assert.doesNotMatch(modal, /ol-choice/);
@@ -97,11 +97,11 @@ describe("No horizontal overflow at 320, 360 and 412px", () => {
     assert.match(css, /max-width: 100%;/);
   });
 
-  it("puts the three date fields in a shrinking 1fr 1fr 1.6fr grid", () => {
-    assert.match(modal, /className="grid grid-cols-\[1fr_1fr_1\.6fr\] gap-2"/);
-    assert.equal((modal.match(/min-w-0 border border-line bg-surface px-2 py-3 text-22/g) || []).length, 3);
-    assert.doesNotMatch(modal, /className="w-20 bg-surface/);
-    assert.doesNotMatch(modal, /className="w-24 bg-surface/);
+  it("keeps the native date field full width and able to shrink", () => {
+    assert.match(modal, /<div className="min-w-0">\s*\{\/\* Native date field/);
+    assert.match(modal, /type="date"/);
+    assert.match(css, /\.ol-firstrun \.dob-input\[type="date"\] \{\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n\}/);
+    assert.doesNotMatch(modal, /grid-cols-\[1fr_1fr_1\.6fr\]/);
   });
 
   it("keeps the long-answer box at about four lines with no scrollbar", () => {

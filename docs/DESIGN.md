@@ -28,6 +28,9 @@ ineligible, restricted, manual review, under-18 confirmation)
   `#1D1D1F` text, secondary is a `#1D1D1F` fill with a 1px line.
 - Fields and choices use `bg-surface` with a 1px line. A selected choice gets
   an accent border and the accent check mark. Chips keep the full radius.
+- The date of birth is one native date field (`type="date"`), so the phone's
+  own calendar opens. It keeps `color-scheme: dark`, so the calendar and the
+  picker icon match the dark screen.
 - The browser `theme-color` stays `#000000`. No screen changes it.
 
 ### Logo and progress
@@ -55,8 +58,9 @@ ineligible, restricted, manual review, under-18 confirmation)
 - The sign-in sheet dims the page behind it with a dark scrim. The page
   scrollbar is hidden while the sheet is open, so no dark strip shows at the
   right edge.
-- At 320, 360 and 412px wide nothing scrolls sideways. The date fields shrink:
-  `min-width: 0` and a `1fr 1fr 1.6fr` grid.
+- At 320, 360 and 412px wide nothing scrolls sideways. The date field takes
+  the full row width and can shrink: `min-width: 0` and `max-width: 100%`
+  (`.dob-input` in `src/components/index.css`).
 - The long-answer box is about four lines and shows no scrollbar.
 
 ### Scope and implementation
@@ -67,6 +71,9 @@ ineligible, restricted, manual review, under-18 confirmation)
   layout rules live in the `.ol-firstrun` block of `src/components/index.css`.
 - Logo: `src/components/onboarding-firstrun/LogoProgressTile.tsx`. Viewport
   height: `src/components/onboarding-firstrun/FirstRun.tsx`.
+- The date of birth value, the age rules, the under-18 confirmation and the
+  legal text are the same as before. Only the input changed, from three text
+  fields back to one native date field.
 - Behaviour, validation, API calls, minor and consent logic, and legal and
   consent text are unchanged by this theme.
 - `src/__tests__/firstRun.test.ts` guards the dark palette, the layout and the

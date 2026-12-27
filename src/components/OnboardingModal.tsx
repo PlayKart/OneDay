@@ -7,7 +7,7 @@ import { VALID_GENDERS, normalizeGenderValue, countWords, getOnboardingStatus, r
 import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../constants/improvementFocus';
 import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
-import { DOB_INVALID_MESSAGE, isPossibleDobDate, getDobFieldError } from '../utils/dobValidation';
+import { DOB_INVALID_MESSAGE, getDobFieldError } from '../utils/dobValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
 import { Under18ConfirmDialog } from './parental/Under18ConfirmDialog';
@@ -190,20 +190,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   // Track if backend step has synced
   const hasSyncedBackendStep = React.useRef<boolean>(parseStepNumber(user?.onboardingStep) !== null);
 
-  // Initialize DOB fields from any saved DOB value
-  useEffect(() => {
-    if (!dob) return;
-    const parts = dob.split(/[-/]/);
-    if (parts.length === 3) {
-      let y: string, m: string, d: string;
-      if (parts[0].length === 4) { [y, m, d] = parts; } else { [m, d, y] = parts; }
-      setDobDay((prev) => (prev ? prev : String(parseInt(d, 10) || "")));
-      setDobMonth((prev) => (prev ? prev : String(parseInt(m, 10) || "")));
-      setDobYear((prev) => (prev ? prev : String(parseInt(y, 10) || "")));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Sync step from backend user if backend step becomes available or updates
   useEffect(() => {
     if (isEditing) return;
@@ -223,12 +209,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   // Form state initialized with draftData fallback, initialData, or user
   const [name, setName] = useState(draftData?.name || initialData?.name || user?.name || "");
   const [dob, setDob] = useState(draftData?.dob || initialData?.dob || "");
-  const [dobDay, setDobDay] = useState("");
-  const [dobMonth, setDobMonth] = useState("");
-  const [dobYear, setDobYear] = useState("");
-  const dobDayRef = useRef<HTMLInputElement>(null);
-  const dobMonthRef = useRef<HTMLInputElement>(null);
-  const dobYearRef = useRef<HTMLInputElement>(null);
   const [editOriginalDob, setEditOriginalDob] = useState("");
   const [gender, setGender] = useState<string>(() => 
     normalizeGenderValue(draftData?.gender || initialData?.gender || user?.gender)
@@ -312,20 +292,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         const originalDob = src.dob || src.date_of_birth || src.dateOfBirth || "";
         setName(src.name || "");
         setDob(originalDob);
-        if (originalDob) {
-          const parts = originalDob.split(/[-/]/);
-          if (parts.length === 3) {
-            let y: string, m: string, d: string;
-            if (parts[0].length === 4) { [y, m, d] = parts; } else { [m, d, y] = parts; }
-            setDobDay(String(parseInt(d, 10) || ""));
-            setDobMonth(String(parseInt(m, 10) || ""));
-            setDobYear(String(parseInt(y, 10) || ""));
-          }
-        } else {
-          setDobDay("");
-          setDobMonth("");
-          setDobYear("");
-        }
         setEditOriginalDob(originalDob);
         setUnder18Confirm(null);
         setDobSaveError(null);
@@ -447,7 +413,9 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   // Specific user-facing validation message for Date of Birth
   // "That date doesn't exist. Check the day and month."
-  const dobFieldError = useMemo(() => getDobFieldError(dobDay, dobMonth, dobYear), [dobDay, dobMonth, dobYear]);
+  // The native date field only reports real dates, so this guards pasted or
+  // restored values as well.
+  const dobFieldError = useMemo(() => getDobFieldError(dob), [dob]);
   const dobValidationError = useMemo(() => {
     if (!dob) return null;
     if (age === null) {
@@ -571,7 +539,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     if (!validateStep(step)) {
       if (step === 1) toast.error("Enter at least 2 characters for your name.");
       if (step === 2) {
-        if (!dobDay || !dobMonth || !dobYear) {
+        if (!dob) {
           toast.error("Enter your date of birth to continue.");
         } else if (dobFieldError) {
           toast.error(dobFieldError);
@@ -816,50 +784,6 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     }
   };
 
-  const rebuildDob = (d: string, m: string, y: string) => {
-    if (d && m && y && y.length === 4 && isPossibleDobDate(d, m, y)) {
-      setDob(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`);
-    } else {
-      setDob("");
-    }
-  };
-
-  const sanitizeDobDigits = (value: string, max: number) =>
-    value.replace(/\D/g, "").slice(0, max);
-
-  const handleDobDayChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = sanitizeDobDigits(e.target.value, 2);
-    setDobDay(v);
-    if (v.length === 2) dobMonthRef.current?.focus();
-    rebuildDob(v, dobMonth, dobYear);
-  };
-  const handleDobMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = sanitizeDobDigits(e.target.value, 2);
-    setDobMonth(v);
-    if (v.length === 2) dobYearRef.current?.focus();
-    rebuildDob(dobDay, v, dobYear);
-  };
-  const handleDobYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = sanitizeDobDigits(e.target.value, 4);
-    setDobYear(v);
-    rebuildDob(dobDay, dobMonth, v);
-  };
-
-  const handleDobMonthKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && dobMonth === "") {
-      e.preventDefault();
-      dobDayRef.current?.focus();
-    }
-  };
-  const handleDobYearKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && dobYear === "") {
-      e.preventDefault();
-      dobMonthRef.current?.focus();
-    }
-  };
-
-
-
   const filteredHobbies = HOBBIES_LIST.filter(h => h.toLowerCase().includes(hobbySearch.toLowerCase()));
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
   return (
@@ -999,47 +923,15 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <p className="text-15 text-secondary max-w-[65ch]">We use this to check which features apply to you.</p>
                   </div>
                   <div className="space-y-3">
-                    <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
-                      <input
-                        ref={dobDayRef}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="bday-day"
-                        value={dobDay}
-                        onChange={handleDobDayChange}
-                        onInput={handleDobDayChange as any}
-                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobDay(digits); rebuildDob(digits, dobMonth, dobYear); }}
-                        placeholder="Day"
-                        aria-label="Day"
-                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
-                      />
-                      <input
-                        ref={dobMonthRef}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="bday-month"
-                        value={dobMonth}
-                        onChange={handleDobMonthChange}
-                        onInput={handleDobMonthChange as any}
-                        onKeyDown={handleDobMonthKeyDown}
-                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobMonth(digits); rebuildDob(dobDay, digits, dobYear); }}
-                        placeholder="Month"
-                        aria-label="Month"
-                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
-                      />
-                      <input
-                        ref={dobYearRef}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="bday-year"
-                        value={dobYear}
-                        onChange={handleDobYearChange}
-                        onInput={handleDobYearChange as any}
-                        onKeyDown={handleDobYearKeyDown}
-                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4); setDobYear(digits); rebuildDob(dobDay, dobMonth, digits); }}
-                        placeholder="Year"
-                        aria-label="Year"
-                        className="rounded-card w-full min-w-0 border border-line bg-surface px-2 py-3 text-22 font-semibold text-text text-center outline-none tabular-nums"
+                    <div className="min-w-0">
+                      {/* Native date field opens the phone's own calendar. */}
+                      <Input
+                        label="Date of birth"
+                        type="date"
+                        value={dob}
+                        onChange={(e) => setDob(e.target.value)}
+                        className="dob-input h-12 min-w-0 w-full text-17 tabular-nums [color-scheme:dark]"
+                        max={new Date().toISOString().slice(0, 10)}
                       />
                     </div>
                     {(dobFieldError || dobValidationError) && (
