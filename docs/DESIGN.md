@@ -56,6 +56,14 @@ No other hues.
 - No entrance fade-slide per section, no hover scale, no looping or animated
   arrows.
 - Respect reduced motion.
+- Exception: the first-run onboarding flow is a crafted setup moment. It may
+  use one shared spring for screen transitions (forward and back feel different
+  directions), a staggered title-then-content entrance of about 300ms, a
+  filling progress bar, light `navigator.vibrate` on selection and completion
+  where supported, and a short finish moment (bar fills, turns white, settles
+  into the logo, then "Day 1" in 40px with the user's name). Reduced motion
+  falls back to simple fades with no vibration. These moments are confined to
+  onboarding and do not spread to other screens.
 
 ## Icons
 
@@ -67,6 +75,8 @@ No other hues.
 
 - Left-aligned. One column on mobile. Maximum 65 characters per line. 8px
   grid.
+- Exception: onboarding may centre its content vertically on tall phones to
+  avoid large dead space, while keeping the primary button above the keyboard.
 - A list is a list with dividers, not a card per item.
 - No 3-up feature cards, bento grids, checkmark bullet lists, dot grids,
   radial orbs, or glowing cards.

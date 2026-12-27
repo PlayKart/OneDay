@@ -7,6 +7,7 @@ import { VALID_GENDERS, normalizeGenderValue, countWords, getOnboardingStatus, r
 import { IMPROVEMENT_FOCUS_OPTIONS, normalizeImprovementFocusKey } from '../constants/improvementFocus';
 import { buildOnboardingPayload } from '../utils/onboardingPayload';
 import { getHobbiesValidationError, MAX_HOBBIES } from '../utils/hobbyValidation';
+import { DOB_INVALID_MESSAGE, isPossibleDobDate, getDobFieldError } from '../utils/dobValidation';
 import { OnboardingTransition, TransitionVariant, TransitionStatus } from './OnboardingTransition';
 import { ParentalConsentGate } from './parental/ParentalConsentGate';
 import { Under18ConfirmDialog } from './parental/Under18ConfirmDialog';
@@ -16,6 +17,10 @@ import { dobChangedToMinor } from '../utils/parentConsent';
 import { getConsentErrorMessage } from '../api/parental';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
+import { colors } from './ui/tokens';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { Check } from '@phosphor-icons/react';
+import { MonolithLogo } from './MonolithLogo';
 
 const HOBBIES_LIST = [
   "Reading", "Coding", "Fitness", "Writing", "Meditation", 
@@ -111,6 +116,67 @@ function getSavedDraftData(isEditing: boolean) {
   return null;
 }
 
+function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name: string; reduceMotion: boolean; vibrate: (ms?: number) => void; onComplete: () => void }) {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    vibrate(12);
+    const t1 = setTimeout(() => setPhase(1), reduceMotion ? 80 : 500);
+    const t2 = setTimeout(() => setPhase(2), reduceMotion ? 160 : 1000);
+    const t3 = setTimeout(() => onComplete(), reduceMotion ? 700 : 1600);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduceMotion ? 0.15 : 0.3 }}
+      onClick={onComplete}
+      className="absolute inset-0 z-50 bg-bg flex flex-col items-center justify-center cursor-pointer px-6"
+    >
+      <div className="flex flex-col items-center gap-6">
+        <motion.div
+          aria-hidden="true"
+          className="relative w-3 h-[72px] bg-text/90 overflow-hidden"
+          style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)" }}
+          animate={{ opacity: phase >= 2 ? 0 : 1 }}
+          transition={{ duration: 0.3 }}
+        >
+          <motion.div
+            className="absolute bottom-0 left-0 right-0"
+            initial={{ height: "0%", backgroundColor: colors.accent }}
+            animate={{
+              height: "100%",
+              backgroundColor: phase >= 1 ? colors.text : colors.accent,
+            }}
+            transition={reduceMotion ? { duration: 0.2 } : { duration: phase >= 1 ? 0.3 : 0.5, ease: "easeOut" }}
+          />
+        </motion.div>
+
+        <AnimatePresence>
+          {phase >= 2 && (
+            <motion.div
+              initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+              className="flex flex-col items-center gap-2 text-center"
+            >
+              <MonolithLogo size={64} />
+              <h1 className="text-40 font-semibold leading-tight text-text">Day 1</h1>
+              <p className="text-17 text-secondary">{name}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
+
 export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = false, transitionVariant = "calibrating" }: OnboardingModalProps) {
   const { user, firebaseUser, refreshFromBackend } = useStore();
   const [activeVariant, setActiveVariant] = useState<TransitionVariant>(transitionVariant);
@@ -120,9 +186,34 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
 
   const [step, setStep] = useState<number>(() => getInitialOnboardingStep(user, isEditing));
   const totalSteps = 7;
+  const reduceMotion = useReducedMotion();
+  const [direction, setDirection] = useState<number>(1);
+
+  const vibrate = (ms: number = 10) => {
+    if (reduceMotion) return;
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(ms);
+      }
+    } catch (_) {}
+  };
 
   // Track if backend step has synced
   const hasSyncedBackendStep = React.useRef<boolean>(parseStepNumber(user?.onboardingStep) !== null);
+
+  // Initialize DOB fields from any saved DOB value
+  useEffect(() => {
+    if (!dob) return;
+    const parts = dob.split(/[-/]/);
+    if (parts.length === 3) {
+      let y: string, m: string, d: string;
+      if (parts[0].length === 4) { [y, m, d] = parts; } else { [m, d, y] = parts; }
+      setDobDay((prev) => (prev ? prev : String(parseInt(d, 10) || "")));
+      setDobMonth((prev) => (prev ? prev : String(parseInt(m, 10) || "")));
+      setDobYear((prev) => (prev ? prev : String(parseInt(y, 10) || "")));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sync step from backend user if backend step becomes available or updates
   useEffect(() => {
@@ -143,6 +234,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   // Form state initialized with draftData fallback, initialData, or user
   const [name, setName] = useState(draftData?.name || initialData?.name || user?.name || "");
   const [dob, setDob] = useState(draftData?.dob || initialData?.dob || "");
+  const [dobDay, setDobDay] = useState("");
+  const [dobMonth, setDobMonth] = useState("");
+  const [dobYear, setDobYear] = useState("");
+  const dobDayRef = useRef<HTMLInputElement>(null);
+  const dobMonthRef = useRef<HTMLInputElement>(null);
+  const dobYearRef = useRef<HTMLInputElement>(null);
   const [editOriginalDob, setEditOriginalDob] = useState("");
   const [gender, setGender] = useState<string>(() => 
     normalizeGenderValue(draftData?.gender || initialData?.gender || user?.gender)
@@ -226,6 +323,20 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         const originalDob = src.dob || src.date_of_birth || src.dateOfBirth || "";
         setName(src.name || "");
         setDob(originalDob);
+        if (originalDob) {
+          const parts = originalDob.split(/[-/]/);
+          if (parts.length === 3) {
+            let y: string, m: string, d: string;
+            if (parts[0].length === 4) { [y, m, d] = parts; } else { [m, d, y] = parts; }
+            setDobDay(String(parseInt(d, 10) || ""));
+            setDobMonth(String(parseInt(m, 10) || ""));
+            setDobYear(String(parseInt(y, 10) || ""));
+          }
+        } else {
+          setDobDay("");
+          setDobMonth("");
+          setDobYear("");
+        }
         setEditOriginalDob(originalDob);
         setUnder18Confirm(null);
         setDobSaveError(null);
@@ -346,10 +457,12 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   }, [dob]);
 
   // Specific user-facing validation message for Date of Birth
+  // "That date doesn't exist. Check the day and month."
+  const dobFieldError = useMemo(() => getDobFieldError(dobDay, dobMonth, dobYear), [dobDay, dobMonth, dobYear]);
   const dobValidationError = useMemo(() => {
     if (!dob) return null;
     if (age === null) {
-      return "Enter a valid date of birth.";
+      return DOB_INVALID_MESSAGE;
     }
     if (age < MINIMUM_AGE) {
       return `OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`;
@@ -412,6 +525,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const toggleImprovementFocus = (id: string) => {
+    vibrate(8);
     const canonicalId = normalizeImprovementFocusKey(id);
     setImprovementValidationError(null);
     if (improvementFocus.includes(canonicalId)) {
@@ -464,11 +578,16 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const handleNext = async () => {
+    setDirection(1);
     if (!validateStep(step)) {
       if (step === 1) toast.error("Enter at least 2 characters for your name.");
       if (step === 2) {
-        if (!dob) {
+        if (!dobDay || !dobMonth || !dobYear) {
           toast.error("Enter your date of birth to continue.");
+        } else if (dobFieldError) {
+          toast.error(dobFieldError);
+        } else if (!dob) {
+          toast.error(DOB_INVALID_MESSAGE);
         } else if (age === null || age < MINIMUM_AGE) {
           toast.error(`OneDay is for ages ${MINIMUM_AGE} and older. Enter the correct date of birth to continue.`);
         } else if (age > MAX_SUPPORTED_AGE) {
@@ -541,6 +660,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const handleBack = () => {
+    setDirection(-1);
     if (step > 1) {
       updateAndSaveStep(step - 1);
     }
@@ -554,6 +674,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
     }
 
     submittingRef.current = true;
+    vibrate(12);
     setSaving(true);
     setTransitionStatus("syncing");
     setTransitionError(null);
@@ -681,6 +802,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const toggleHobby = (hobby: string) => {
+    vibrate(8);
     if (hobbies.includes(hobby)) {
       setHobbies(hobbies.filter(h => h !== hobby));
     } else {
@@ -693,6 +815,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
   };
 
   const toggleSport = (sport: string) => {
+    vibrate(8);
     if (sports.includes(sport)) {
       setSports(sports.filter(s => s !== sport));
     } else {
@@ -703,6 +826,50 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
       setSports([...sports, sport]);
     }
   };
+
+  const rebuildDob = (d: string, m: string, y: string) => {
+    if (d && m && y && y.length === 4 && isPossibleDobDate(d, m, y)) {
+      setDob(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`);
+    } else {
+      setDob("");
+    }
+  };
+
+  const sanitizeDobDigits = (value: string, max: number) =>
+    value.replace(/\D/g, "").slice(0, max);
+
+  const handleDobDayChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = sanitizeDobDigits(e.target.value, 2);
+    setDobDay(v);
+    if (v.length === 2) dobMonthRef.current?.focus();
+    rebuildDob(v, dobMonth, dobYear);
+  };
+  const handleDobMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = sanitizeDobDigits(e.target.value, 2);
+    setDobMonth(v);
+    if (v.length === 2) dobYearRef.current?.focus();
+    rebuildDob(dobDay, v, dobYear);
+  };
+  const handleDobYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = sanitizeDobDigits(e.target.value, 4);
+    setDobYear(v);
+    rebuildDob(dobDay, dobMonth, v);
+  };
+
+  const handleDobMonthKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && dobMonth === "") {
+      e.preventDefault();
+      dobDayRef.current?.focus();
+    }
+  };
+  const handleDobYearKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && dobYear === "") {
+      e.preventDefault();
+      dobMonthRef.current?.focus();
+    }
+  };
+
+
 
   const filteredHobbies = HOBBIES_LIST.filter(h => h.toLowerCase().includes(hobbySearch.toLowerCase()));
   const filteredSports = ALL_SPORTS.filter(s => s.toLowerCase().includes(sportSearch.toLowerCase()));
@@ -765,6 +932,13 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                 </Button>
               </div>
             </div>
+          ) : transitionStatus === "success" ? (
+            <FinishMoment
+              name={name || "there"}
+              reduceMotion={!!reduceMotion}
+              vibrate={vibrate}
+              onComplete={onComplete}
+            />
           ) : (
             <div className="absolute inset-0 z-50 bg-bg">
               <OnboardingTransition
@@ -784,24 +958,48 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
           )
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto px-6 pt-8 sm:px-8 sm:pt-8">
-              <p className="text-13 text-secondary tabular-nums">
-                Step {step} of {totalSteps}
-              </p>
+            <div className="flex flex-col flex-1 min-h-0 px-6 pt-6 sm:px-8 sm:pt-8">
+              <div className="flex items-center gap-3 mb-6">
+                <div
+                  aria-hidden="true"
+                  className="relative w-3 h-[72px] bg-text/90 overflow-hidden"
+                  style={{ clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)" }}
+                >
+                  <motion.div
+                    className="absolute bottom-0 left-0 right-0 bg-accent"
+                    initial={false}
+                    animate={{ height: `${Math.min(100, (step / totalSteps) * 100)}%` }}
+                    transition={reduceMotion ? { duration: 0.2 } : { type: "spring", stiffness: 220, damping: 24 }}
+                  />
+                </div>
+                <span className="sr-only">Step {step} of {totalSteps}</span>
+              </div>
 
-              {step === 1 && (
+              <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto">
+                <AnimatePresence mode="wait" custom={direction}>
+                  <motion.div
+                    key={step}
+                    custom={direction}
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 20 : -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -20 : 20 }}
+                    transition={reduceMotion ? { duration: 0.18 } : { type: "spring", stiffness: 320, damping: 30 }}
+                    className="space-y-6"
+                  >
+                {step === 1 && (
                 <div className="mt-6 space-y-6">
                   <div className="space-y-2">
                     <h2 className="text-28 font-semibold leading-tight text-text">What should we call you?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">This name shows on your profile.</p>
                   </div>
-                  <Input
-                    label="Your name"
+                  <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your name"
                     autoFocus
+                    aria-label="Your name"
+                    className="w-full bg-transparent border-0 outline-none text-40 font-semibold text-text placeholder:text-secondary/60 caret-accent leading-tight"
                   />
                 </div>
               )}
@@ -813,15 +1011,52 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <p className="text-15 text-secondary max-w-[65ch]">We use this to check which features apply to you.</p>
                   </div>
                   <div className="space-y-3">
-                    <Input
-                      label="Date of birth"
-                      type="date"
-                      value={dob}
-                      onChange={(e) => setDob(e.target.value)}
-                      error={dobValidationError || undefined}
-                      className="[color-scheme:dark]"
-                      max={new Date().toISOString().slice(0, 10)}
-                    />
+                    <div className="flex gap-3">
+                      <input
+                        ref={dobDayRef}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="bday-day"
+                        value={dobDay}
+                        onChange={handleDobDayChange}
+                        onInput={handleDobDayChange as any}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobDay(digits); rebuildDob(digits, dobMonth, dobYear); }}
+                        placeholder="Day"
+                        aria-label="Day"
+                        className="w-20 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                      />
+                      <input
+                        ref={dobMonthRef}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="bday-month"
+                        value={dobMonth}
+                        onChange={handleDobMonthChange}
+                        onInput={handleDobMonthChange as any}
+                        onKeyDown={handleDobMonthKeyDown}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 2); setDobMonth(digits); rebuildDob(dobDay, digits, dobYear); }}
+                        placeholder="Month"
+                        aria-label="Month"
+                        className="w-24 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                      />
+                      <input
+                        ref={dobYearRef}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="bday-year"
+                        value={dobYear}
+                        onChange={handleDobYearChange}
+                        onInput={handleDobYearChange as any}
+                        onKeyDown={handleDobYearKeyDown}
+                        onPaste={(e) => { e.preventDefault(); const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4); setDobYear(digits); rebuildDob(dobDay, dobMonth, digits); }}
+                        placeholder="Year"
+                        aria-label="Year"
+                        className="flex-1 bg-surface border border-line rounded-control px-3 py-3 text-22 font-semibold text-text text-center outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                      />
+                    </div>
+                    {(dobFieldError || dobValidationError) && (
+                      <p className="text-15 text-error">{dobFieldError || dobValidationError}</p>
+                    )}
                     <p className="text-15 text-secondary tabular-nums">
                       {age !== null ? `Age: ${age}` : "Age: not set"}
                     </p>
@@ -832,27 +1067,30 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
               {step === 3 && (
                 <div className="mt-6 space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-28 font-semibold leading-tight text-text">How do you identify?</h2>
+                    <h2 className="text-28 font-semibold leading-tight text-text">Good to meet you, {name || "there"}.</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">Choose one option.</p>
                   </div>
                   <div className="space-y-2" role="radiogroup" aria-label="How do you identify?">
                     {GENDER_OPTIONS.map((opt) => {
                       const isSelected = gender === opt.id;
                       return (
-                        <button
+                        <motion.button
                           key={opt.id}
                           type="button"
                           role="radio"
                           aria-checked={isSelected}
-                          onClick={() => setGender(opt.id)}
-                          className={`w-full min-h-[52px] rounded-control border px-4 py-3 text-left text-15 transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          onClick={() => { vibrate(8); setGender(opt.id); }}
+                          whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                          className={`w-full min-h-[56px] rounded-control border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                             isSelected
                               ? "border-accent bg-hover text-text"
                               : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
                           }`}
                         >
-                          {opt.label}
-                        </button>
+                          <span>{opt.label}</span>
+                          {isSelected && <Check size={20} className="text-accent" weight="bold" />}
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -983,19 +1221,22 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     {IMPROVEMENT_FOCUS_OPTIONS.map((opt) => {
                       const isSelected = improvementFocus.includes(opt.id) || (opt.id === "something_else" && (improvementFocus.includes("something_else") || improvementFocus.includes("other")));
                       return (
-                        <button
+                        <motion.button
                           key={opt.id}
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => toggleImprovementFocus(opt.id)}
-                          className={`w-full min-h-[52px] rounded-control border px-4 py-3 text-left text-15 transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                          className={`w-full min-h-[56px] rounded-control border px-4 py-3 text-left text-17 flex items-center justify-between transition-colors duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                             isSelected
                               ? "border-accent bg-hover text-text"
                               : "border-line bg-bg text-secondary hover:bg-hover hover:text-text"
                           }`}
                         >
-                          {opt.label}
-                        </button>
+                          <span>{opt.label}</span>
+                          {isSelected && <Check size={20} className="text-accent" weight="bold" />}
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -1059,6 +1300,9 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
                 </div>
               )}
+                  </motion.div>
+                </AnimatePresence>
+            </div>
             </div>
 
             <div className="shrink-0 border-t border-line px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-8 space-y-2">
