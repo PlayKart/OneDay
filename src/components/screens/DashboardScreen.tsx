@@ -1,29 +1,83 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { notifyRouteChange } from "../../utils/routes";
 import { User } from "../../types";
 import { HabitList } from "../HabitList";
 import {
-  CaretRight,
   Check,
-  Flame,
+  CircleNotch,
   Lock,
   Plus,
   Snowflake,
-  Trophy,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { getTodayHabitStats } from "../../lib/habitUtils";
-import { getEquippedTitle } from "../../utils/titleUtils";
-import { normalizeLevelProgress } from "../../utils";
 import { perfLogger } from "../../utils/perfLogger";
 import { useFreezeCountdown } from "../../utils/freezeUtils";
 import { getAuthErrorMessage } from "../../utils/backendErrors";
-import { DashboardCampaignBanner } from "../DashboardCampaignBanner";
+import { getPersonalizedGreeting } from "../../utils/greetingUtils";
 import { MonolithLogo } from "../MonolithLogo";
 import { HabitListSkeleton } from "../SkeletonLoaders";
 import { Button, ProgressBar } from "../ui";
+import { quoteService } from "../../services/quoteService";
+import { DEFAULT_QUOTE } from "../../constants";
+import { toast } from "react-hot-toast";
+import { isFeatureAllowed } from "../../utils/parentConsent";
+import { useParentalSnapshot } from "../parental/ParentalAccessContext";
+
+const CreateHabitModal = lazy(() =>
+  import("../CreateHabitModal").then((m) => ({ default: m.CreateHabitModal }))
+);
+
+interface StarterSuggestion {
+  id: string;
+  name: string;
+  detail: string;
+  payload: {
+    name: string;
+    repeatType: "every_day";
+    customDays: string[];
+    difficulty: string;
+    notes: string;
+    icon: string;
+    category: string;
+    color: string;
+  };
+}
+
+const STARTER_SUGGESTIONS: StarterSuggestion[] = [
+  {
+    id: "read",
+    name: "Read 2 pages",
+    detail: "About 3 minutes",
+    payload: {
+      name: "Read 2 pages",
+      repeatType: "every_day",
+      customDays: [],
+      difficulty: "easy",
+      notes: "",
+      icon: "book",
+      category: "Learning",
+      color: "blue",
+    },
+  },
+  {
+    id: "walk",
+    name: "Walk for 5 minutes",
+    detail: "After a meal",
+    payload: {
+      name: "Walk for 5 minutes",
+      repeatType: "every_day",
+      customDays: [],
+      difficulty: "easy",
+      notes: "",
+      icon: "footprints",
+      category: "Health & Fitness",
+      color: "blue",
+    },
+  },
+];
 
 export function DashboardScreen() {
   const {
@@ -38,13 +92,26 @@ export function DashboardScreen() {
     isAcknowledgingLevelUp,
     levelUpError,
     acknowledgeActiveLevelUpEvent,
-    openShareStreakModal,
+    addHabit,
   } = useStore();
   const { isFrozen, formattedEndDate, timeRemaining, credits } = useFreezeCountdown(user, () => {
     refreshFromBackend();
   });
+  const parentalSnapshot = useParentalSnapshot();
+  const canUseCoach = isFeatureAllowed(parentalSnapshot, "ai_coach");
+  const canUseHabits = isFeatureAllowed(parentalSnapshot, "habits");
+  const canUseProgress =
+    isFeatureAllowed(parentalSnapshot, "progress") &&
+    isFeatureAllowed(parentalSnapshot, "xp") &&
+    isFeatureAllowed(parentalSnapshot, "level");
 
   const [isRetrying, setIsRetrying] = useState(false);
+  const [mindsetQuote, setMindsetQuote] = useState(DEFAULT_QUOTE);
+  const [mindsetAiGenerated, setMindsetAiGenerated] = useState(false);
+  const [mindsetLoading, setMindsetLoading] = useState(true);
+  const [addingStarter, setAddingStarter] = useState<string | null>(null);
+  const [starterError, setStarterError] = useState<string | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
     const elapsed = Math.round(performance.now());
@@ -71,6 +138,27 @@ export function DashboardScreen() {
     } catch (_) {}
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    quoteService
+      .getMindset()
+      .then((result) => {
+        if (cancelled) return;
+        setMindsetQuote(result.quote);
+        setMindsetAiGenerated(result.aiGenerated);
+        setMindsetLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMindsetQuote(DEFAULT_QUOTE);
+        setMindsetAiGenerated(false);
+        setMindsetLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const fallbackUser: User = {
     id: "active",
     name: "",
@@ -86,7 +174,11 @@ export function DashboardScreen() {
   const isSyncing = !user || loading || !profileSynced;
   const syncError = backendError && profileSynced ? getAuthErrorMessage(backendError) : null;
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
   const safeHabits = Array.isArray(habits) ? habits : [];
   const stats = getTodayHabitStats(safeHabits);
   const completedToday = stats.completedTodayCount;
@@ -94,30 +186,36 @@ export function DashboardScreen() {
   const completionPercentage = stats.completionPercentage;
   const allDone = totalHabits > 0 && completedToday === totalHabits;
 
-  // The completion count, progress bar and share prompt only make sense once
-  // real habits have loaded and there is something to count.
+  // The completion count, progress bar and level row only make sense once real
+  // habits have loaded and there is something to count.
   const showCompletion =
     !isSyncing && !syncError && !stats.hasNoActiveHabits && !stats.isRestDay;
+  const isFirstDay = !isSyncing && !syncError && stats.hasNoActiveHabits;
 
   const rawXP = typeof activeUser.xp === "number" && !isNaN(activeUser.xp) ? Math.max(0, activeUser.xp) : 0;
-  const rawLevel = typeof activeUser.level === "number" && !isNaN(activeUser.level) && activeUser.level >= 1 ? Math.floor(activeUser.level) : 1;
+  const rawLevel =
+    typeof activeUser.level === "number" && !isNaN(activeUser.level) && activeUser.level >= 1
+      ? Math.floor(activeUser.level)
+      : 1;
   const currentLevel = rawLevel;
   const currentXP = rawXP;
-  const progressPercentage = normalizeLevelProgress(activeUser.levelProgress);
-
-  const equippedTitle = getEquippedTitle(activeUser);
-  const hasLoadedStreak =
-    Boolean(user) && (typeof user!.currentStreak === "number" || typeof user!.streak === "number");
   const hasLoadedLevel =
     Boolean(user) && typeof user!.level === "number" && typeof user!.xp === "number";
-  const activeStreak = typeof activeUser.currentStreak === "number" && !isNaN(activeUser.currentStreak)
-    ? activeUser.currentStreak
-    : (typeof activeUser.streak === "number" && !isNaN(activeUser.streak) ? activeUser.streak : 0);
-  const longestStreak = typeof activeUser.longestStreak === "number" && !isNaN(activeUser.longestStreak)
-    ? activeUser.longestStreak
-    : (typeof (activeUser as any).longest_streak === "number" && !isNaN((activeUser as any).longest_streak)
-    ? (activeUser as any).longest_streak
-    : null);
+
+  const greeting = getPersonalizedGreeting({
+    user,
+    habits: safeHabits,
+    completedTodayCount: completedToday,
+    totalHabitsCount: totalHabits,
+    isFrozen,
+  });
+
+  let subtitle: string | null = null;
+  if (showCompletion) {
+    subtitle = allDone ? "All done for today." : `${completedToday} of ${totalHabits} done. Keep going.`;
+  } else if (isFirstDay) {
+    subtitle = "Your first day starts now.";
+  }
 
   const handleRetry = async () => {
     setIsRetrying(true);
@@ -125,6 +223,26 @@ export function DashboardScreen() {
       await refreshFromBackend();
     } finally {
       setIsRetrying(false);
+    }
+  };
+
+  const handleAddStarter = async (suggestion: StarterSuggestion) => {
+    if (addingStarter) return;
+    setAddingStarter(suggestion.id);
+    setStarterError(null);
+    try {
+      await addHabit(suggestion.payload);
+      toast.success(`Added ${suggestion.name}`);
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        "Couldn't add this habit. Try again.";
+      setStarterError(message);
+      toast.error(message);
+    } finally {
+      setAddingStarter(null);
     }
   };
 
@@ -138,43 +256,59 @@ export function DashboardScreen() {
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[560px] space-y-8 overflow-x-hidden px-5 pb-8 pt-4">
-      {/* HERO: date and completion count */}
-      <header>
-        <div className="flex items-center justify-between gap-3">
-          {/* Brand lockup doubles as the home control: tapping the OneDay mark always returns to Today. */}
-          <MonolithLogo size={26} onClick={() => setActiveTab("dashboard")} aria-label="OneDay, back to today" />
-          {equippedTitle && (
-            <span className="min-w-0 truncate text-13 text-secondary">{equippedTitle}</span>
-          )}
-        </div>
-
-        <h1 className="mt-6 text-28 font-semibold text-text">{today}</h1>
-
-        {showCompletion && (
-          <>
-            <p className="mt-1 break-anywhere text-40 font-semibold tabular-nums text-text" aria-live="polite">
-              {completedToday} of {totalHabits}{" "}
-              <span className="text-22 font-medium text-secondary">done</span>
-            </p>
-            <ProgressBar
-              value={completionPercentage}
-              variant="accent"
-              size="sm"
-              aria-label={`${completedToday} of ${totalHabits} habits done`}
-              className="mt-5"
-            />
-          </>
-        )}
+    <div className="relative mx-auto flex w-full max-w-[560px] flex-col gap-[18px] overflow-x-hidden px-[22px] pb-8 pt-4">
+      <header className="flex items-center justify-between gap-3">
+        {/* Brand lockup doubles as the home control: tapping the OneDay mark always returns to Today. */}
+        <button
+          type="button"
+          onClick={() => setActiveTab("dashboard")}
+          aria-label="OneDay, back to today"
+          className="flex h-11 w-11 shrink-0 items-center justify-start rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <MonolithLogo size={28} aria-hidden="true" />
+        </button>
+        <p className="min-w-0 text-right text-13 text-secondary">{today}</p>
       </header>
+
+      <section aria-label="Greeting" className="min-w-0">
+        <h1 className="today-display break-anywhere text-52 font-heavy leading-[0.98] text-text">
+          {greeting}
+        </h1>
+        {subtitle && (
+          <p
+            className="mt-3 flex items-start gap-2 break-anywhere text-15 text-secondary"
+            aria-live="polite"
+          >
+            {showCompletion && allDone && (
+              <Check size={16} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            )}
+            <span>{subtitle}</span>
+          </p>
+        )}
+        {showCompletion && (
+          <div
+            role="progressbar"
+            aria-valuenow={completionPercentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${completedToday} of ${totalHabits} habits done`}
+            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface"
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out"
+              style={{ width: `${completionPercentage}%` }}
+            />
+          </div>
+        )}
+      </section>
 
       {/* STREAK FREEZE */}
       {isFrozen && (
-        <section aria-label="Streak freeze" className="rounded-card border border-line bg-surface p-4 text-left">
+        <section aria-label="Streak freeze" className="rounded-today border border-line bg-surface p-5 text-left">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Snowflake size={18} weight="regular" className="shrink-0 text-text" aria-hidden="true" />
-              <h2 className="text-17 font-medium text-text">Streak freeze is active</h2>
+              <h2 className="text-18 font-heavy text-text">Streak freeze is active</h2>
             </div>
             <Lock size={16} weight="regular" className="shrink-0 text-secondary" aria-hidden="true" />
           </div>
@@ -197,7 +331,7 @@ export function DashboardScreen() {
           </div>
           <ProgressBar
             value={Math.min(100, Math.max(15, (timeRemaining.days / 7) * 100))}
-            variant="white"
+            variant="accent"
             size="sm"
             aria-label="Freeze time remaining"
             className="mt-4"
@@ -208,143 +342,152 @@ export function DashboardScreen() {
         </section>
       )}
 
-      {/* HABITS FOR TODAY */}
-      <section data-tour="today-mission" aria-label="Habits for today">
-        {isSyncing ? (
-          <HabitListSkeleton />
-        ) : syncError && safeHabits.length === 0 ? (
-          <div role="alert" className="rounded-card border border-line bg-surface p-4 text-left">
-            <p className="flex items-center gap-2 text-17 font-medium text-text">
-              <WarningCircle size={18} weight="regular" className="shrink-0 text-error" aria-hidden="true" />
-              Couldn't load your habits
-            </p>
-            <p className="mt-2 max-w-[52ch] text-15 text-secondary">{syncError}</p>
-            <Button
-              variant="secondary"
-              size="md"
-              className="mt-4"
-              isLoading={isRetrying}
-              onClick={handleRetry}
-            >
-              {isRetrying ? "Trying again" : "Try again"}
-            </Button>
-          </div>
-        ) : stats.hasNoActiveHabits ? (
-          <div className="py-2">
-            <p className="text-17 font-medium text-text">No habits yet</p>
-            <p className="mt-1 max-w-[44ch] text-15 text-secondary">
-              Add a habit to start building your days. It appears here each day it is scheduled.
-            </p>
-            <Button
-              variant="primary"
-              size="lg"
-              className="mt-5"
-              leftIcon={<Plus size={18} aria-hidden="true" />}
-              onClick={() => setActiveTab("habits")}
-            >
-              Add a habit
-            </Button>
-          </div>
-        ) : stats.isRestDay ? (
-          <div className="py-2">
-            <p className="text-17 font-medium text-text">Rest day</p>
-            <p className="mt-1 max-w-[44ch] text-15 text-secondary">
-              No habits are scheduled for today.
-            </p>
+      {/* MINDSET */}
+      <section
+        aria-label="Today's mindset"
+        className="rounded-today bg-text px-5 py-5 text-left text-surface"
+      >
+        <div className="flex items-center justify-between gap-3 text-13 font-semibold text-surface/65">
+          <span>Today's mindset</span>
+          {!mindsetLoading && mindsetAiGenerated && <span>OneDay AI</span>}
+        </div>
+        {mindsetLoading ? (
+          <div className="mt-3 space-y-2" role="status" aria-label="Loading today's mindset">
+            <div className="h-5 w-11/12 animate-pulse rounded-control bg-surface/15" />
+            <div className="h-5 w-2/3 animate-pulse rounded-control bg-surface/15" />
           </div>
         ) : (
-          <div className="space-y-4">
-            {allDone && (
-              <div className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-bg" aria-hidden="true">
-                  <Check size={16} weight="bold" />
-                </span>
-                <p className="text-17 font-medium text-text">All done for today</p>
-              </div>
-            )}
-
-            {syncError && (
-              <div
-                role="alert"
-                className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 text-left sm:flex-row sm:items-center sm:justify-between"
-              >
-                <p className="max-w-[52ch] text-15 text-secondary">{syncError}</p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="self-start sm:self-auto"
-                  isLoading={isRetrying}
-                  onClick={handleRetry}
-                >
-                  {isRetrying ? "Trying again" : "Try again"}
-                </Button>
-              </div>
-            )}
-
-            <HabitList previewMode />
-          </div>
+          <p className="today-heading mt-3 break-anywhere text-[21px] font-heavy leading-[1.25] text-bg" aria-live="polite">
+            {mindsetQuote}
+          </p>
         )}
       </section>
 
-      {/* STREAK AND LEVEL: each row appears only when its value has loaded. */}
-      {!isSyncing && (hasLoadedStreak || hasLoadedLevel) && (
-        <section data-tour="streak-xp" aria-label="Streak and level" className="border-t border-line">
-          {hasLoadedStreak && (
-            <div className="flex items-center justify-between gap-3 py-4">
-              <div className="flex items-center gap-2 text-secondary">
-                <Flame size={18} weight="regular" aria-hidden="true" />
-                <span className="text-15">Streak</span>
-              </div>
-              <div className="text-right">
-                <p className="text-17 font-medium tabular-nums text-text">
-                  {activeStreak} {activeStreak === 1 ? "day" : "days"}
-                </p>
-                {longestStreak !== null && (
-                  <p className="text-13 tabular-nums text-secondary">
-                    Best {longestStreak} {longestStreak === 1 ? "day" : "days"}
-                  </p>
-                )}
-              </div>
+      {/* HABITS / STARTER SUGGESTIONS */}
+      {canUseHabits && (
+        <section data-tour="today-mission" aria-label="Habits for today">
+          {isSyncing ? (
+            <HabitListSkeleton />
+          ) : syncError && safeHabits.length === 0 ? (
+            <div role="alert" className="rounded-today border border-line bg-surface p-5 text-left">
+              <p className="flex items-center gap-2 text-18 font-heavy text-text">
+                <WarningCircle size={18} weight="regular" className="shrink-0 text-error" aria-hidden="true" />
+                Couldn't load your habits
+              </p>
+              <p className="mt-2 max-w-[52ch] text-15 text-secondary">{syncError}</p>
+              <Button
+                variant="secondary"
+                size="md"
+                className="mt-4"
+                isLoading={isRetrying}
+                onClick={handleRetry}
+              >
+                {isRetrying ? "Trying again" : "Try again"}
+              </Button>
             </div>
-          )}
-
-          {hasLoadedLevel && (
-            <>
+          ) : stats.hasNoActiveHabits ? (
+            <div className="space-y-3">
+              <p className="text-15 font-semibold text-text">Start with one</p>
+              <ul>
+                {STARTER_SUGGESTIONS.map((suggestion) => {
+                  const isAdding = addingStarter === suggestion.id;
+                  return (
+                    <li
+                      key={suggestion.id}
+                      className="flex min-h-[64px] items-center justify-between gap-3 border-b border-line py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-anywhere text-18 font-heavy leading-tight text-text">
+                          {suggestion.name}
+                        </p>
+                        <p className="mt-1 text-13 text-secondary">{suggestion.detail}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleAddStarter(suggestion)}
+                        disabled={Boolean(addingStarter)}
+                        aria-label={`Add ${suggestion.name}`}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-text transition-colors duration-200 ease-out hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                      >
+                        {isAdding ? (
+                          <CircleNotch size={18} weight="regular" className="animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Plus size={18} weight="bold" aria-hidden="true" />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {starterError && (
+                <p role="alert" className="break-anywhere text-13 text-error">
+                  {starterError}
+                </p>
+              )}
               <button
                 type="button"
-                onClick={openProgress}
-                aria-label={`Level ${currentLevel}, ${currentXP} XP total. Open progress and achievements.`}
-                className={`flex w-full items-center justify-between gap-3 ${
-                  hasLoadedStreak ? "border-t border-line " : ""
-                }py-4 text-left transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control`}
+                onClick={() => setShowCreateModal(true)}
+                className="inline-flex min-h-11 items-center text-15 text-secondary transition-colors duration-200 ease-out hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control"
               >
-                <span className="flex items-center gap-2 text-secondary">
-                  <Trophy size={18} weight="regular" aria-hidden="true" />
-                  <span className="text-15">Level {currentLevel}</span>
-                </span>
-                <span className="flex items-center gap-1.5 text-17 font-medium tabular-nums text-text">
-                  {currentXP} XP
-                  <CaretRight size={16} weight="regular" className="text-secondary" aria-hidden="true" />
-                </span>
+                Write your own
               </button>
+            </div>
+          ) : stats.isRestDay ? (
+            <div className="rounded-today bg-surface px-5 py-5 text-left">
+              <p className="text-18 font-heavy text-text">Rest day</p>
+              <p className="mt-1 text-15 text-secondary">No habits are scheduled for today.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {syncError && (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-3 rounded-today border border-line bg-surface p-4 text-left sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <p className="max-w-[52ch] text-15 text-secondary">{syncError}</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="self-start sm:self-auto"
+                    isLoading={isRetrying}
+                    onClick={handleRetry}
+                  >
+                    {isRetrying ? "Trying again" : "Try again"}
+                  </Button>
+                </div>
+              )}
 
-              <ProgressBar
-                value={progressPercentage}
-                variant="white"
-                size="sm"
-                aria-label={`Level ${currentLevel} progress`}
-              />
-              <p className="pt-2 text-13 tabular-nums text-secondary">
-                {Math.round(progressPercentage)}% toward level {currentLevel + 1}
-              </p>
-            </>
+              <HabitList previewMode />
+            </div>
           )}
         </section>
       )}
 
-      {/* SHARE PROMPT: only with loaded habits and at least one done today. */}
-      {showCompletion && completedToday > 0 && (
-        <DashboardCampaignBanner onOpenShareStreak={() => openShareStreakModal()} user={user} />
+      {/* COACH */}
+      {canUseCoach && (
+        <button
+          type="button"
+          onClick={() => setActiveTab("coach")}
+          className="flex min-h-[76px] w-full flex-col items-start justify-center rounded-today bg-surface px-5 py-4 text-left transition-colors duration-200 ease-out hover:bg-hover active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span className="text-18 font-heavy leading-tight text-text">Talk to your AI coach</span>
+          <span className="mt-1 text-13 text-secondary">Plan today in two minutes</span>
+        </button>
+      )}
+
+      {/* LEVEL AND XP: shown once habits and the account values have loaded. */}
+      {canUseHabits && canUseProgress && !isSyncing && !syncError && !stats.hasNoActiveHabits && hasLoadedLevel && (
+        <section data-tour="streak-xp" aria-label="Level and XP">
+          <button
+            type="button"
+            onClick={openProgress}
+            aria-label={`Level ${currentLevel}, ${currentXP} XP total. Open progress and achievements.`}
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control text-left text-13 text-secondary transition-colors duration-200 ease-out hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>Level {currentLevel}</span>
+            <span className="tabular-nums">{currentXP} XP</span>
+          </button>
+        </section>
       )}
 
       {/* Level up event modal */}
@@ -397,6 +540,12 @@ export function DashboardScreen() {
           </div>
         )}
       </AnimatePresence>
+
+      {showCreateModal && (
+        <Suspense fallback={null}>
+          <CreateHabitModal onClose={() => setShowCreateModal(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

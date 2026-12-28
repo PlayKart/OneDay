@@ -85,35 +85,42 @@ ineligible, restricted, manual review, under-18 confirmation)
 ## Today screen
 
 The Today screen (`src/components/screens/DashboardScreen.tsx`) and the habit
-list (`src/components/HabitList.tsx`) use the dark tokens only. The same habit
-rows appear on the Habits screen.
+list (`src/components/HabitList.tsx`) use the dark tokens and Inter Tight.
+The same habit rows appear on the Habits screen.
 
-- The date (`text-28`) and "n of m done" (`text-40`, tabular) are the largest
-text. A thin accent progress bar sits under the count. Both stay hidden in
-the loading, error, empty and rest-day states.
-- Each habit is one row in a list with 1px dividers. The whole left side of the
-row is one button with a 64px minimum height. The 28px dot turns `#007AFF`
-with a white check when done, and nothing else on the screen uses the accent
-fill.
-- The complete action plays one short, quiet scale pop on the dot (220ms,
-ease-out). `useReducedMotion` and `MotionConfig` turn it off when the OS asks
-for reduced motion. CSS colour changes also respect the reduced-motion rule.
-- Completion failures stay on the row: the row shows an error line in
-`#FF453A` and the next tap retries.
-- States: loading (skeleton rows), error (sync failure with Try again), empty
-(no habits with Add a habit), rest day, all done (accent check plus "All done
-for today"), and saving (spinner in the row dot).
-- Streak and level values appear only after the account has loaded. The share
-prompt appears only when habits have loaded and at least one is done today.
-- Menu, notes, edit, delete, undo, share, level-up acknowledgement, the streak
-freeze panel, the level/XP row (opens progress), and the share prompt keep
-their existing actions and logic.
-- The bottom tab bar is solid `#000000` with a 1px top line. No blur, no
-glass, no uppercase labels.
+- One 22px side margin; every block aligns to it. Sections sit about 18px
+  apart on an 8px internal spacing grid. Cards use a 24px radius and every tap
+  target is at least 44px.
+- Order: header (logo and date), greeting, progress bar (with habits), mindset
+  card, habits or starter suggestions, coach button, level and XP (with
+  habits), then the tab bar.
+- The greeting reuses `getPersonalizedGreeting`, at 52px with weight 800 and
+  tight spacing. Long names wrap with `break-anywhere`.
+- The mindset card is solid `#F5F5F7` with black weight-800 text and comes from
+  `/api/mindset`. It shows "OneDay AI" only when the response carries an
+  explicit AI flag or AI source/provider. A plain string, a fallback or a cache
+  without provenance stays unlabelled.
+- Habit names are 18px weight 800. The 28px dot turns `#007AFF` with a white
+  check when done, and progress uses the same accent blue.
+- Starter suggestions (Read 2 pages, Walk for 5 minutes) call the existing
+  `addHabit` action. "Write your own" opens the create-habit sheet. The coach
+  button opens the Coach tab.
+- The parental allowlist hides the coach button, Coach tab, habits section or
+  level row when the backend snapshot refuses that feature.
+- Each habit row keeps menu, notes, edit, delete, undo, share, saving and error
+  retry. Completion still plays one quiet scale pop on the dot (220ms) and
+  respects reduced motion.
+- States: loading (skeleton rows), error (sync failure with Try again), first
+  day (starter suggestions), rest day, all done (check plus "All done for
+today" and a full bar), frozen (freeze panel), and saving (spinner in the row
+dot).
+- The screen scrolls; content is never squeezed to fit. The bottom tab bar is
+  solid `#000000` with a 1px top line and text-only labels (no icons, no blur).
 - `harness/today.html?state=default|all-done|empty|rest|loading|error|frozen|saving`
-renders the real screen and reports overflow. Add `&mock=1` to send completion
-and undo to a mocked successful API. Screenshots at 360px live in
-`docs/design-review/` (`today-*-360.png`, including `today-undo-360.png`).
+renders the real screen and reports overflow. Add `&mock=1` for mocked mindset,
+completion, undo and starter-habit calls. Optional: `&habits=0|1|4|10`,
+`&longname=1`, `&longquote=1`, `&mindset=ai`, `&lock=coach|habits`. Screenshots
+at 360px live in `docs/design-review/` (`today-*-360.png`).
 
 ## Palette
 
@@ -141,10 +148,10 @@ No other hues.
 
 ## Type
 
-- One family: Geist from Google Fonts (verified to exist on Google Fonts;
-  fallback was Instrument Sans). Weights: 400, 500, 600 only. No
-  `font-black` and no `font-extrabold`.
-- Scale: 13 / 15 / 17 / 22 / 28 / 40 px.
+- One family: Inter Tight from Google Fonts. Weights: 400, 500, 600, 700,
+  800. The Today screen uses the `font-heavy` weight-800 token; the design
+  rule test still blocks `font-black` and `font-extrabold` classes.
+- Scale: 13 / 15 / 17 / 18 / 22 / 28 / 40 / 52 px.
 - Numbers use tabular figures (`tabular-nums`).
 - Sentence case everywhere. No uppercase or letter-spaced labels.
 - No monospace except real code or IDs.

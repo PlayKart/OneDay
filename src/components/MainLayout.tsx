@@ -1,7 +1,8 @@
 import React from "react";
 import { useStore } from "../store/useStore";
-import { ChatCircle, CheckSquare, GearSix, House } from "@phosphor-icons/react";
 import { SyncStatusBadge } from "./SyncStatusBadge";
+import { isFeatureAllowed } from "../utils/parentConsent";
+import { useParentalSnapshot } from "./parental/ParentalAccessContext";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ interface MainLayoutProps {
 
 export function MainLayout({ children }: MainLayoutProps) {
   const { activeTab, setActiveTab } = useStore();
+  const parentalSnapshot = useParentalSnapshot();
   const [isKeyboardOpen, setIsKeyboardOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -34,17 +36,23 @@ export function MainLayout({ children }: MainLayoutProps) {
     };
   }, []);
 
-  const tabs = [
-    { id: "dashboard", icon: House, label: "Today" },
-    { id: "habits", icon: CheckSquare, label: "Habits" },
-    { id: "coach", icon: ChatCircle, label: "Coach" },
-    { id: "settings", icon: GearSix, label: "Settings" },
+  const allTabs = [
+    { id: "dashboard", label: "Today" },
+    { id: "habits", label: "Habits" },
+    { id: "coach", label: "Coach" },
+    { id: "settings", label: "Settings" },
   ] as const;
+
+  const tabs = allTabs.filter((tab) => {
+    if (tab.id === "coach") return isFeatureAllowed(parentalSnapshot, "ai_coach");
+    if (tab.id === "habits") return isFeatureAllowed(parentalSnapshot, "habits");
+    return true;
+  });
 
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-bg text-text">
       {/* Non-blocking sync status: background refreshes never block the mounted app. */}
-      <div className="pointer-events-none fixed right-4 top-3 z-40">
+      <div className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[22px] z-40">
         <SyncStatusBadge className="pointer-events-auto" />
       </div>
       <main className={`min-h-0 flex-1 ${
@@ -58,11 +66,10 @@ export function MainLayout({ children }: MainLayoutProps) {
       {!isKeyboardOpen && (
         <nav
           aria-label="Main navigation"
-          className="fixed bottom-0 z-50 w-full border-t border-line bg-bg px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          className="fixed bottom-0 z-50 w-full border-t border-line bg-bg pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2"
         >
-          <div className="mx-auto flex max-w-md items-center justify-between">
+          <div className="mx-auto flex max-w-[560px] items-center justify-between px-[22px]">
             {tabs.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeTab === tab.id;
 
               return (
@@ -71,14 +78,11 @@ export function MainLayout({ children }: MainLayoutProps) {
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex min-h-11 min-w-[64px] select-none flex-col items-center gap-1 rounded-control px-2 py-1 text-13 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isActive ? "font-medium text-text" : "text-secondary hover:text-text"
+                  className={`flex min-h-11 min-w-11 select-none items-center justify-center rounded-control px-3 py-2 text-13 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isActive ? "font-semibold text-text" : "text-secondary hover:text-text"
                   }`}
                 >
-                  <span className="relative flex h-6 items-center justify-center">
-                    <Icon size={22} weight="regular" aria-hidden="true" />
-                  </span>
-                  <span>{tab.label}</span>
+                  {tab.label}
                 </button>
               );
             })}
