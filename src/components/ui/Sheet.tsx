@@ -29,6 +29,8 @@ export function Sheet({
   maxWidth = "md",
   showCloseButton = true,
 }: SheetProps) {
+  const titleId = React.useId();
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -65,6 +67,7 @@ export function Sheet({
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         className={cn(
           "relative z-10 w-full bg-surface border border-line rounded-t-sheet sm:rounded-sheet p-6 flex flex-col max-h-[90dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 text-left",
           maxWidthStyles[maxWidth]
@@ -74,7 +77,7 @@ export function Sheet({
           <div className="flex items-start justify-between gap-4 mb-4 shrink-0">
             <div className="space-y-1">
               {title && (
-                <h2 className="text-17 font-semibold text-text">{title}</h2>
+                <h2 id={titleId} className="text-17 font-semibold text-text">{title}</h2>
               )}
               {description && (
                 <p className="text-15 text-secondary">{description}</p>

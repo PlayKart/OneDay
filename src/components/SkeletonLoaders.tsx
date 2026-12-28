@@ -4,22 +4,28 @@ import { Skeleton } from "./ui/Skeleton";
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6 p-4">
-      <Skeleton className="h-28 rounded-2xl w-full" />
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Skeleton className="h-28 w-full rounded-card" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-2xl" />
+          <Skeleton key={i} className="h-24 rounded-card" />
         ))}
       </div>
-      <Skeleton className="h-64 rounded-2xl w-full" />
+      <Skeleton className="h-64 w-full rounded-card" />
     </div>
   );
 }
 
 export function HabitListSkeleton() {
   return (
-    <div className="space-y-3">
+    <div aria-hidden="true" className="border-t border-line">
       {[1, 2, 3, 4].map((i) => (
-        <Skeleton key={i} className="h-16 rounded-2xl w-full" />
+        <div key={i} className="flex min-h-[64px] items-center gap-3 border-b border-line py-3">
+          <Skeleton variant="circle" className="h-7 w-7 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-2/5" />
+            <Skeleton className="h-3 w-1/4" />
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -28,9 +34,9 @@ export function HabitListSkeleton() {
 export function CoachSkeleton() {
   return (
     <div className="space-y-4 p-4">
-      <Skeleton className="h-12 rounded-2xl w-3/4" />
-      <Skeleton className="h-16 rounded-2xl w-1/2 ml-auto" />
-      <Skeleton className="h-20 rounded-2xl w-2/3" />
+      <Skeleton className="h-12 w-3/4 rounded-card" />
+      <Skeleton className="ml-auto h-16 w-1/2 rounded-card" />
+      <Skeleton className="h-20 w-2/3 rounded-card" />
     </div>
   );
 }
