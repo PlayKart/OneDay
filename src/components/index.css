@@ -3,8 +3,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-weight-heavy: 800;
 
   --color-bg: #000000;
   --color-surface: #1D1D1F;
@@ -17,20 +18,27 @@
 
   --radius-control: 10px;
   --radius-card: 16px;
+  --radius-today: 24px;
   --radius-sheet: 24px;
 
   --text-13: 13px;
   --text-13--line-height: 18px;
+  --text-14: 14px;
+  --text-14--line-height: 18px;
   --text-15: 15px;
   --text-15--line-height: 22px;
   --text-17: 17px;
   --text-17--line-height: 24px;
+  --text-18: 18px;
+  --text-18--line-height: 24px;
   --text-22: 22px;
   --text-22--line-height: 28px;
   --text-28: 28px;
   --text-28--line-height: 34px;
   --text-40: 40px;
   --text-40--line-height: 44px;
+  --text-52: 52px;
+  --text-52--line-height: 52px;
 }
 
 html,
@@ -51,6 +59,27 @@ body {
 .break-anywhere {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* Tight display leading for the Today greeting and mindset quote. */
+.today-display {
+  letter-spacing: -0.04em;
+}
+.today-heading {
+  letter-spacing: -0.02em;
+}
+
+/* The time-of-day greeting must stay on one line. It scales down on narrow
+   phones and caps at the 52px design size. */
+.today-greeting-line {
+  font-size: clamp(32px, 11.1vw, 52px);
+  line-height: 0.98;
+}
+
+/* Long first names step down so the name line stays readable and never
+   breaks mid-word; the name span also uses ellipsis as a final guard. */
+.today-greeting-name-long {
+  font-size: clamp(28px, 7.5vw, 36px);
 }
 
 /* Media never overflows its container by default. */

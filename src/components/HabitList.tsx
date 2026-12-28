@@ -281,7 +281,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
             />
           )
         ) : (
-          <ul className="border-t border-line">
+          <ul>
             {guardedDisplayHabits.map((habit) => {
               const isToday = isHabitScheduledForToday(habit);
               const isPending = pendingHabitIds?.has(habit.id);
@@ -293,7 +293,6 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                 habit.notes.trim() !== "undefined"
               );
               const isExpanded = expandedHabitIds.has(habit.id);
-              const habitStreak = typeof habit.currentStreak === 'number' ? habit.currentStreak : 0;
               const isDone = Boolean(habit.completedToday);
 
               const meta: string[] = [];
@@ -303,15 +302,13 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                 meta.push("Paused");
               } else if (isDone) {
                 meta.push("Done");
-              }
-              if (habit.difficulty) {
-                meta.push(`${toDisplayDifficulty(habit.difficulty)} (+${getXpForDifficulty(habit.difficulty)} XP)`);
-              }
-              if (!isToday && !isDone && !isPending) {
-                meta.push(getScheduledDaysMessage(habit));
-              }
-              if (habitStreak > 0) {
-                meta.push(`${habitStreak} ${habitStreak === 1 ? "day" : "days"} streak`);
+              } else {
+                if (habit.difficulty) {
+                  meta.push(`${toDisplayDifficulty(habit.difficulty)}, ${getXpForDifficulty(habit.difficulty)} XP`);
+                }
+                if (!isToday) {
+                  meta.push(getScheduledDaysMessage(habit));
+                }
               }
               const statusLine = meta.join(" · ");
 
@@ -344,7 +341,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                             : userFrozen
                               ? "border-line text-secondary"
                               : isDone
-                                ? "border-accent bg-accent text-bg"
+                                ? "border-accent bg-accent text-text"
                                 : isToday
                                   ? "border-secondary/50 text-transparent group-hover:border-secondary"
                                   : "border-line text-transparent opacity-50"
@@ -360,11 +357,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                       </motion.span>
 
                       <span className="min-w-0 flex-1">
-                        <span
-                          className={`block break-anywhere text-17 font-medium leading-snug transition-colors duration-200 ease-out ${
-                            isDone && !userFrozen ? "text-secondary" : "text-text"
-                          }`}
-                        >
+                        <span className="block break-anywhere text-18 font-heavy leading-snug text-text">
                           {habit.name}
                         </span>
                         {statusLine && (

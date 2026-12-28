@@ -36,6 +36,7 @@ import {
 } from "./ParentalAccessScreens";
 import { ParentalAccessLock } from "./ParentalAccessLock";
 import { OnboardingModal } from "../OnboardingModal";
+import { ParentalAccessProvider } from "./ParentalAccessContext";
 
 export function ParentalAccessGate({ children }: { children: React.ReactNode }) {
   const firebaseUser = useStore((state) => state.firebaseUser);
@@ -168,7 +169,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
           />
         );
       }
-      return <>{children}</>;
+      return <ParentalAccessProvider snapshot={snapshot}>{children}</ParentalAccessProvider>;
     case "pending":
       return (
         <ParentalConsentRequestScreen

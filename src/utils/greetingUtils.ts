@@ -38,6 +38,26 @@ export function getCleanFirstName(name?: string | null): string | null {
 }
 
 /**
+ * Plain time-of-day greeting for the large Today headline.
+ */
+export function getTimeOfDayGreeting(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 4 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+/**
+ * True when a personalized message already states today's progress count.
+ */
+export function messageStatesProgress(message: string): boolean {
+  return (
+    /\b\d+\s+of\s+\d+\s+done\b/i.test(message) ||
+    /\b\d+\s+targets?\s+remaining\b/i.test(message)
+  );
+}
+
+/**
  * Deterministic hash-based selection to avoid rapid flickering on re-renders,
  * while ensuring different days or different progress states select distinct messages.
  */

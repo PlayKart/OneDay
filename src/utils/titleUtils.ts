@@ -85,6 +85,19 @@ export function normalizeTitleUpper(value: any): string {
 }
 
 /**
+ * Formats a title for readable display in sentence case, for example
+ * "NEWCOMER" becomes "Newcomer" and "ONEDAY ELITE" becomes "OneDay elite".
+ * Returns null when there is no title to show.
+ */
+export function formatTitleDisplay(value: any): string | null {
+  const name = normalizeTitleName(value);
+  if (!name) return null;
+  const lower = name.toLowerCase();
+  const sentence = lower.charAt(0).toUpperCase() + lower.slice(1);
+  return sentence.replace(/\boneday\b/g, "OneDay");
+}
+
+/**
  * Normalizes any raw title item from API responses into the canonical UserTitleModel contract:
  * {
  *   id: string,
