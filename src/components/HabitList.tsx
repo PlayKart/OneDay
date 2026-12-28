@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowCounterClockwise,
-  CaretDown,
   Check,
   CircleNotch,
   DotsThreeVertical,
@@ -183,8 +182,8 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
         isOpen: true,
         title: "Undo this completion?",
         habitName: habit.name,
-        actionText: "Undo completion",
-        cancelText: "Keep completed",
+        actionText: "Undo",
+        cancelText: "Keep done",
         description: `Revert completion for "${habit.name}"? Today's progress and earned XP (-${habitXp} XP) will be deducted.`,
         action: async () => {
           try {
@@ -241,7 +240,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
   return (
     <>
       <div className="w-full">
-        {!previewMode && !todayStats.isRestDay && totalScheduledToday > 0 && (
+        {!previewMode && !loading && profileSynced && !todayStats.isRestDay && totalScheduledToday > 0 && (
           <div className="flex items-center gap-3 pb-4">
             <span className="shrink-0 text-13 tabular-nums text-secondary">
               {completedScheduledToday} of {totalScheduledToday} done today
@@ -398,7 +397,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                         type="button"
                         aria-label={`Options for ${habit.name}`}
                         aria-expanded={activeDropdownId === habit.id}
-                        aria-haspopup="true"
+                        aria-haspopup="menu"
                         onClick={(e) => {
                           e.stopPropagation();
                           setActiveDropdownId(prev => prev === habit.id ? null : habit.id);
@@ -552,7 +551,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                 disabled={isSubmittingModal}
                 onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
               >
-                {confirmModal.cancelText || "Keep completed"}
+                {confirmModal.cancelText || "Keep done"}
               </Button>
               <Button
                 variant="primary"
@@ -569,7 +568,7 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                   }
                 }}
               >
-                {confirmModal.actionText || "Undo completion"}
+                {confirmModal.actionText || "Undo"}
               </Button>
             </>
           }

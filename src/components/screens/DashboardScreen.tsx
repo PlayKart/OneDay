@@ -23,7 +23,7 @@ import { getAuthErrorMessage } from "../../utils/backendErrors";
 import { DashboardCampaignBanner } from "../DashboardCampaignBanner";
 import { MonolithLogo } from "../MonolithLogo";
 import { HabitListSkeleton } from "../SkeletonLoaders";
-import { Button, ProgressBar, Skeleton } from "../ui";
+import { Button, ProgressBar } from "../ui";
 
 export function DashboardScreen() {
   const {
@@ -84,6 +84,7 @@ export function DashboardScreen() {
   const activeUser: User = user || fallbackUser;
 
   const isSyncing = !user || loading || !profileSynced;
+  const syncError = backendError && profileSynced ? getAuthErrorMessage(backendError) : null;
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const safeHabits = Array.isArray(habits) ? habits : [];
@@ -93,6 +94,11 @@ export function DashboardScreen() {
   const completionPercentage = stats.completionPercentage;
   const allDone = totalHabits > 0 && completedToday === totalHabits;
 
+  // The completion count, progress bar and share prompt only make sense once
+  // real habits have loaded and there is something to count.
+  const showCompletion =
+    !isSyncing && !syncError && !stats.hasNoActiveHabits && !stats.isRestDay;
+
   const rawXP = typeof activeUser.xp === "number" && !isNaN(activeUser.xp) ? Math.max(0, activeUser.xp) : 0;
   const rawLevel = typeof activeUser.level === "number" && !isNaN(activeUser.level) && activeUser.level >= 1 ? Math.floor(activeUser.level) : 1;
   const currentLevel = rawLevel;
@@ -100,7 +106,10 @@ export function DashboardScreen() {
   const progressPercentage = normalizeLevelProgress(activeUser.levelProgress);
 
   const equippedTitle = getEquippedTitle(activeUser);
-  const isStreakLoading = !user || (typeof activeUser.currentStreak !== "number" && typeof activeUser.streak !== "number");
+  const hasLoadedStreak =
+    Boolean(user) && (typeof user!.currentStreak === "number" || typeof user!.streak === "number");
+  const hasLoadedLevel =
+    Boolean(user) && typeof user!.level === "number" && typeof user!.xp === "number";
   const activeStreak = typeof activeUser.currentStreak === "number" && !isNaN(activeUser.currentStreak)
     ? activeUser.currentStreak
     : (typeof activeUser.streak === "number" && !isNaN(activeUser.streak) ? activeUser.streak : 0);
@@ -109,8 +118,6 @@ export function DashboardScreen() {
     : (typeof (activeUser as any).longest_streak === "number" && !isNaN((activeUser as any).longest_streak)
     ? (activeUser as any).longest_streak
     : null);
-
-  const syncError = backendError && profileSynced ? getAuthErrorMessage(backendError) : null;
 
   const handleRetry = async () => {
     setIsRetrying(true);
@@ -144,23 +151,20 @@ export function DashboardScreen() {
 
         <h1 className="mt-6 text-28 font-semibold text-text">{today}</h1>
 
-        {isSyncing ? (
-          <Skeleton className="mt-3 h-10 w-56" />
-        ) : (
-          <p className="mt-1 break-anywhere text-40 font-semibold tabular-nums text-text" aria-live="polite">
-            {completedToday} of {totalHabits}{" "}
-            <span className="text-22 font-medium text-secondary">done</span>
-          </p>
-        )}
-
-        {!isSyncing && totalHabits > 0 && (
-          <ProgressBar
-            value={completionPercentage}
-            variant="accent"
-            size="sm"
-            aria-label={`${completedToday} of ${totalHabits} habits done`}
-            className="mt-5"
-          />
+        {showCompletion && (
+          <>
+            <p className="mt-1 break-anywhere text-40 font-semibold tabular-nums text-text" aria-live="polite">
+              {completedToday} of {totalHabits}{" "}
+              <span className="text-22 font-medium text-secondary">done</span>
+            </p>
+            <ProgressBar
+              value={completionPercentage}
+              variant="accent"
+              size="sm"
+              aria-label={`${completedToday} of ${totalHabits} habits done`}
+              className="mt-5"
+            />
+          </>
         )}
       </header>
 
@@ -282,60 +286,66 @@ export function DashboardScreen() {
         )}
       </section>
 
-      {/* STREAK AND LEVEL */}
-      {!isSyncing && (
+      {/* STREAK AND LEVEL: each row appears only when its value has loaded. */}
+      {!isSyncing && (hasLoadedStreak || hasLoadedLevel) && (
         <section data-tour="streak-xp" aria-label="Streak and level" className="border-t border-line">
-          <div className="flex items-center justify-between gap-3 py-4">
-            <div className="flex items-center gap-2 text-secondary">
-              <Flame size={18} weight="regular" aria-hidden="true" />
-              <span className="text-15">Streak</span>
-            </div>
-            <div className="text-right">
-              {isStreakLoading ? (
-                <Skeleton className="h-5 w-16" />
-              ) : (
+          {hasLoadedStreak && (
+            <div className="flex items-center justify-between gap-3 py-4">
+              <div className="flex items-center gap-2 text-secondary">
+                <Flame size={18} weight="regular" aria-hidden="true" />
+                <span className="text-15">Streak</span>
+              </div>
+              <div className="text-right">
                 <p className="text-17 font-medium tabular-nums text-text">
                   {activeStreak} {activeStreak === 1 ? "day" : "days"}
                 </p>
-              )}
-              {longestStreak !== null && !isStreakLoading && (
-                <p className="text-13 tabular-nums text-secondary">
-                  Best {longestStreak} {longestStreak === 1 ? "day" : "days"}
-                </p>
-              )}
+                {longestStreak !== null && (
+                  <p className="text-13 tabular-nums text-secondary">
+                    Best {longestStreak} {longestStreak === 1 ? "day" : "days"}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
-          <button
-            type="button"
-            onClick={openProgress}
-            aria-label={`Level ${currentLevel}, ${currentXP} XP total. Open progress and achievements.`}
-            className="flex w-full items-center justify-between gap-3 border-t border-line py-4 text-left transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control"
-          >
-            <span className="flex items-center gap-2 text-secondary">
-              <Trophy size={18} weight="regular" aria-hidden="true" />
-              <span className="text-15">Level {currentLevel}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-17 font-medium tabular-nums text-text">
-              {currentXP} XP
-              <CaretRight size={16} weight="regular" className="text-secondary" aria-hidden="true" />
-            </span>
-          </button>
+          {hasLoadedLevel && (
+            <>
+              <button
+                type="button"
+                onClick={openProgress}
+                aria-label={`Level ${currentLevel}, ${currentXP} XP total. Open progress and achievements.`}
+                className={`flex w-full items-center justify-between gap-3 ${
+                  hasLoadedStreak ? "border-t border-line " : ""
+                }py-4 text-left transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-control`}
+              >
+                <span className="flex items-center gap-2 text-secondary">
+                  <Trophy size={18} weight="regular" aria-hidden="true" />
+                  <span className="text-15">Level {currentLevel}</span>
+                </span>
+                <span className="flex items-center gap-1.5 text-17 font-medium tabular-nums text-text">
+                  {currentXP} XP
+                  <CaretRight size={16} weight="regular" className="text-secondary" aria-hidden="true" />
+                </span>
+              </button>
 
-          <ProgressBar
-            value={progressPercentage}
-            variant="white"
-            size="sm"
-            aria-label={`Level ${currentLevel} progress`}
-          />
-          <p className="pt-2 text-13 tabular-nums text-secondary">
-            {Math.round(progressPercentage)}% toward level {currentLevel + 1}
-          </p>
+              <ProgressBar
+                value={progressPercentage}
+                variant="white"
+                size="sm"
+                aria-label={`Level ${currentLevel} progress`}
+              />
+              <p className="pt-2 text-13 tabular-nums text-secondary">
+                {Math.round(progressPercentage)}% toward level {currentLevel + 1}
+              </p>
+            </>
+          )}
         </section>
       )}
 
-      {/* SHARE PROMPT */}
-      <DashboardCampaignBanner onOpenShareStreak={() => openShareStreakModal()} user={user} />
+      {/* SHARE PROMPT: only with loaded habits and at least one done today. */}
+      {showCompletion && completedToday > 0 && (
+        <DashboardCampaignBanner onOpenShareStreak={() => openShareStreakModal()} user={user} />
+      )}
 
       {/* Level up event modal */}
       <AnimatePresence>

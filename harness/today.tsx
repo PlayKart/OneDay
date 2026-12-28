@@ -6,6 +6,7 @@
 // components and styles.
 //
 // ?state=default | all-done | empty | rest | loading | error | frozen | saving
+// Add &mock=1 to send completion and undo calls to a mocked successful API.
 
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -14,9 +15,12 @@ import "../src/components/index.css";
 import { DashboardScreen } from "../src/components/screens/DashboardScreen";
 import { MainLayout } from "../src/components/MainLayout";
 import { useStore } from "../src/store/useStore";
+import { auth } from "../src/lib/firebase";
+import { apiClient } from "../src/api/client";
 
 const params = new URLSearchParams(window.location.search);
 const state = params.get("state") || "default";
+const mockApi = params.get("mock") === "1";
 
 const baseHabits = [
   {
@@ -81,6 +85,10 @@ const baseUser = {
   equippedTitle: "",
 };
 
+const MOCK_TOKEN =
+  "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vLXVzZXIiLCJpYXQiOjE3MDAwMDAwMDB9.c2ln";
+const mockFirebaseUser = { uid: "demo-user", getIdToken: async () => MOCK_TOKEN };
+
 const freezeUntil = new Date(Date.now() + 2.5 * 24 * 60 * 60 * 1000).toISOString();
 
 function statePatch() {
@@ -106,7 +114,14 @@ function statePatch() {
     case "loading":
       return { user: baseUser, habits: [], loading: true, profileSynced: false, backendError: null };
     case "error":
-      return { user: baseUser, habits: [], loading: false, profileSynced: true, backendError: "SYNC_UNAVAILABLE" };
+      // The account sync failed, so no streak or level values have loaded.
+      return {
+        user: { id: baseUser.id, name: baseUser.name },
+        habits: [],
+        loading: false,
+        profileSynced: true,
+        backendError: "SYNC_UNAVAILABLE",
+      };
     case "frozen":
       return {
         user: { ...baseUser, freeze_until: freezeUntil, freeze_count: 2 },
@@ -133,10 +148,57 @@ localStorage.removeItem("oneday_campaign_dismissed");
 
 // The real store boots Firebase auth on import and resets the user. Keep the
 // harness state pinned so each screen state stays on screen.
-const patch = { activeTab: "dashboard", ...statePatch() } as any;
+const patch = {
+  activeTab: "dashboard",
+  ...statePatch(),
+  ...(mockApi ? { firebaseUser: mockFirebaseUser } : {}),
+} as any;
+
+let apiXp = baseUser.xp;
+let apiStreak = baseUser.currentStreak;
+
+if (mockApi) {
+  (auth as any).currentUser = mockFirebaseUser;
+  apiClient.defaults.adapter = async (config: any) => {
+    const url = String(config.url);
+    if (config.method === "post" && (url === "/api/complete" || url === "/api/undo")) {
+      const body = typeof config.data === "string" ? JSON.parse(config.data) : config.data || {};
+      if (url === "/api/complete") {
+        apiXp += 10;
+        apiStreak += 1;
+      } else {
+        apiXp = Math.max(0, apiXp - 10);
+        apiStreak = Math.max(0, apiStreak - 1);
+      }
+      const user = {
+        id: baseUser.id,
+        name: baseUser.name,
+        xp: apiXp,
+        level: baseUser.level,
+        levelProgress: baseUser.levelProgress,
+        streak: apiStreak,
+        currentStreak: apiStreak,
+        longestStreak: baseUser.longestStreak,
+      };
+      window.dispatchEvent(new CustomEvent("harness-api", { detail: { url, habitId: body.habitId } }));
+      return {
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+        data: { success: true, habitId: body.habitId, ...user, user },
+      };
+    }
+    throw new Error(`Unexpected request: ${config.method} ${url}`);
+  };
+}
+
 let applying = false;
 const applyPatch = () => {
   const s: any = useStore.getState();
+  // In mock mode, only restore the fixture after an auth reset. Never
+  // overwrite habits or user values that a completion or undo just changed.
+  if (mockApi && s.user !== null) return;
   const differs = Object.keys(patch).some((key) => s[key] !== patch[key]);
   if (!differs || applying) return;
   applying = true;

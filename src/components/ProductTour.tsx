@@ -41,15 +41,6 @@ const TOUR_STEPS: TourStep[] = [
     primaryActionLabel: "Start Walkthrough",
   },
   {
-    id: "dashboard-mindset",
-    stageNumber: 2,
-    stageTotal: 6,
-    tab: "dashboard",
-    targetSelector: '[data-tour="dashboard-quote"]',
-    title: "Your Daily Mindset",
-    description: "A daily mindset message helps you stay focused and approach your day with the right attitude.",
-  },
-  {
     id: "dashboard-mission",
     stageNumber: 2,
     stageTotal: 6,

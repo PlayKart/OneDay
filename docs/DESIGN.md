@@ -89,7 +89,8 @@ list (`src/components/HabitList.tsx`) use the dark tokens only. The same habit
 rows appear on the Habits screen.
 
 - The date (`text-28`) and "n of m done" (`text-40`, tabular) are the largest
-text. A thin accent progress bar sits under the count.
+text. A thin accent progress bar sits under the count. Both stay hidden in
+the loading, error, empty and rest-day states.
 - Each habit is one row in a list with 1px dividers. The whole left side of the
 row is one button with a 64px minimum height. The 28px dot turns `#007AFF`
 with a white check when done, and nothing else on the screen uses the accent
@@ -102,14 +103,17 @@ for reduced motion. CSS colour changes also respect the reduced-motion rule.
 - States: loading (skeleton rows), error (sync failure with Try again), empty
 (no habits with Add a habit), rest day, all done (accent check plus "All done
 for today"), and saving (spinner in the row dot).
+- Streak and level values appear only after the account has loaded. The share
+prompt appears only when habits have loaded and at least one is done today.
 - Menu, notes, edit, delete, undo, share, level-up acknowledgement, the streak
 freeze panel, the level/XP row (opens progress), and the share prompt keep
 their existing actions and logic.
 - The bottom tab bar is solid `#000000` with a 1px top line. No blur, no
 glass, no uppercase labels.
 - `harness/today.html?state=default|all-done|empty|rest|loading|error|frozen|saving`
-renders the real screen and reports overflow. Screenshots at 360px live in
-`docs/design-review/` (`today-*-360.png`).
+renders the real screen and reports overflow. Add `&mock=1` to send completion
+and undo to a mocked successful API. Screenshots at 360px live in
+`docs/design-review/` (`today-*-360.png`, including `today-undo-360.png`).
 
 ## Palette
 

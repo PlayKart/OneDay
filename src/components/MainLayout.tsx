@@ -57,10 +57,10 @@ export function MainLayout({ children }: MainLayoutProps) {
 
       {!isKeyboardOpen && (
         <nav
-          aria-label="Bottom Navigation"
+          aria-label="Main navigation"
           className="fixed bottom-0 z-50 w-full border-t border-line bg-bg px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         >
-          <div role="tablist" aria-label="Main navigation tabs" className="mx-auto flex max-w-md items-center justify-between">
+          <div className="mx-auto flex max-w-md items-center justify-between">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -69,9 +69,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`${tab.label} tab`}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex min-h-11 min-w-[64px] select-none flex-col items-center gap-1 rounded-control px-2 py-1 text-13 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     isActive ? "font-medium text-text" : "text-secondary hover:text-text"
