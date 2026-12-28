@@ -22,6 +22,7 @@ import {
   getTimeOfDayGreeting,
   messageStatesProgress,
 } from "../../utils/greetingUtils";
+import { formatTitleDisplay, getEquippedTitle } from "../../utils/titleUtils";
 import { MonolithLogo } from "../MonolithLogo";
 import { HabitListSkeleton } from "../SkeletonLoaders";
 import { Button, ProgressBar } from "../ui";
@@ -207,6 +208,10 @@ export function DashboardScreen() {
   const hasLoadedLevel =
     Boolean(user) && typeof user!.level === "number" && typeof user!.xp === "number";
 
+  // Same title source as the old Today header. No title means no pill.
+  const equippedTitle = getEquippedTitle(activeUser);
+  const titleLabel = formatTitleDisplay(equippedTitle);
+
   const timeGreeting = getTimeOfDayGreeting();
   const firstName = getCleanFirstName(activeUser.name);
   const longNameClass = firstName && firstName.length > 11 ? "today-greeting-name-long" : "";
@@ -281,10 +286,15 @@ export function DashboardScreen() {
         >
           <MonolithLogo size={28} aria-hidden="true" />
         </button>
-        <p className="min-w-0 text-right text-13 text-secondary">{today}</p>
+        {titleLabel && (
+          <span className="min-w-0 truncate rounded-full bg-surface px-3 py-1.5 text-14 font-heavy text-text">
+            {titleLabel}
+          </span>
+        )}
       </header>
 
       <section aria-label="Greeting" className="min-w-0">
+        <p className="mb-2 text-14 text-secondary">{today}</p>
         <h1 className="today-display min-w-0 text-text">
           <span className="today-greeting-line block whitespace-nowrap font-heavy">
             {timeGreeting}{firstName ? "," : "."}

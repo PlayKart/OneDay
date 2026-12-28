@@ -8,7 +8,8 @@
 // ?state=default | all-done | empty | rest | loading | error | frozen | saving
 // Add &mock=1 to send completion, undo, starter-habit creation and mindset
 // calls to a mocked successful API.
-// Optional: &habits=0|1|4|10, &longname=1, &longquote=1, &mindset=ai
+// Optional: &habits=0|1|4|10, &longname=1, &longquote=1, &mindset=ai,
+// &longtitle=1, &notitle=1
 
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -28,6 +29,8 @@ const mockApi = params.get("mock") === "1";
 const longName = params.get("longname") === "1";
 const longQuote = params.get("longquote") === "1";
 const aiProof = params.get("mindset") === "ai";
+const longTitle = params.get("longtitle") === "1";
+const noTitle = params.get("notitle") === "1";
 const lockFeature = params.get("lock"); // "coach" or "habits", for parental-allowlist checks
 const habitCountParam = params.get("habits");
 const habitCount =
@@ -110,6 +113,14 @@ function buildHabits(count: number) {
 
 const baseHabits = buildHabits(habitCount);
 
+// The backend sends titles in uppercase. The Today header shows them in
+// sentence case.
+const fixtureTitle = noTitle
+  ? ""
+  : longTitle
+  ? "FOUNDER OF SELF AND DISCIPLINE INCARNATE"
+  : "NEWCOMER";
+
 const baseUser = {
   id: "demo-user",
   name: longName ? "Alexanderthegreat" : "Alex",
@@ -119,7 +130,7 @@ const baseUser = {
   streak: 12,
   currentStreak: 12,
   longestStreak: 21,
-  equippedTitle: "",
+  equippedTitle: fixtureTitle,
 };
 
 const firstDayUser = {
@@ -131,7 +142,7 @@ const firstDayUser = {
   streak: 0,
   currentStreak: 0,
   longestStreak: 0,
-  equippedTitle: "",
+  equippedTitle: fixtureTitle,
 };
 
 const MINDSET_DEFAULT =

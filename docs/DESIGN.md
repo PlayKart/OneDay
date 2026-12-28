@@ -91,9 +91,17 @@ The same habit rows appear on the Habits screen.
 - One 22px side margin; every block aligns to it. Sections sit about 18px
   apart on an 8px internal spacing grid. Cards use a 24px radius and every tap
   target is at least 44px.
-- Order: header (logo and date), greeting, progress bar (with habits), mindset
-  card, habits or starter suggestions, coach button, level and XP (with
-  habits), then the tab bar.
+- Order: header (logo and title pill), date line and greeting, progress bar
+  (with habits), mindset card, habits or starter suggestions, coach button,
+  level and XP (with habits), then the tab bar.
+- The header shows the logo on the left and the user's equipped title on the
+  right in a small solid `#1D1D1F` pill with `#F5F5F7` text at 14px weight
+  800. The title comes from `getEquippedTitle` and is shown in sentence case
+  (`formatTitleDisplay`), for example "Newcomer". The pill is not shown when
+  the user has no title. Long titles truncate with an ellipsis and never push
+  the logo.
+- The date (`#AAAAAA`, 14px) sits on its own line directly above the greeting
+  on the same 22px side margin.
 - The headline is the time-of-day greeting plus the first name, weight 800
   with tight spacing: greeting on line one, name on line two. The type scales
   from 32px to 52px so the greeting line fits on narrow phones. Long names
@@ -124,7 +132,8 @@ dot).
 - `harness/today.html?state=default|all-done|empty|rest|loading|error|frozen|saving`
 renders the real screen and reports overflow. Add `&mock=1` for mocked mindset,
 completion, undo and starter-habit calls. Optional: `&habits=0|1|4|10`,
-`&longname=1`, `&longquote=1`, `&mindset=ai`, `&lock=coach|habits`. Screenshots
+`&longname=1`, `&longquote=1`, `&mindset=ai`, `&longtitle=1`, `&notitle=1`,
+`&lock=coach|habits`. Screenshots
 at 360px live in `docs/design-review/` (`today-*-360.png`).
 
 ## Palette
