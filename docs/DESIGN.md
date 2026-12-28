@@ -94,8 +94,13 @@ The same habit rows appear on the Habits screen.
 - Order: header (logo and date), greeting, progress bar (with habits), mindset
   card, habits or starter suggestions, coach button, level and XP (with
   habits), then the tab bar.
-- The greeting reuses `getPersonalizedGreeting`, at 52px with weight 800 and
-  tight spacing. Long names wrap with `break-anywhere`.
+- The headline is the time-of-day greeting plus the first name, weight 800
+  with tight spacing: greeting on line one, name on line two. The type scales
+  from 32px to 52px so the greeting line fits on narrow phones. Long names
+  step down to 28-36px and truncate with an ellipsis, never mid-word. The
+  personalized message from `getPersonalizedGreeting` sits in the smaller line
+  below, with a short progress line; when the message already states progress,
+  it replaces the progress line.
 - The mindset card is solid `#F5F5F7` with black weight-800 text and comes from
   `/api/mindset`. It shows "OneDay AI" only when the response carries an
   explicit AI flag or AI source/provider. A plain string, a fallback or a cache

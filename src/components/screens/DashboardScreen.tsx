@@ -16,7 +16,12 @@ import { getTodayHabitStats } from "../../lib/habitUtils";
 import { perfLogger } from "../../utils/perfLogger";
 import { useFreezeCountdown } from "../../utils/freezeUtils";
 import { getAuthErrorMessage } from "../../utils/backendErrors";
-import { getPersonalizedGreeting } from "../../utils/greetingUtils";
+import {
+  getCleanFirstName,
+  getPersonalizedGreeting,
+  getTimeOfDayGreeting,
+  messageStatesProgress,
+} from "../../utils/greetingUtils";
 import { MonolithLogo } from "../MonolithLogo";
 import { HabitListSkeleton } from "../SkeletonLoaders";
 import { Button, ProgressBar } from "../ui";
@@ -202,7 +207,11 @@ export function DashboardScreen() {
   const hasLoadedLevel =
     Boolean(user) && typeof user!.level === "number" && typeof user!.xp === "number";
 
-  const greeting = getPersonalizedGreeting({
+  const timeGreeting = getTimeOfDayGreeting();
+  const firstName = getCleanFirstName(activeUser.name);
+  const longNameClass = firstName && firstName.length > 11 ? "today-greeting-name-long" : "";
+
+  const personalizedMessage = getPersonalizedGreeting({
     user,
     habits: safeHabits,
     completedTodayCount: completedToday,
@@ -210,11 +219,16 @@ export function DashboardScreen() {
     isFrozen,
   });
 
-  let subtitle: string | null = null;
+  let subtitle: string | null = personalizedMessage;
   if (showCompletion) {
-    subtitle = allDone ? "All done for today." : `${completedToday} of ${totalHabits} done. Keep going.`;
+    if (!messageStatesProgress(personalizedMessage)) {
+      const progressLine = allDone
+        ? "All done for today."
+        : `${completedToday} of ${totalHabits} done.`;
+      subtitle = `${personalizedMessage} ${progressLine}`;
+    }
   } else if (isFirstDay) {
-    subtitle = "Your first day starts now.";
+    subtitle = `${personalizedMessage} Your first day starts now.`;
   }
 
   const handleRetry = async () => {
@@ -271,8 +285,20 @@ export function DashboardScreen() {
       </header>
 
       <section aria-label="Greeting" className="min-w-0">
-        <h1 className="today-display break-anywhere text-52 font-heavy leading-[0.98] text-text">
-          {greeting}
+        <h1 className="today-display min-w-0 text-text">
+          <span className="today-greeting-line block whitespace-nowrap font-heavy">
+            {timeGreeting}{firstName ? "," : "."}
+          </span>
+          {firstName && (
+            <>
+              {" "}
+              <span
+                className={`today-greeting-line block max-w-full truncate font-heavy ${longNameClass}`}
+              >
+                {firstName}.
+              </span>
+            </>
+          )}
         </h1>
         {subtitle && (
           <p

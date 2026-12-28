@@ -67,6 +67,19 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* The time-of-day greeting must stay on one line. It scales down on narrow
+   phones and caps at the 52px design size. */
+.today-greeting-line {
+  font-size: clamp(32px, 11.1vw, 52px);
+  line-height: 0.98;
+}
+
+/* Long first names step down so the name line stays readable and never
+   breaks mid-word; the name span also uses ellipsis as a final guard. */
+.today-greeting-name-long {
+  font-size: clamp(28px, 7.5vw, 36px);
+}
+
 /* Media never overflows its container by default. */
 img,
 video,
