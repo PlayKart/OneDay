@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { 
   AlertTriangle,
@@ -43,6 +43,9 @@ const LandingScreen = lazyWithRetry(() => import('./components/screens/LandingSc
 
 import { MainLayout } from './components/MainLayout';
 import { OnboardingTransition } from './components/OnboardingTransition';
+import { AppOpeningLoader } from './components/AppOpeningLoader';
+import { useTodayMounted } from './hooks/useOpeningReveal';
+import { markTodayMounted, openingSequenceRan } from './utils/openingReveal';
 const TitleUnlockModal = lazy(() => import('./components/TitleUnlockModal').then(m => ({ default: m.TitleUnlockModal })));
 const TitleLossModal = lazy(() => import('./components/TitleLossModal').then(m => ({ default: m.TitleLossModal })));
 const LevelUpModal = lazy(() => import('./components/LevelUpAnimation').then(m => ({ default: m.LevelUpModal })));
@@ -160,6 +163,18 @@ export function getAppState({
   return "AUTHENTICATED_LOADING";
 }
 
+/**
+ * Observe-only marker for the opening animation: it fires only when the
+ * protected app subtree really mounted, so the zip may reveal Today. It makes
+ * no auth, routing or parental decision; the gate still owns access.
+ */
+function TodayMountedSignal() {
+  useEffect(() => {
+    markTodayMounted();
+  }, []);
+  return null;
+}
+
 function AppContent() {
   const { 
     user, 
@@ -196,6 +211,22 @@ function AppContent() {
   // A sync failure can carry a parental-access refusal code. It decides the
   // screen, and it never opens a protected route for a guest or a minor.
   const parentalAccessCode = normalizeParentalAccessCode(backendError);
+
+  // App-opening animation state. It plays once per page load and never on a
+  // tab switch, because this component stays mounted across tabs.
+  const [openingDone, setOpeningDone] = useState(() => openingSequenceRan());
+  const todayMounted = useTodayMounted();
+  const [gateGraceElapsed, setGateGraceElapsed] = useState(false);
+
+  // The parental gate answers after the app state is READY. The opening screen
+  // must not hold a blocked or still-checking account, so it falls back to a
+  // plain fade when Today has not mounted in time.
+  useEffect(() => {
+    if (gateGraceElapsed) return;
+    if (appState !== "AUTHENTICATED_READY" || !profileSynced) return;
+    const timer = window.setTimeout(() => setGateGraceElapsed(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [appState, profileSynced, gateGraceElapsed]);
 
   // Current pathname (kept in state so 404 detection re-renders on navigation)
   const [currentPath, setCurrentPath] = useState<string>(() => getCurrentPath());
@@ -392,9 +423,28 @@ function AppContent() {
     );
   }
 
-  // ── BRANCH 1: INITIALIZING -> Splash Screen ──────────────────────────────
+  // ── App opening animation ────────────────────────────────────────────────
+  // The overlay covers the first screen of a session. It closes when Today's
+  // data is ready, and it fades without a zoom when the app opens another
+  // screen (landing, onboarding, intro) or an error.
+  const showOpening = !openingDone && !legalRoute && !isParentRoute;
+  const openingCovers = !openingDone;
+  const todayDataReady =
+    appState === "AUTHENTICATED_READY" && profileSynced && Boolean(user) && !backendError;
+  const loaderLeaving =
+    appState === "UNAUTHENTICATED" ||
+    appState === "AUTHENTICATED_SYNC_ERROR" ||
+    appState === "AUTHENTICATED_ONBOARDING_INCOMPLETE" ||
+    appState === "AUTHENTICATED_INTRO";
+  const loaderReady = todayDataReady && (todayMounted || gateGraceElapsed);
+
+  // ── BRANCH 1: INITIALIZING -> App opening animation ──────────────────────
+  // The old splash screen stays as the fallback for a load that starts after
+  // the opening animation already played (for example a later sign-in).
+  let content: ReactNode;
+
   if (appState === "INITIALIZING") {
-    return (
+    content = openingCovers ? null : (
       <OnboardingTransition
         variant="calibrating"
         status="syncing"
@@ -408,7 +458,7 @@ function AppContent() {
   // ── BRANCH 2: UNAUTHENTICATED -> Landing Screen (or 404 for unknown URLs) ─
   if (appState === "UNAUTHENTICATED") {
     if (isUnknownPath(currentPath)) {
-      return (
+      content = (
         <NotFoundScreen
           destinationLabel="Back to OneDay"
           onReturn={() => {
@@ -420,7 +470,7 @@ function AppContent() {
         />
       );
     }
-    return (
+    content = (
       <ScreenErrorBoundary name="LandingScreen">
         <Suspense fallback={
           <div className="min-h-screen bg-[#050505] flex items-center justify-center">
@@ -436,7 +486,7 @@ function AppContent() {
   // ── BRANCH 3: AUTHENTICATED_SYNC_ERROR -> Sync Error Screen ───────────────
   if (appState === "AUTHENTICATED_SYNC_ERROR") {
     if (parentalAccessCode) {
-      return (
+      content = (
         <ParentalAccessLock
           code={
             parentalAccessCode && (PARENTAL_ACCESS_CODES as readonly string[]).includes(
@@ -466,7 +516,7 @@ function AppContent() {
       );
     }
     const needsAccountReview = isIdentityReviewCode(backendError);
-    return (
+    content = (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center font-sans p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
           <AlertTriangle size={32} />
@@ -507,7 +557,7 @@ function AppContent() {
 
   // ── BRANCH 4: AUTHENTICATED_LOADING -> Syncing / Resolving Profile Screen ─
   if (appState === "AUTHENTICATED_LOADING") {
-    return (
+    content = openingCovers ? null : (
       <OnboardingTransition
         variant="protocol"
         status={backendError ? "error" : "syncing"}
@@ -532,7 +582,7 @@ function AppContent() {
   // ── BRANCH 5: AUTHENTICATED_ONBOARDING_INCOMPLETE -> Onboarding Modal ─────
   // CRITICAL: Rendered ONLY when authentication is resolved, user exists, and status is explicitly "incomplete"
   if (appState === "AUTHENTICATED_ONBOARDING_INCOMPLETE") {
-    return (
+    content = (
       <div className="min-h-screen bg-[#050505] flex items-center justify-center relative overflow-hidden">
         <Toaster 
           position="top-center" 
@@ -568,7 +618,7 @@ function AppContent() {
 
   // ── BRANCH 6: AUTHENTICATED_INTRO -> App Intro Flow ──────────────────────
   if (appState === "AUTHENTICATED_INTRO") {
-    return (
+    content = (
       <AppIntroFlow 
         userId={firebaseUser.uid} 
         userName={user?.name} 
@@ -588,7 +638,7 @@ function AppContent() {
   // Rendered inside MainLayout so the user keeps their session AND the bottom
   // navigation stays reachable — picking a tab simply leaves the 404 state.
   if (isUnknownPath(currentPath)) {
-    return (
+    content = (
       <div className="min-h-screen relative overflow-hidden bg-[#050505]">
         <Toaster
           position="top-center"
@@ -622,13 +672,14 @@ function AppContent() {
   // ── BRANCH 7: AUTHENTICATED_READY -> Main Protected App ──────────────────
   // The parental consent gate wraps the protected app: a child session only
   // mounts these screens when the backend reports access is allowed.
-  return (
+  content = (
     <Suspense fallback={
       <div className="min-h-screen bg-[#050505] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
       </div>
     }>
     <ParentalAccessGate>
+    <TodayMountedSignal />
     <div className="min-h-screen relative overflow-hidden bg-[#050505]">
       <Toaster 
         position="top-center" 
@@ -675,6 +726,20 @@ function AppContent() {
     </div>
     </ParentalAccessGate>
     </Suspense>
+  );
+
+  return (
+    <>
+      {content}
+      {showOpening && (
+        <AppOpeningLoader
+          ready={loaderReady}
+          revealToday={todayMounted}
+          leaving={loaderLeaving}
+          onFinished={() => setOpeningDone(true)}
+        />
+      )}
+    </>
   );
 }
 

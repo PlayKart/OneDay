@@ -136,6 +136,43 @@ completion, undo and starter-habit calls. Optional: `&habits=0|1|4|10`,
 `&lock=coach|habits`. Screenshots
 at 360px live in `docs/design-review/` (`today-*-360.png`).
 
+## App opening
+
+The app-opening animation (`src/components/AppOpeningLoader.tsx`) plays once
+per page load. A tab switch never replays it, because the overlay sits above
+the tabs and the page does not remount them.
+
+- Black screen, the monolith tile centred and still: a black rounded square
+  with the white bar.
+- A 2px white line draws clockwise from the top centre around the tile and
+  eases to 90%. It closes only when Today's data is ready. While loading it
+  holds at 90%, which is the white rim of the tile.
+- When the line closes, the tile comes toward the viewer: it scales until its
+  black inside fills the screen, then Today enters in order: greeting, then
+  mindset, then habits. The zoom and the entrance take about 700ms; a load
+  that is ready at once ends in under a second.
+- The overlay never waits for the mindset. The mindset card fills in on its own.
+- After 8 seconds the line still holds and this line appears: "Waking up
+  OneDay. This can take a minute." A backend failure does not stay here: the
+  app shows the existing error screen with Retry.
+- The app can open another screen instead of Today (landing, onboarding,
+  intro, error). The overlay then fades out and never zooms.
+- If the parental gate has not let Today mount within 1.5s of the data being
+  ready, the overlay fades out, so a blocked account never waits on it and
+  never sees Today. The gate keeps its own decision; the overlay only observes
+  that Today mounted.
+- Only `transform`, `opacity` and the SVG stroke animate. There is no glow, no
+  shaded fill, no spinner and no new dependency.
+- Reduced motion: the rim is already drawn and the tile simply fades, with no
+  zoom. The Today blocks fade without the small rise.
+- The line under the greeting never repeats the first name, because the name
+  belongs to the headline (`stripNameFromMessage` in
+  `src/utils/greetingUtils.ts`).
+- `harness/opening.html?net=fast|mid|slow|blocked` runs the sequence without
+  auth or a backend and reports its timings on `window.__opening`. Add
+  `&zoomMs=1600` for a slower zoom when a review screenshot needs one. Frames
+  at 390px live in `docs/design-review/` (`opening-*-390.png`).
+
 ## Palette
 
 | Role | Value |

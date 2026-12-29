@@ -21,10 +21,12 @@ import {
   getPersonalizedGreeting,
   getTimeOfDayGreeting,
   messageStatesProgress,
+  stripNameFromMessage,
 } from "../../utils/greetingUtils";
 import { formatTitleDisplay, getEquippedTitle } from "../../utils/titleUtils";
 import { MonolithLogo } from "../MonolithLogo";
 import { HabitListSkeleton } from "../SkeletonLoaders";
+import { OpeningRevealBlock } from "../OpeningRevealBlock";
 import { Button, ProgressBar } from "../ui";
 import { quoteService } from "../../services/quoteService";
 import { DEFAULT_QUOTE } from "../../constants";
@@ -224,7 +226,9 @@ export function DashboardScreen() {
     isFrozen,
   });
 
-  let subtitle: string | null = personalizedMessage;
+  // The headline already shows the first name, so the smaller line under it
+  // must never repeat it.
+  let subtitle: string | null = stripNameFromMessage(personalizedMessage, firstName);
   if (showCompletion) {
     if (!messageStatesProgress(personalizedMessage)) {
       const progressLine = allDone
@@ -293,6 +297,7 @@ export function DashboardScreen() {
         )}
       </header>
 
+      <OpeningRevealBlock stage={1}>
       <section aria-label="Greeting" className="min-w-0">
         <p className="mb-2 text-14 text-secondary">{today}</p>
         <h1 className="today-display min-w-0 text-text">
@@ -337,6 +342,7 @@ export function DashboardScreen() {
           </div>
         )}
       </section>
+      </OpeningRevealBlock>
 
       {/* STREAK FREEZE */}
       {isFrozen && (
@@ -379,6 +385,7 @@ export function DashboardScreen() {
       )}
 
       {/* MINDSET */}
+      <OpeningRevealBlock stage={2}>
       <section
         aria-label="Today's mindset"
         className="rounded-today bg-text px-5 py-5 text-left text-surface"
@@ -398,9 +405,11 @@ export function DashboardScreen() {
           </p>
         )}
       </section>
+      </OpeningRevealBlock>
 
       {/* HABITS / STARTER SUGGESTIONS */}
       {canUseHabits && (
+        <OpeningRevealBlock stage={3}>
         <section data-tour="today-mission" aria-label="Habits for today">
           {isSyncing ? (
             <HabitListSkeleton />
@@ -497,6 +506,7 @@ export function DashboardScreen() {
             </div>
           )}
         </section>
+        </OpeningRevealBlock>
       )}
 
       {/* COACH */}

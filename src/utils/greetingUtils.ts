@@ -61,6 +61,24 @@ export function messageStatesProgress(message: string): boolean {
  * Deterministic hash-based selection to avoid rapid flickering on re-renders,
  * while ensuring different days or different progress states select distinct messages.
  */
+/**
+ * Removes the user's name from a personalized line.
+ *
+ * The name belongs to the headline only, so the smaller line under the
+ * greeting must never repeat it ("Rest day, Alex." becomes "Rest day.").
+ */
+export function stripNameFromMessage(message: string, firstName: string | null): string {
+  if (!message || !firstName) return message;
+  const escaped = firstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cleaned = message
+    .replace(new RegExp(`,\\s*${escaped}(?=[.,!?]|$)`, "gi"), "")
+    .replace(new RegExp(`\\s+${escaped}(?=[.,!?]|$)`, "gi"), "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,!?])/g, "$1")
+    .trim();
+  return cleaned || message;
+}
+
 function pickFromPool(pool: string[], keySeed: string): string {
   if (!pool || pool.length === 0) return "Let's make today count.";
   if (pool.length === 1) return pool[0];
