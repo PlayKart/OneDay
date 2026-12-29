@@ -238,6 +238,14 @@ export function normalizeUser(u: any, existingUser?: User | null): User {
     xp: finalXp,
     streak: typeof streakVal === "number" ? streakVal : (existingUser?.streak ?? 0),
     currentStreak: typeof streakVal === "number" ? streakVal : (existingUser?.currentStreak ?? existingUser?.streak ?? 0),
+    longestStreak:
+      findFirstNumber(["longestStreak", "longest_streak"]) ??
+      existingUser?.longestStreak ??
+      existingUser?.longest_streak,
+    longest_streak:
+      findFirstNumber(["longest_streak", "longestStreak"]) ??
+      existingUser?.longest_streak ??
+      existingUser?.longestStreak,
     level: finalLevel,
     levelProgress: finalLevelProgress,
     title: (() => {

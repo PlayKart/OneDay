@@ -115,6 +115,8 @@ export const habitService = {
       bestStreak,
       lastCompletedDate,
       isFrozen,
+      createdAt: h.createdAt || h.created_at || undefined,
+      updatedAt: h.updatedAt || h.updated_at || undefined,
     };
   },
 
