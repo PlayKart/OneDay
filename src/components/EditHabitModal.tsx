@@ -8,7 +8,7 @@ import { HabitIconPicker } from "./HabitIconPicker";
 import { HABIT_COLORS } from "../lib/habitIcons";
 import { habitService } from "../services/habitService";
 import { toast } from "react-hot-toast";
-import { Button, IconButton } from "./ui";
+import { Button, IconButton, SaveButton, type SaveState } from "./ui";
 
 interface EditHabitModalProps {
   habit: Habit;
@@ -42,6 +42,7 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
   const [selectedIcon, setSelectedIcon] = useState(habit.icon || "dumbbell");
   const [selectedColor, setSelectedColor] = useState(habit.color || "emerald");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -201,12 +202,15 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
     };
 
     setIsSubmitting(true);
+    setSaveState("saving");
 
     try {
       await editHabit(habit.id, payload);
       resetHabitEditorState();
+      setSaveState("done");
       toast.success("Habit updated successfully!");
-      onClose();
+      window.setTimeout(() => onClose(), 650);
+      return;
     } catch (err: any) {
       console.error("Failed to update habit:", err);
       const isDuplicate =
@@ -224,6 +228,7 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
+      if (saveState !== "done") setSaveState("idle");
     }
   };
 
@@ -429,18 +434,18 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
         </div>
 
         <div className="mt-4 shrink-0 pt-4 border-t border-[#292929] pb-8 sm:pb-0">
-          <Button 
+          <SaveButton
             type="submit"
-            variant="primary"
-            size="lg"
+            state={saveState}
             fullWidth
             onClick={handleSave}
             disabled={isSubmitting || isDeleting}
-            isLoading={isSubmitting}
-            leftIcon={<Check size={18} />}
+            savingLabel="Saving changes..."
+            doneLabel="Changes saved"
+            className="min-h-12 text-17"
           >
-            Update System
-          </Button>
+            Save changes
+          </SaveButton>
         </div>
       </motion.form>
 

@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
-import { Plus, CircleNotch } from "@phosphor-icons/react";
-import { AnimatePresence } from "motion/react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleNotch,
+  PencilSimple,
+  Plus,
+  Trash,
+} from "@phosphor-icons/react";
+import { AnimatePresence, Reorder, useDragControls, motion } from "motion/react";
 import { toast } from "react-hot-toast";
 import { useStore, Habit } from "../../store/useStore";
 import { getLocalCalendarDate } from "../../utils/streakUtils";
@@ -26,6 +33,40 @@ const HabitTrendsView = lazyWithRetry(() => import("../HabitTrendsView"), "Habit
 const CreateHabitModal = lazyWithRetry(() => import("../CreateHabitModal"), "CreateHabitModal");
 
 const WEEK_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
+const ORDER_KEY = "oneday_habit_order_v1";
+
+/** Local, device-only display order. Stored habit records are never changed. */
+function loadLocalOrder(): string[] {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalOrder(ids: string[]): void {
+  try {
+    localStorage.setItem(ORDER_KEY, JSON.stringify(ids));
+  } catch {
+    // Local order is a convenience; ignore storage failures.
+  }
+}
+
+function orderHabits(habits: Habit[], order: string[]): Habit[] {
+  if (order.length === 0) return habits;
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return habits
+    .map((habit, index) => ({ habit, index }))
+    .sort((a, b) => {
+      const ra = rank.has(a.habit.id) ? (rank.get(a.habit.id) as number) : Number.MAX_SAFE_INTEGER;
+      const rb = rank.has(b.habit.id) ? (rank.get(b.habit.id) as number) : Number.MAX_SAFE_INTEGER;
+      if (ra !== rb) return ra - rb;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.habit);
+}
 
 function cellCircleClass(status: WeekCell["status"]): string {
   switch (status) {
@@ -62,6 +103,9 @@ interface HabitCardProps {
   onEdit: (habit: Habit) => void;
   onNotes: (habit: Habit, trigger: HTMLButtonElement) => void;
   onToggleToday: (habit: Habit) => void;
+  onDeleteRequest: (habit: Habit) => void;
+  onMove: (habit: Habit, direction: -1 | 1) => void;
+  onDragEnd: () => void;
 }
 
 function HabitCard({
@@ -73,6 +117,9 @@ function HabitCard({
   onEdit,
   onNotes,
   onToggleToday,
+  onDeleteRequest,
+  onMove,
+  onDragEnd,
 }: HabitCardProps) {
   const strip = getHabitWeekStrip(habit, todayStr);
   const repeat = getRepeatLabel(habit);
@@ -90,100 +137,289 @@ function HabitCard({
       ? `Mark ${habit.name} as done`
       : `${habit.name} is not scheduled today`;
 
+  // Long-press drag reorder
+  const controls = useDragControls();
+  const [lifted, setLifted] = useState(false);
+  const pressRef = useRef<{ x: number; y: number; timer: number | null } | null>(null);
+
+  // Swipe state
+  const [swipeX, setSwipeX] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const swipeRef = useRef<{ x: number; y: number; active: boolean; horizontal: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const clearPress = () => {
+    if (pressRef.current?.timer != null) window.clearTimeout(pressRef.current.timer);
+    pressRef.current = null;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, textarea, summary")) return;
+    pressRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      timer: window.setTimeout(() => {
+        pressRef.current = null;
+        setLifted(true);
+        setRevealed(false);
+        suppressClickRef.current = true;
+        controls.start(e);
+      }, 380),
+    };
+    swipeRef.current = { x: e.clientX, y: e.clientY, active: true, horizontal: false };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (lifted) return;
+    const s = swipeRef.current;
+    if (!s || !s.active) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (pressRef.current && Math.hypot(dx, dy) > 8) {
+      clearPress();
+    }
+    if (!s.horizontal) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        s.horizontal = true;
+      } else {
+        return;
+      }
+    }
+    suppressClickRef.current = true;
+    setSwipeX(Math.max(-120, Math.min(120, revealed ? -120 + dx : dx)));
+  };
+
+  const endSwipe = (commit: boolean) => {
+    clearPress();
+    const s = swipeRef.current;
+    swipeRef.current = null;
+    if (lifted) return;
+    if (commit && s?.horizontal) {
+      if (swipeX > 80) {
+        setRevealed(false);
+        onToggleToday(habit);
+      } else if (swipeX < -80) {
+        setRevealed(true);
+      } else if (revealed && swipeX > -56) {
+        setRevealed(false);
+      }
+    }
+    setSwipeX(0);
+  };
+
   return (
-    <article
+    <Reorder.Item
+      value={habit}
+      dragListener={false}
+      dragControls={controls}
       data-habit-card={habit.id}
-      onClick={() => onEdit(habit)}
-      className="cursor-pointer rounded-today bg-surface p-4 text-left transition-colors duration-200 ease-out"
+      data-lifted={lifted ? "true" : undefined}
+      onDragEnd={() => {
+        setLifted(false);
+        onDragEnd();
+      }}
+      whileDrag={{ scale: 1.02 }}
+      initial={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0, marginBottom: 0, transition: { duration: 0.22, ease: "easeOut" } }}
+      style={{ touchAction: "pan-y" }}
+      className={`relative list-none rounded-today bg-surface text-left transition-shadow duration-200 ease-out ${
+        lifted ? "z-20 ring-2 ring-accent" : ""
+      }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+      <motion.div
+        animate={{ x: swipeX }}
+        transition={swipeX === 0 ? { type: "spring", stiffness: 420, damping: 34 } : { duration: 0 }}
+      >
+        <article
+          data-habit-card-inner={habit.id}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={() => endSwipe(true)}
+          onPointerCancel={() => endSwipe(false)}
+          onPointerLeave={() => {
+            if (swipeRef.current?.horizontal) endSwipe(true);
+            else clearPress();
+          }}
+          onClick={() => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
+              return;
+            }
             onEdit(habit);
           }}
-          aria-label={`Edit ${habit.name}`}
-          className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="cursor-pointer rounded-today p-4"
         >
-          <span className="block break-anywhere text-18 font-heavy leading-snug text-text">
-            {habit.name}
-          </span>
-          <span className="mt-0.5 block break-anywhere text-14 text-secondary">
-            {repeat} · {difficulty}
-          </span>
-        </button>
-
-        <div className="flex shrink-0 items-start gap-3">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onNotes(habit, e.currentTarget);
-            }}
-            aria-label={`Notes for ${habit.name}`}
-            className="inline-flex min-h-11 items-center rounded-full bg-hover px-3.5 text-14 font-medium text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            Notes
-          </button>
-          <div className="flex flex-col items-end leading-none">
-            <span className="text-28 font-heavy tabular-nums leading-none text-text">{run}</span>
-            <span className="mt-1 text-13 text-secondary">{run === 1 ? "day" : "days"}</span>
-          </div>
-        </div>
-      </div>
-
-      {completionError && (
-        <p role="alert" className="mt-2 break-anywhere text-13 text-error">
-          {completionError}
-        </p>
-      )}
-
-      <div className="mt-4 grid grid-cols-7 items-center gap-1">
-        {strip.cells.map((cell, idx) => {
-          const dayLabel = [`Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`][idx];
-          if (cell.isToday && todayScheduled) {
-            return (
-              <div key={cell.date} className="flex flex-col items-center gap-1.5">
-                <span className="text-13 text-secondary" aria-hidden="true">
-                  {WEEK_LABELS[idx]}
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleToday(habit);
-                  }}
-                  disabled={isPending}
-                  aria-label={isFrozen ? `${habit.name} is paused while your streak freeze is active` : todayLabel}
-                  aria-pressed={isDoneToday}
-                  className="flex min-h-11 w-full items-center justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
-                >
-                  <StatusDot status={cell.status} pending={isPending} />
-                </button>
-              </div>
-            );
-          }
-
-          return (
-            <div key={cell.date} className="flex flex-col items-center gap-1.5">
-              <span className="text-13 text-secondary" aria-hidden="true">
-                {WEEK_LABELS[idx]}
+          <div className="flex items-start justify-between gap-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(habit);
+              }}
+              aria-label={`Edit ${habit.name}`}
+              className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span className="block break-anywhere text-18 font-heavy leading-snug text-text">
+                {habit.name}
               </span>
-              <span
-                role="img"
-                aria-label={`${dayLabel}: ${
-                  cell.status === "done" ? "done" : cell.scheduled ? "not done" : "not scheduled"
-                }`}
-                className="flex h-11 items-center justify-center"
+              <span className="mt-0.5 block break-anywhere text-14 text-secondary">
+                {repeat} · {difficulty}
+              </span>
+            </button>
+
+            <div className="flex shrink-0 items-start gap-3">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNotes(habit, e.currentTarget);
+                }}
+                aria-label={`Notes for ${habit.name}`}
+                className="inline-flex min-h-11 items-center rounded-full bg-hover px-3.5 text-14 font-medium text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <StatusDot status={cell.status} />
-              </span>
+                Notes
+              </button>
+              <div className="flex flex-col items-end leading-none">
+                <span className="text-28 font-heavy tabular-nums leading-none text-text">{run}</span>
+                <span className="mt-1 text-13 text-secondary">{run === 1 ? "day" : "days"}</span>
+              </div>
             </div>
-          );
-        })}
-      </div>
-    </article>
+          </div>
+
+          {completionError && (
+            <p role="alert" className="mt-2 break-anywhere text-13 text-error">
+              {completionError}
+            </p>
+          )}
+
+          <div className="mt-4 grid grid-cols-7 items-center gap-1">
+            {strip.cells.map((cell, idx) => {
+              const dayLabel = [`Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`][idx];
+              if (cell.isToday && todayScheduled) {
+                return (
+                  <div key={cell.date} className="flex flex-col items-center gap-1.5">
+                    <span className="text-13 text-secondary" aria-hidden="true">
+                      {WEEK_LABELS[idx]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleToday(habit);
+                      }}
+                      disabled={isPending}
+                      aria-label={isFrozen ? `${habit.name} is paused while your streak freeze is active` : todayLabel}
+                      aria-pressed={isDoneToday}
+                      className="flex min-h-11 w-full items-center justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
+                    >
+                      <StatusDot status={cell.status} pending={isPending} />
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={cell.date} className="flex flex-col items-center gap-1.5">
+                  <span className="text-13 text-secondary" aria-hidden="true">
+                    {WEEK_LABELS[idx]}
+                  </span>
+                  <span
+                    role="img"
+                    aria-label={`${dayLabel}: ${
+                      cell.status === "done" ? "done" : cell.scheduled ? "not done" : "not scheduled"
+                    }`}
+                    className="flex h-11 items-center justify-center"
+                  >
+                    <StatusDot status={cell.status} />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Non-swipe actions: edit, delete and reorder without gestures. */}
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(habit);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-text transition-colors hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <PencilSimple size={16} aria-hidden="true" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteRequest(habit);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-error transition-colors hover:bg-error/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Trash size={16} aria-hidden="true" />
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMove(habit, -1);
+              }}
+              aria-label={`Move ${habit.name} up`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-secondary transition-colors hover:bg-line hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <ArrowUp size={16} aria-hidden="true" />
+              Move up
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMove(habit, 1);
+              }}
+              aria-label={`Move ${habit.name} down`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-secondary transition-colors hover:bg-line hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <ArrowDown size={16} aria-hidden="true" />
+              Move down
+            </button>
+          </div>
+
+          {revealed && (
+            <div className="mt-2 flex items-center gap-2 rounded-control border border-line p-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRevealed(false);
+                  onEdit(habit);
+                }}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-control bg-accent px-3 text-14 font-medium text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <PencilSimple size={16} aria-hidden="true" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRevealed(false);
+                  onDeleteRequest(habit);
+                }}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-control border border-error/40 px-3 text-14 font-medium text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Trash size={16} aria-hidden="true" />
+                Delete
+              </button>
+            </div>
+          )}
+        </article>
+      </motion.div>
+    </Reorder.Item>
   );
 }
 
@@ -368,6 +604,7 @@ export function HabitsScreen() {
     refreshFromBackend,
     completeHabit,
     undoHabit,
+    deleteHabit,
     pendingHabitIds,
     loading,
     profileSynced,
@@ -388,14 +625,47 @@ export function HabitsScreen() {
   const [undoConfirmHabit, setUndoConfirmHabit] = useState<Habit | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
   const [completionError, setCompletionError] = useState<{ habitId: string; message: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Habit | null>(null);
+  const [isDeletingHabit, setIsDeletingHabit] = useState(false);
+  const [order, setOrder] = useState<string[]>(() => loadLocalOrder());
   const notesTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const todayStr = getLocalCalendarDate();
   const safeHabits = Array.isArray(habits) ? habits : [];
+  const orderedHabits = useMemo(
+    () => (activeSubTab === "analytics" ? safeHabits : orderHabits(safeHabits, order)),
+    [safeHabits, order, activeSubTab]
+  );
 
   useEffect(() => {
     refreshFromBackend().catch((e) => console.warn("[HabitsScreen] initial sync:", e));
   }, [refreshFromBackend]);
+
+  const persistOrder = useCallback((list: Habit[]) => {
+    const ids = list.map((h) => h.id);
+    setOrder(ids);
+    saveLocalOrder(ids);
+  }, []);
+
+  const handleReorder = useCallback(
+    (next: Habit[]) => {
+      persistOrder(next);
+    },
+    [persistOrder]
+  );
+
+  const handleMove = useCallback(
+    (habit: Habit, direction: -1 | 1) => {
+      const list = orderHabits(safeHabits, order);
+      const index = list.findIndex((h) => h.id === habit.id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= list.length) return;
+      const next = [...list];
+      [next[index], next[target]] = [next[target], next[index]];
+      persistOrder(next);
+    },
+    [order, persistOrder, safeHabits]
+  );
 
   const openEdit = useCallback((habit: Habit, focusNotes = false) => {
     setEditFocusNotes(focusNotes);
@@ -463,6 +733,24 @@ export function HabitsScreen() {
       setIsUndoing(false);
     }
   }, [isUndoing, undoHabit, undoConfirmHabit]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteTarget || isDeletingHabit) return;
+    setIsDeletingHabit(true);
+    try {
+      // The card stays in place until the server confirms the delete.
+      // The store removes the habit only after the request succeeds, and the
+      // card then collapses through its exit animation.
+      await deleteHabit(deleteTarget.id);
+      toast.success("Habit deleted");
+      setDeleteTarget(null);
+    } catch (e: any) {
+      const message = e?.response?.data?.error || e?.message || "Failed to delete habit";
+      toast.error(message);
+    } finally {
+      setIsDeletingHabit(false);
+    }
+  }, [deleteHabit, deleteTarget, isDeletingHabit]);
 
   const handleRetry = useCallback(() => {
     refreshFromBackend().catch(() => {});
@@ -538,7 +826,7 @@ export function HabitsScreen() {
       </div>
 
       {activeSubTab === "list" ? (
-        <section data-tour="habit-cards" aria-label="Your habits" className="space-y-3">
+        <section data-tour="habit-cards" aria-label="Your habits">
           {(loading || !profileSynced) && safeHabits.length === 0 ? (
             <HabitListSkeleton />
           ) : backendError && profileSynced && safeHabits.length === 0 ? (
@@ -564,23 +852,41 @@ export function HabitsScreen() {
               </Button>
             </div>
           ) : (
-            safeHabits.map((habit) => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                todayStr={todayStr}
-                isFrozen={isFrozen}
-                isPending={Boolean(pendingHabitIds?.has(habit.id))}
-                completionError={
-                  completionError?.habitId === habit.id
-                    ? "Couldn't save. Tap today's circle to try again."
-                    : null
-                }
-                onEdit={(h) => openEdit(h, false)}
-                onNotes={handleNotes}
-                onToggleToday={handleToggleToday}
-              />
-            ))
+            <>
+              <p className="mb-2 text-13 text-secondary">
+                Hold a card to reorder. Swipe right to complete, left to edit or delete. Order is
+                saved on this device only.
+              </p>
+              <Reorder.Group
+                axis="y"
+                values={orderedHabits}
+                onReorder={handleReorder}
+                className="space-y-3"
+              >
+                <AnimatePresence initial={false}>
+                  {orderedHabits.map((habit) => (
+                    <HabitCard
+                      key={habit.id}
+                      habit={habit}
+                      todayStr={todayStr}
+                      isFrozen={isFrozen}
+                      isPending={Boolean(pendingHabitIds?.has(habit.id))}
+                      completionError={
+                        completionError?.habitId === habit.id
+                          ? "Couldn't save. Tap today's circle to try again."
+                          : null
+                      }
+                      onEdit={(h) => openEdit(h, false)}
+                      onNotes={handleNotes}
+                      onToggleToday={handleToggleToday}
+                      onDeleteRequest={(h) => setDeleteTarget(h)}
+                      onMove={handleMove}
+                      onDragEnd={() => {}}
+                    />
+                  ))}
+                </AnimatePresence>
+              </Reorder.Group>
+            </>
           )}
         </section>
       ) : (
@@ -642,6 +948,39 @@ export function HabitsScreen() {
                 onClick={handleConfirmUndo}
               >
                 Undo
+              </Button>
+            </>
+          }
+        >
+          {null}
+        </Sheet>
+      )}
+
+      {deleteTarget && (
+        <Sheet
+          isOpen={true}
+          onClose={() => {
+            if (!isDeletingHabit) setDeleteTarget(null);
+          }}
+          title="Delete this habit?"
+          description={`Delete "${deleteTarget.name}" and its history? You cannot undo this.`}
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={isDeletingHabit}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Keep habit
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
+                isLoading={isDeletingHabit}
+                onClick={handleConfirmDelete}
+              >
+                Delete habit
               </Button>
             </>
           }

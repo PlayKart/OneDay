@@ -57,7 +57,6 @@ export function OnboardingTransition({
   onSignOut,
   timeoutMs = 15000,
 }: OnboardingTransitionProps) {
-  const [internalProgress, setInternalProgress] = useState(0);
   const [timeoutError, setTimeoutError] = useState<string | null>(null);
   const [completedFired, setCompletedFired] = useState(false);
   const onCompleteRef = useRef(onComplete);
@@ -66,63 +65,26 @@ export function OnboardingTransition({
   const currentStatus: TransitionStatus = errorMessage || timeoutError ? "error" : status;
   const displayError = errorMessage || timeoutError;
 
-  const effectiveProgress = externalProgress !== undefined
-    ? externalProgress
-    : internalProgress;
+  // The percentage comes only from real completed work (externalProgress).
+  // Without real steps there is no percentage and no progress bar.
+  const effectiveProgress = externalProgress;
 
   useEffect(() => {
-    if (currentStatus === "error") {
-      return;
-    }
-
-    if (currentStatus === "success") {
-      setInternalProgress(100);
-      if (!completedFired) {
-        setCompletedFired(true);
-        if (onCompleteRef.current) {
-          onCompleteRef.current();
-        }
-      }
-      return;
-    }
-
-    if (!persistent && status === "syncing") {
-      const startTime = Date.now();
-      const duration = 2400;
-
-      const interval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const current = Math.min(90, Math.round((elapsed / duration) * 90));
-        setInternalProgress(current);
-      }, 30);
-
-      return () => clearInterval(interval);
-    }
-
-    if (persistent && status === "syncing") {
-      const interval = setInterval(() => {
-        setInternalProgress((prev) => (prev >= 90 ? 90 : prev + 3));
-      }, 100);
-
-      const timeoutId = setTimeout(() => {
-        setTimeoutError("This is taking longer than expected. Check your connection and try again.");
-      }, timeoutMs);
-
-      return () => {
-        clearInterval(interval);
-        clearTimeout(timeoutId);
-      };
-    }
-  }, [currentStatus, status, persistent, timeoutMs, completedFired]);
-
-  useEffect(() => {
-    if (currentStatus === "success" && effectiveProgress >= 100 && !completedFired) {
+    if (currentStatus === "success" && !completedFired) {
       setCompletedFired(true);
       if (onCompleteRef.current) {
         onCompleteRef.current();
       }
     }
-  }, [currentStatus, effectiveProgress, completedFired]);
+  }, [currentStatus, completedFired]);
+
+  useEffect(() => {
+    if (currentStatus !== "syncing" || !persistent) return;
+    const timeoutId = setTimeout(() => {
+      setTimeoutError("This is taking longer than expected. Check your connection and try again.");
+    }, timeoutMs);
+    return () => clearTimeout(timeoutId);
+  }, [currentStatus, persistent, timeoutMs]);
 
   const handleAction = () => {
     if (currentStatus === "error") {
@@ -144,7 +106,7 @@ export function OnboardingTransition({
   };
 
   const copy = VARIANT_COPY[variant] || VARIANT_COPY.calibrating;
-  const showProgress = currentStatus === "syncing";
+  const showProgress = currentStatus === "syncing" && effectiveProgress !== undefined;
   const isError = currentStatus === "error";
 
   return (
@@ -163,8 +125,8 @@ export function OnboardingTransition({
 
         {showProgress && (
           <div className="mt-8">
-            <ProgressBar value={effectiveProgress} />
-            <p className="mt-2 text-13 text-secondary tabular-nums">{Math.round(effectiveProgress)}%</p>
+            <ProgressBar value={effectiveProgress ?? 0} />
+            <p className="mt-2 text-13 text-secondary tabular-nums">{Math.round(effectiveProgress ?? 0)}%</p>
           </div>
         )}
 

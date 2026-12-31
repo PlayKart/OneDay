@@ -121,6 +121,19 @@ svg {
   border-top: 1px solid var(--color-line);
 }
 
+/* Indeterminate progress strip for a save request in flight. */
+@keyframes save-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.save-progress {
+  animation: save-progress-slide 1s linear infinite;
+}
+
 /* Legacy decorative orbs are hidden. New layouts must not use radial orbs. */
 .orb {
   display: none;
