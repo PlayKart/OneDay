@@ -192,7 +192,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }));
 
     try {
-      const res = await chatService.sendMessage(activeId || null, messageText);
+      const res = await chatService.sendMessage(activeId || null, messageText, {
+        onDelta: (text) => {
+          set((state) => ({
+            chatMessages: state.chatMessages.map((m) =>
+              m.id === tempAssistantMsgId
+                ? {
+                    ...m,
+                    content: m.content === "..." ? text : m.content + text,
+                    isStreaming: true,
+                  }
+                : m
+            ),
+          }));
+        },
+      });
       const reply = res.reply || "Build discipline daily. Never miss twice.";
       const returnedSessionId = res.sessionId;
 
