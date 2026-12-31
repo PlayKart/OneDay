@@ -1,4 +1,5 @@
 import React from "react";
+import { colors } from "./ui/tokens";
 
 interface AICoachIconProps {
   size?: number;
@@ -38,7 +39,7 @@ export function AICoachIcon({
       {/* Internal disciplined diamond core cutout for optical clarity at small scales */}
       <path
         d="M12 7.5L15.5 12L12 16.5L8.5 12L12 7.5Z"
-        fill={active ? "#09090b" : "#09090b"}
+        fill={colors.bg}
       />
 
       {/* Center sharp monolith micro-core */}
@@ -101,8 +102,8 @@ export function AICoachAvatar({
         ${boxDimensions} ${rounded} flex items-center justify-center shrink-0 transition-all select-none relative overflow-hidden
         ${
           active
-            ? "bg-white/[0.09] text-white border border-white/[0.18] shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)]"
-            : "bg-white/[0.04] text-slate-300 border border-white/[0.07] hover:border-white/[0.14] hover:text-white"
+            ? "bg-text/[0.09] text-text border border-line/[0.18] "
+            : "bg-text/[0.04] text-text border border-line/[0.07] hover:border-line/[0.14] hover:text-text"
         }
         ${className}
       `}

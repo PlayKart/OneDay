@@ -49,7 +49,7 @@ export function normalizeIconIdentifier(rawIcon: any, category?: string | null, 
     return "Award";
   }
   if (normTitle.includes("century") || normTitle.includes("xp") || normCat.includes("xp")) {
-    return "Sparkles";
+    return "Star";
   }
   if (normTitle.includes("habit") || normTitle.includes("master") || normCat.includes("habit")) {
     return "Target";

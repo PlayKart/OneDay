@@ -3,9 +3,11 @@ import {
   ArrowDown,
   ArrowUp,
   CircleNotch,
+  DotsThree,
   PencilSimple,
   Plus,
   Trash,
+  X,
 } from "@phosphor-icons/react";
 import { AnimatePresence, Reorder, useDragControls, motion } from "motion/react";
 import { toast } from "react-hot-toast";
@@ -34,6 +36,7 @@ const CreateHabitModal = lazyWithRetry(() => import("../CreateHabitModal"), "Cre
 
 const WEEK_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 const ORDER_KEY = "oneday_habit_order_v1";
+const HINT_KEY = "oneday_habit_gesture_hint_v1";
 
 /** Local, device-only display order. Stored habit records are never changed. */
 function loadLocalOrder(): string[] {
@@ -104,7 +107,7 @@ interface HabitCardProps {
   onNotes: (habit: Habit, trigger: HTMLButtonElement) => void;
   onToggleToday: (habit: Habit) => void;
   onDeleteRequest: (habit: Habit) => void;
-  onMove: (habit: Habit, direction: -1 | 1) => void;
+  onMore: (habit: Habit, trigger: HTMLButtonElement) => void;
   onDragEnd: () => void;
 }
 
@@ -118,7 +121,7 @@ function HabitCard({
   onNotes,
   onToggleToday,
   onDeleteRequest,
-  onMove,
+  onMore,
   onDragEnd,
 }: HabitCardProps) {
   const strip = getHabitWeekStrip(habit, todayStr);
@@ -224,7 +227,7 @@ function HabitCard({
       initial={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0, marginBottom: 0, transition: { duration: 0.22, ease: "easeOut" } }}
       style={{ touchAction: "pan-y" }}
-      className={`relative list-none rounded-today bg-surface text-left transition-shadow duration-200 ease-out ${
+      className={`relative list-none rounded-today bg-surface text-left transition- duration-200 ease-out ${
         lifted ? "z-20 ring-2 ring-accent" : ""
       }`}
     >
@@ -280,6 +283,18 @@ function HabitCard({
                 className="inline-flex min-h-11 items-center rounded-full bg-hover px-3.5 text-14 font-medium text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Notes
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMore(habit, e.currentTarget);
+                }}
+                aria-label={`More actions for ${habit.name}`}
+                aria-haspopup="dialog"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-hover text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <DotsThree size={22} weight="bold" aria-hidden="true" />
               </button>
               <div className="flex flex-col items-end leading-none">
                 <span className="text-28 font-heavy tabular-nums leading-none text-text">{run}</span>
@@ -337,56 +352,6 @@ function HabitCard({
                 </div>
               );
             })}
-          </div>
-
-          {/* Non-swipe actions: edit, delete and reorder without gestures. */}
-          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(habit);
-              }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-text transition-colors hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <PencilSimple size={16} aria-hidden="true" />
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteRequest(habit);
-              }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-error transition-colors hover:bg-error/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Trash size={16} aria-hidden="true" />
-              Delete
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMove(habit, -1);
-              }}
-              aria-label={`Move ${habit.name} up`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-secondary transition-colors hover:bg-line hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <ArrowUp size={16} aria-hidden="true" />
-              Move up
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMove(habit, 1);
-              }}
-              aria-label={`Move ${habit.name} down`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-hover px-3 text-14 text-secondary transition-colors hover:bg-line hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <ArrowDown size={16} aria-hidden="true" />
-              Move down
-            </button>
           </div>
 
           {revealed && (
@@ -627,7 +592,15 @@ export function HabitsScreen() {
   const [completionError, setCompletionError] = useState<{ habitId: string; message: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Habit | null>(null);
   const [isDeletingHabit, setIsDeletingHabit] = useState(false);
+  const [moreHabit, setMoreHabit] = useState<Habit | null>(null);
   const [order, setOrder] = useState<string[]>(() => loadLocalOrder());
+  const [showHint, setShowHint] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(HINT_KEY) === null;
+    } catch {
+      return true;
+    }
+  });
   const notesTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const todayStr = getLocalCalendarDate();
@@ -675,6 +648,19 @@ export function HabitsScreen() {
   const handleNotes = useCallback((habit: Habit, trigger: HTMLButtonElement) => {
     notesTriggerRef.current = trigger;
     setNotesHabit(habit);
+  }, []);
+
+  const handleMore = useCallback((habit: Habit) => {
+    setMoreHabit(habit);
+  }, []);
+
+  const dismissHint = useCallback(() => {
+    setShowHint(false);
+    try {
+      localStorage.setItem(HINT_KEY, "1");
+    } catch {
+      // The hint stays hidden for this session if storage is unavailable.
+    }
   }, []);
 
   const handleEditFromNote = useCallback(
@@ -853,10 +839,22 @@ export function HabitsScreen() {
             </div>
           ) : (
             <>
-              <p className="mb-2 text-13 text-secondary">
-                Hold a card to reorder. Swipe right to complete, left to edit or delete. Order is
-                saved on this device only.
-              </p>
+              {showHint && (
+                <div className="mb-3 flex items-start justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3">
+                  <p className="text-13 text-secondary">
+                    Hold a card to reorder. Swipe right to complete, left to edit or delete. Order
+                    is saved on this device only.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={dismissHint}
+                    aria-label="Dismiss gesture hint"
+                    className="-mr-5 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-secondary transition-colors duration-200 ease-out hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <X size={18} weight="bold" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               <Reorder.Group
                 axis="y"
                 values={orderedHabits}
@@ -880,7 +878,7 @@ export function HabitsScreen() {
                       onNotes={handleNotes}
                       onToggleToday={handleToggleToday}
                       onDeleteRequest={(h) => setDeleteTarget(h)}
-                      onMove={handleMove}
+                      onMore={handleMore}
                       onDragEnd={() => {}}
                     />
                   ))}
@@ -955,6 +953,75 @@ export function HabitsScreen() {
           {null}
         </Sheet>
       )}
+
+      {moreHabit && (() => {
+        const list = orderHabits(safeHabits, order);
+        const index = list.findIndex((h) => h.id === moreHabit.id);
+        return (
+          <Sheet
+            isOpen={true}
+            onClose={() => setMoreHabit(null)}
+            title={moreHabit.name}
+            description="Choose an action."
+            footer={
+              <Button variant="secondary" size="md" onClick={() => setMoreHabit(null)}>
+                Close
+              </Button>
+            }
+          >
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const habit = moreHabit;
+                  setMoreHabit(null);
+                  openEdit(habit, false);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-control bg-hover px-4 text-15 text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <PencilSimple size={18} aria-hidden="true" />
+                Edit habit
+              </button>
+              <button
+                type="button"
+                disabled={index <= 0}
+                onClick={() => {
+                  handleMove(moreHabit, -1);
+                  setMoreHabit(null);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-control bg-hover px-4 text-15 text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:text-secondary"
+              >
+                <ArrowUp size={18} aria-hidden="true" />
+                Move up
+              </button>
+              <button
+                type="button"
+                disabled={index < 0 || index >= list.length - 1}
+                onClick={() => {
+                  handleMove(moreHabit, 1);
+                  setMoreHabit(null);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-control bg-hover px-4 text-15 text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:text-secondary"
+              >
+                <ArrowDown size={18} aria-hidden="true" />
+                Move down
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const habit = moreHabit;
+                  setMoreHabit(null);
+                  setDeleteTarget(habit);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-control bg-error/15 px-4 text-15 text-error transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Trash size={18} aria-hidden="true" />
+                Delete habit
+              </button>
+            </div>
+          </Sheet>
+        );
+      })()}
 
       {deleteTarget && (
         <Sheet

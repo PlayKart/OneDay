@@ -1,6 +1,8 @@
 // src/components/ui/Button.tsx
 import React, { forwardRef } from "react";
-import { CircleNotch } from "@phosphor-icons/react";
+import {
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

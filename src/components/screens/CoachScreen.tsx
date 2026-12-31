@@ -1,7 +1,10 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AICoach } from "../AICoach";
 import { motion } from "motion/react";
-import { RefreshCw, Sparkles } from "lucide-react";
+import {
+  ArrowClockwise,
+  Star,
+} from "@phosphor-icons/react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -33,19 +36,19 @@ class LocalizedCoachErrorBoundary extends Component<ErrorBoundaryProps, ErrorBou
   public override render() {
     if (this.state.hasError) {
       return (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-white text-center bg-[#070709]">
-          <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-4 border border-white/10">
-            <Sparkles size={24} className="text-amber-400" />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-text text-center bg-surface">
+          <div className="w-12 h-12 bg-surface rounded-2xl flex items-center justify-center mb-4 border border-line">
+            <Star size={24} className="text-accent" />
           </div>
-          <h3 className="text-base font-bold tracking-tight mb-1">AI Coach Reconnecting</h3>
-          <p className="text-slate-400 text-xs max-w-xs mb-5 leading-relaxed">
+          <h3 className="text-base font-bold  mb-1">AI Coach Reconnecting</h3>
+          <p className="text-text text-xs max-w-xs mb-5 leading-relaxed">
             A temporary connection or render issue occurred. Tap below to reinitialize the coach view.
           </p>
           <button
             onClick={this.handleRetry}
-            className="flex items-center gap-2 bg-white text-black hover:bg-slate-200 text-xs font-bold px-5 py-2.5 rounded-xl transition-all uppercase tracking-wider cursor-pointer active:scale-95 shadow-md"
+            className="flex items-center gap-2 bg-text text-bg hover:bg-text text-xs font-bold px-5 py-2.5 rounded-xl transition-all   cursor-pointer active:scale-95 "
           >
-            <RefreshCw size={13} />
+            <ArrowClockwise size={13} />
             Reinitialize Coach
           </button>
         </div>
@@ -62,7 +65,7 @@ export function CoachScreen() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="w-full h-full min-h-0 flex flex-col bg-black text-white"
+      className="w-full h-full min-h-0 flex flex-col bg-bg text-text"
     >
       <LocalizedCoachErrorBoundary>
         <AICoach />

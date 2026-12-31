@@ -257,7 +257,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set((state) => ({
         chatMessages: state.chatMessages.map((m) =>
           m.id === tempAssistantMsgId
-            ? { ...m, content: `⚠️ ${errorMessage}`, isStreaming: false }
+            ? { ...m, content: `\u26A0\uFE0F ${errorMessage}`, isStreaming: false }
             : m
         ),
         chatLoading: false,

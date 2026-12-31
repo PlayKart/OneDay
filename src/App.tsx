@@ -1,13 +1,14 @@
 import { useEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
-import { 
-  AlertTriangle,
-  RefreshCw
-} from 'lucide-react';
+import {
+  Warning,
+  ArrowClockwise,
+} from "@phosphor-icons/react";
 import { useStore } from './store/useStore';
 import { Toaster } from 'react-hot-toast';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
+import { colors } from './components/ui/tokens';
 import { resolveOnboardingStatus, OnboardingLogicalStatus } from './utils';
 import {
   ROUTE_CHANGE_EVENT,
@@ -417,8 +418,8 @@ function AppContent() {
   if (isParentRoute) {
     return (
       <Suspense fallback={
-        <div className="min-h-screen bg-[#050505] flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+        <div className="min-h-screen bg-surface flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-line border-t-white rounded-full animate-spin" />
         </div>
       }>
         <ParentPortal />
@@ -476,8 +477,8 @@ function AppContent() {
     content = (
       <ScreenErrorBoundary name="LandingScreen">
         <Suspense fallback={
-          <div className="min-h-screen bg-[#050505] flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+          <div className="min-h-screen bg-surface flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-line border-t-white rounded-full animate-spin" />
           </div>
         }>
           <LandingScreen />
@@ -522,14 +523,14 @@ function AppContent() {
     }
     const needsAccountReview = isIdentityReviewCode(backendError);
     content = (
-      <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center font-sans p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
-          <AlertTriangle size={32} />
+      <div className="min-h-screen bg-surface flex flex-col items-center justify-center font-sans p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-accent border border-accent flex items-center justify-center text-accent mb-6">
+          <Warning size={32} />
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">
+        <h2 className="text-xl font-bold text-text mb-2">
           {needsAccountReview ? "This account needs review" : "We couldn't load your account"}
         </h2>
-        <p role="alert" className="text-slate-400 text-sm max-w-sm mb-6 leading-relaxed">
+        <p role="alert" className="text-text text-sm max-w-sm mb-6 leading-relaxed">
           {getAuthErrorMessage(backendError)}
         </p>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -538,20 +539,20 @@ function AppContent() {
               useStore.setState({ backendError: null, loading: true, profileSynced: false });
               await refreshFromBackend();
             }}
-            className="flex items-center justify-center gap-2 bg-white text-black text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl hover:bg-slate-200 transition-all cursor-pointer shadow-lg shadow-white/5"
+            className="flex items-center justify-center gap-2 bg-text text-bg text-xs font-bold   px-6 py-3 rounded-xl hover:bg-text transition-all cursor-pointer  "
           >
-            <RefreshCw size={14} />
+            <ArrowClockwise size={14} />
             <span>Retry</span>
           </button>
           <button
             onClick={() => { void signOut(auth); }}
-            className="flex items-center justify-center gap-2 bg-white/5 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl border border-white/10 hover:bg-white/10 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-surface text-text text-xs font-bold   px-6 py-3 rounded-xl border border-line hover:bg-surface transition-all cursor-pointer"
           >
             Sign out
           </button>
           <a
             href={ONEDAY_CONTACT.emailMailto}
-            className="flex items-center justify-center gap-2 bg-white/5 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl border border-white/10 hover:bg-white/10 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-surface text-text text-xs font-bold   px-6 py-3 rounded-xl border border-line hover:bg-surface transition-all cursor-pointer"
           >
             Contact support
           </a>
@@ -588,14 +589,14 @@ function AppContent() {
   // CRITICAL: Rendered ONLY when authentication is resolved, user exists, and status is explicitly "incomplete"
   if (appState === "AUTHENTICATED_ONBOARDING_INCOMPLETE") {
     content = (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center relative overflow-hidden">
+      <div className="min-h-screen bg-surface flex items-center justify-center relative overflow-hidden">
         <Toaster 
           position="top-center" 
           toastOptions={{
             style: {
-              background: 'rgba(5, 5, 5, 0.9)',
-              color: '#fff',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: colors.bg,
+              color: colors.text,
+              border: `1px solid ${colors.line}`,
               backdropFilter: 'blur(10px)',
               fontSize: '12px',
               fontWeight: 'bold',
@@ -644,14 +645,14 @@ function AppContent() {
   // navigation stays reachable — picking a tab simply leaves the 404 state.
   if (isUnknownPath(currentPath)) {
     content = (
-      <div className="min-h-screen relative overflow-hidden bg-[#050505]">
+      <div className="min-h-screen relative overflow-hidden bg-surface">
         <Toaster
           position="top-center"
           toastOptions={{
             style: {
-              background: 'rgba(5, 5, 5, 0.9)',
-              color: '#fff',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: colors.bg,
+              color: colors.text,
+              border: `1px solid ${colors.line}`,
               backdropFilter: 'blur(10px)',
               fontSize: '12px',
               fontWeight: 'bold',
@@ -679,20 +680,20 @@ function AppContent() {
   // mounts these screens when the backend reports access is allowed.
   content = (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+      <div className="min-h-screen bg-surface flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-line border-t-white rounded-full animate-spin" />
       </div>
     }>
     <ParentalAccessGate>
     <TodayMountedSignal />
-    <div className="min-h-screen relative overflow-hidden bg-[#050505]">
+    <div className="min-h-screen relative overflow-hidden bg-surface">
       <Toaster 
         position="top-center" 
         toastOptions={{
           style: {
-            background: 'rgba(5, 5, 5, 0.9)',
-            color: '#fff',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: colors.bg,
+            color: colors.text,
+            border: `1px solid ${colors.line}`,
             backdropFilter: 'blur(10px)',
             fontSize: '12px',
             fontWeight: 'bold',
@@ -701,15 +702,15 @@ function AppContent() {
         }} 
       />
       {/* Background Orbs */}
-      <div className="orb w-[500px] h-[500px] bg-white/5 top-[-100px] right-[-100px]" />
-      <div className="orb w-[400px] h-[400px] bg-white/5 bottom-[-50px] left-[-50px]" />
+      <div className="orb w-[500px] h-[500px] bg-surface top-[-100px] right-[-100px]" />
+      <div className="orb w-[400px] h-[400px] bg-surface bottom-[-50px] left-[-50px]" />
 
       <div className="relative z-10 h-[100dvh] overflow-hidden">
         <MainLayout>
           <ScreenErrorBoundary name="MainApp">
             <Suspense fallback={
               <div className="flex items-center justify-center h-[50vh] w-full">
-                <div className="w-8 h-8 border-2 border-white/5 border-t-white rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-line border-t-white rounded-full animate-spin" />
               </div>
             }>
               {activeTab === "dashboard" && <DashboardScreen />}

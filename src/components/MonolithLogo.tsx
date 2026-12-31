@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
+import { iconColors } from "./ui/tokens";
 
 export interface MonolithLogoProps {
   size?: "xs" | "sm" | "md" | "lg" | "xl" | number;
@@ -94,11 +95,11 @@ export function MonolithLogo({
           aria-hidden="true"
         >
           {/* Outer clean white boundary */}
-          <rect x="10" y="10" width="980" height="980" rx="234" fill="#ffffff" stroke="#ffffff" stroke-width="6" />
+          <rect x="10" y="10" width="980" height="980" rx="234" fill={iconColors.rim} stroke={iconColors.rim} stroke-width="6" />
           {/* Black squircle core */}
-          <rect x="36" y="36" width="928" height="928" rx="208" fill="#08090B" />
+          <rect x="36" y="36" width="928" height="928" rx="208" fill={iconColors.tile} />
           {/* Official white monolith "I" symbol */}
-          <path d="M 433.5 217.3 L 542.7 217.3 L 576.4 256.0 L 576.4 795.6 L 433.5 795.6 Z" fill="#ffffff" />
+          <path d="M 433.5 217.3 L 542.7 217.3 L 576.4 256.0 L 576.4 795.6 L 433.5 795.6 Z" fill={iconColors.rim} />
         </svg>
       )}
     </div>
@@ -114,7 +115,7 @@ export function MonolithLogo({
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
         aria-label={ariaLabel || "OneDay — go to dashboard"}
         title={ariaLabel || "Go to dashboard"}
-        className={`inline-flex shrink-0 items-center justify-center rounded-[22%] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-black`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-[22%] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line focus-visible:ring-offset-2 focus-visible:ring-offset-black`}
       >
         {content}
       </motion.button>

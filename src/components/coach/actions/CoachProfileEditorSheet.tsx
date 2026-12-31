@@ -3,8 +3,19 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X, User, Calendar, Heart, Award, Sparkles, Check, Loader2, Plus } from "lucide-react";
+import {
+  X,
+  User,
+  CalendarBlank,
+  Heart,
+  Medal,
+  Star,
+  Check,
+  CircleNotch,
+  Plus,
+} from "@phosphor-icons/react";
 import { useStore } from "../../../store/useStore";
+import { FloatingField } from "../../ui/FloatingField";
 import { userService } from "../../../services/userService";
 import { VALID_GENDERS, ValidGender, normalizeGenderValue } from "../../../utils";
 import { toast } from "react-hot-toast";
@@ -110,7 +121,7 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
       useStore.setState({ user: updatedUser });
       await refreshFromBackend();
 
-      toast.success("✓ Profile updated.");
+      toast.success("Profile updated.");
 
       if (onSuccess) {
         onSuccess();
@@ -137,7 +148,7 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/85 backdrop-blur-md"
+        className="absolute inset-0 bg-bg backdrop-blur-md"
         onClick={() => !isSubmitting && onClose()}
       />
 
@@ -148,20 +159,20 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: "100%", opacity: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg bg-[#0d0d12] border border-white/10 rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden"
+        className="relative w-full max-w-lg bg-surface border border-line rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6  flex flex-col max-h-[88dvh] overflow-hidden"
       >
         {/* Handle for mobile sheet */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
+        <div className="w-12 h-1 bg-surface rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
 
         {/* Header */}
         <div className="flex justify-between items-center mb-4 shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 font-mono">
+              <span className="text-[10px] font-heavy   text-secondary font-mono">
                 PROFILE CONFIGURATION
               </span>
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-white mt-0.5">
+            <h2 className="text-xl font-bold  text-text mt-0.5">
               Edit Athlete Profile
             </h2>
           </div>
@@ -170,7 +181,7 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-2 bg-white/5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+            className="p-2 bg-surface rounded-full hover:bg-surface text-text hover:text-text transition-colors cursor-pointer disabled:opacity-40"
           >
             <X size={18} />
           </button>
@@ -179,53 +190,18 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
         {/* Scrollable Fields */}
         <div className="overflow-y-auto space-y-4 pb-6 scrollbar-hide flex-1 text-xs">
           {/* Name */}
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-              Full Name
-            </label>
-            <input
-              type="text"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={isSubmitting}
-              className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm font-semibold text-white focus:outline-none focus:border-white/30 placeholder-zinc-600 transition-colors"
-            />
-          </div>
+          <FloatingField label="Full Name" placeholder="Your name" value={name} onChange={setName} disabled={isSubmitting} inputClassName="text-15 font-semibold" />
 
           {/* Age & DOB */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                Age
-              </label>
-              <input
-                type="number"
-                placeholder="25"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                disabled={isSubmitting}
-                className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-xs font-semibold text-white focus:outline-none focus:border-white/30 placeholder-zinc-600 transition-colors"
-              />
-            </div>
+            <FloatingField label="Age" type="number" placeholder="25" value={age} onChange={setAge} disabled={isSubmitting} inputClassName="text-13 font-semibold" />
 
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                Date of Birth
-              </label>
-              <input
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                disabled={isSubmitting}
-                className="w-full bg-white/5 border border-white/10 rounded-xl p-2.5 text-xs font-semibold text-white focus:outline-none focus:border-white/30 transition-colors"
-              />
-            </div>
+            <FloatingField label="Date of Birth" type="date" value={dob} onChange={setDob} disabled={isSubmitting} inputClassName="text-13 font-semibold" />
           </div>
 
           {/* Gender */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+            <label className="text-[10px] font-bold   text-text">
               Gender
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -239,8 +215,8 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
                     onClick={() => setGender(g)}
                     className={`p-2.5 rounded-xl border text-[11px] font-bold transition-all ${
                       isSelected
-                        ? "bg-white text-black border-white shadow-sm"
-                        : "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10"
+                        ? "bg-text text-bg border-line "
+                        : "bg-surface border-line text-text hover:bg-surface"
                     }`}
                   >
                     {g}
@@ -252,7 +228,7 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
 
           {/* Hobbies */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+            <label className="text-[10px] font-bold   text-text">
               Hobbies & Focus Areas
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -266,11 +242,11 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
                     onClick={() => handleToggleHobby(h)}
                     className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       isSelected
-                        ? "bg-blue-500/20 text-blue-300 border-blue-500/40"
-                        : "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10"
+                        ? "bg-surface text-secondary border-line"
+                        : "bg-surface border-line text-text hover:bg-surface"
                     }`}
                   >
-                    {isSelected ? `✓ ${h}` : h}
+                    {isSelected ? `${h}` : h}
                   </button>
                 );
               })}
@@ -278,20 +254,12 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
 
             {/* Custom Hobby Adder */}
             <div className="flex gap-2 pt-1">
-              <input
-                type="text"
-                placeholder="Add custom hobby..."
-                value={newHobby}
-                onChange={(e) => setNewHobby(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddHobby())}
-                disabled={isSubmitting}
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-white/30"
-              />
+              <FloatingField label="Add custom hobby" value={newHobby} onChange={setNewHobby} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddHobby(); } }} disabled={isSubmitting} className="min-w-0 flex-1" inputClassName="text-13" />
               <button
                 type="button"
                 onClick={handleAddHobby}
                 disabled={isSubmitting || !newHobby.trim()}
-                className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold text-white transition-colors disabled:opacity-40 flex items-center gap-1"
+                className="px-3 py-2 bg-surface hover:bg-surface rounded-lg text-xs font-bold text-text transition-colors disabled:opacity-40 flex items-center gap-1"
               >
                 <Plus size={14} />
                 <span>Add</span>
@@ -301,7 +269,7 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
 
           {/* Favourite Sports */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+            <label className="text-[10px] font-bold   text-text">
               Favourite Sports
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -315,11 +283,11 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
                     onClick={() => handleToggleSport(s)}
                     className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       isSelected
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                        : "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10"
+                        ? "bg-surface text-secondary border-line"
+                        : "bg-surface border-line text-text hover:bg-surface"
                     }`}
                   >
-                    {isSelected ? `✓ ${s}` : s}
+                    {isSelected ? `${s}` : s}
                   </button>
                 );
               })}
@@ -327,20 +295,12 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
 
             {/* Custom Sport Adder */}
             <div className="flex gap-2 pt-1">
-              <input
-                type="text"
-                placeholder="Add sport..."
-                value={newSport}
-                onChange={(e) => setNewSport(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSport())}
-                disabled={isSubmitting}
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-white/30"
-              />
+              <FloatingField label="Add sport" value={newSport} onChange={setNewSport} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddSport(); } }} disabled={isSubmitting} className="min-w-0 flex-1" inputClassName="text-13" />
               <button
                 type="button"
                 onClick={handleAddSport}
                 disabled={isSubmitting || !newSport.trim()}
-                className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold text-white transition-colors disabled:opacity-40 flex items-center gap-1"
+                className="px-3 py-2 bg-surface hover:bg-surface rounded-lg text-xs font-bold text-text transition-colors disabled:opacity-40 flex items-center gap-1"
               >
                 <Plus size={14} />
                 <span>Add</span>
@@ -349,28 +309,16 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
           </div>
 
           {/* Why OneDay */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-              Why OneDay (Your Core Reason)
-            </label>
-            <textarea
-              placeholder="What drives your daily consistency?"
-              value={whyOneday}
-              onChange={(e) => setWhyOneday(e.target.value)}
-              disabled={isSubmitting}
-              rows={3}
-              className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-white/30 placeholder-zinc-600 resize-none transition-colors"
-            />
-          </div>
+          <FloatingField label="Why OneDay (Your Core Reason)" multiline rows={3} placeholder="What drives your daily consistency?" value={whyOneday} onChange={setWhyOneday} disabled={isSubmitting} textareaClassName="text-13" />
         </div>
 
         {/* Footer */}
-        <div className="mt-3 shrink-0 pt-3 border-t border-white/10 flex gap-3">
+        <div className="mt-3 shrink-0 pt-3 border-t border-line flex gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
+            className="flex-1 bg-surface border border-line hover:bg-surface text-text font-bold py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
@@ -379,11 +327,11 @@ export const CoachProfileEditorSheet: React.FC<CoachProfileEditorSheetProps> = (
             type="submit"
             onClick={handleSave}
             disabled={isSubmitting}
-            className="flex-1 bg-white hover:bg-zinc-200 text-black font-black py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+            className="flex-1 bg-text hover:bg-text text-bg font-heavy py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center gap-2  cursor-pointer disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
-                <Loader2 size={16} className="animate-spin text-black stroke-[2.5]" />
+                <CircleNotch size={16} className="animate-spin text-bg stroke-[2.5]" />
                 <span>Saving Profile...</span>
               </>
             ) : (

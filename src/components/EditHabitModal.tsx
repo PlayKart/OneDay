@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
-import { X, Calendar, Flag, AlignLeft, Check, Trash } from "lucide-react";
+import {
+  X,
+  CalendarBlank,
+  Flag,
+  TextAlignLeft,
+  Check,
+  Trash,
+} from "@phosphor-icons/react";
 import { useStore, Habit } from "../store/useStore";
 import { toCanonicalDifficulty, toDisplayDifficulty } from "../utils";
 import { HabitIconPicker } from "./HabitIconPicker";
@@ -9,6 +16,7 @@ import { HABIT_COLORS } from "../lib/habitIcons";
 import { habitService } from "../services/habitService";
 import { toast } from "react-hot-toast";
 import { Button, IconButton, SaveButton, type SaveState } from "./ui";
+import { FloatingField } from "./ui/FloatingField";
 
 interface EditHabitModalProps {
   habit: Habit;
@@ -257,7 +265,7 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-bg backdrop-blur-sm"
         onClick={handleClose}
       />
       
@@ -267,14 +275,14 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: "100%", opacity: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg bg-[#111111] border border-[#292929] rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl flex flex-col max-h-[85dvh]"
+        className="relative w-full max-w-lg bg-surface border border-line rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6  flex flex-col max-h-[85dvh]"
       >
         {/* Native sheet drag handle */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
+        <div className="w-12 h-1 bg-surface rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
 
         <div className="flex justify-between items-center mb-4 shrink-0">
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Edit Habit</h2>
+            <h2 className="text-xl font-bold  text-text">Edit Habit</h2>
           </div>
           <div className="flex gap-2 items-center">
             <IconButton
@@ -293,7 +301,7 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
               size="sm"
               onClick={handleClose}
               aria-label="Close edit habit modal"
-              className="text-neutral-400 hover:text-white"
+              className="text-text hover:text-text"
             >
               <X size={18} aria-hidden="true" />
             </IconButton>
@@ -303,15 +311,7 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
         <div className="overflow-y-auto space-y-6 pb-8 scrollbar-hide flex-1">
            {/* Name */}
            <div>
-             <input 
-               type="text" 
-               placeholder="What do you want to build?"
-               aria-label="Habit name"
-               value={name}
-               onChange={(e) => setName(e.target.value)}
-               className="w-full bg-transparent border-b border-white/10 p-2 text-2xl font-bold text-white focus:outline-none focus:border-white/40 placeholder-slate-600 transition-colors"
-               autoFocus
-             />
+             <FloatingField label="Habit name" value={name} onChange={setName} placeholder="What do you want to build?" autoFocus inputClassName="text-24 font-heavy" className="rounded-card" />
            </div>
 
            {/* Habit Icon & Category Picker */}
@@ -326,9 +326,9 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
 
            {/* Repeat Schedule */}
            <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
-               <Calendar size={16} aria-hidden="true" />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Repeat</span>
+             <div className="flex items-center gap-2 text-text">
+               <CalendarBlank size={16} aria-hidden="true" />
+               <span className="text-[10px]   font-bold">Repeat</span>
              </div>
              
              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -340,8 +340,8 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
                    aria-pressed={repeatType === type}
                    className={`p-3 rounded-xl border text-xs font-bold transition-all ${
                      repeatType === type
-                       ? 'bg-white text-black border-white'
-                       : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:border-white/20'
+                       ? 'bg-text text-bg border-line'
+                       : 'bg-surface border-line text-text hover:bg-surface hover:border-line'
                    }`}
                  >
                    {type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
@@ -366,8 +366,8 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
                        aria-pressed={isSelected}
                        className={`flex-1 aspect-square rounded-full flex items-center justify-center text-xs font-bold border transition-all ${
                          isSelected 
-                           ? 'bg-white text-black border-white' 
-                           : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
+                           ? 'bg-text text-bg border-line' 
+                           : 'bg-surface border-line text-text hover:bg-surface'
                        }`}
                      >
                        {label}
@@ -380,16 +380,16 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
 
            {/* Difficulty level */}
            <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
+             <div className="flex items-center gap-2 text-text">
                <Flag size={16} />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Difficulty</span>
+               <span className="text-[10px]   font-bold">Difficulty</span>
              </div>
              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { level: "Easy", xp: "+20 XP", badgeBg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" },
-                  { level: "Medium", xp: "+40 XP", badgeBg: "bg-blue-500/10 border-blue-500/30 text-blue-400" },
-                  { level: "Hard", xp: "+60 XP", badgeBg: "bg-amber-500/10 border-amber-500/30 text-amber-400" },
-                  { level: "Elite", xp: "+80 XP", badgeBg: "bg-red-500/10 border-red-500/30 text-red-400" },
+                  { level: "Easy", xp: "+20 XP", badgeBg: "bg-surface border-line text-secondary" },
+                  { level: "Medium", xp: "+40 XP", badgeBg: "bg-surface border-line text-secondary" },
+                  { level: "Hard", xp: "+60 XP", badgeBg: "bg-accent border-accent text-accent" },
+                  { level: "Elite", xp: "+80 XP", badgeBg: "bg-error/15 border-error text-error" },
                 ].map(({ level, xp, badgeBg }) => {
                   const isSelected = difficulty === level;
                   return (
@@ -399,12 +399,12 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
                       onClick={() => setDifficulty(level)}
                       className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-bold transition-all ${
                         isSelected
-                          ? 'bg-white/15 text-white border-white/40 shadow-md'
-                          : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
+                          ? 'bg-surface text-text border-line '
+                          : 'bg-surface border-line text-text hover:bg-surface'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-hover" />
                         <span>{level}</span>
                       </div>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full border ${badgeBg}`}>
@@ -418,22 +418,19 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
 
            {/* Notes */}
            <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
-               <AlignLeft size={16} />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Notes</span>
-             </div>
-             <textarea 
-               ref={notesTextareaRef}
-               placeholder="Why are you doing this?"
-               value={notes}
-               onChange={(e) => setNotes(e.target.value)}
-               rows={3}
-               className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-white/30 placeholder-slate-600 resize-none transition-colors"
-             />
+             <FloatingField
+              label="Notes"
+              multiline
+              rows={3}
+              value={notes}
+              onChange={setNotes}
+              placeholder="Why are you doing this?"
+              textareaRef={notesTextareaRef}
+            />
            </div>
         </div>
 
-        <div className="mt-4 shrink-0 pt-4 border-t border-[#292929] pb-8 sm:pb-0">
+        <div className="mt-4 shrink-0 pt-4 border-t border-line pb-8 sm:pb-0">
           <SaveButton
             type="submit"
             state={saveState}
@@ -451,11 +448,11 @@ export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: Ed
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#111111] border border-[#292929] rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-left">
-            <h3 className="text-lg font-bold text-white tracking-tight">Delete Habit?</h3>
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              Are you sure you want to delete <strong className="text-white font-medium">{habit.name}</strong>?
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-bg backdrop-blur-md">
+          <div className="bg-surface border border-line rounded-2xl p-6 max-w-sm w-full space-y-4  text-left">
+            <h3 className="text-lg font-bold text-text ">Delete Habit?</h3>
+            <p className="text-xs text-text leading-relaxed">
+              Are you sure you want to delete <strong className="text-text font-medium">{habit.name}</strong>?
             </p>
             <div className="flex gap-3 pt-2">
               <Button

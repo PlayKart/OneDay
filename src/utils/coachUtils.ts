@@ -4,7 +4,7 @@ import { ChatSession, User, Habit } from "../types";
 import { getTodayHabitStats } from "../lib/habitUtils";
 
 /**
- * Strips raw UUIDs, date stamps, and redundant "Session #123" prefixes
+ * Strips raw UUIDs, date stamps, and redundant "Session number 123" prefixes
  * to produce clean, executive conversation titles.
  */
 export function cleanCoachTitle(title?: string): string {

@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  X, Share2, Download, Sparkles, ArrowLeft, Flame, Check, Copy, Layout, Maximize2,
-} from "lucide-react";
+  X,
+  ShareNetwork,
+  DownloadSimple,
+  Star,
+  ArrowLeft,
+  Fire,
+  Check,
+  Copy,
+  Layout,
+  ArrowsOut,
+} from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
 import { Habit } from "../types";
 import { ShareCard } from "./ShareCard";
@@ -246,7 +255,7 @@ export function ShareStreakModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl overflow-y-auto">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 bg-bg backdrop-blur-xl overflow-y-auto">
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -255,27 +264,27 @@ export function ShareStreakModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 12 }}
         transition={{ type: "spring", damping: 30, stiffness: 350 }}
-        className="relative bg-[#0c0c0e] border border-white/10 rounded-3xl max-w-5xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
+        className="relative bg-surface border border-line rounded-3xl max-w-5xl w-full max-h-[92dvh] flex flex-col  overflow-hidden"
       >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-white/10 bg-[#08080a] shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-line bg-surface shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {selectedHabit && !preselectedHabitId && (
               <button
                 type="button"
                 onClick={() => setSelectedHabit(null)}
-                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-xl bg-surface border border-line flex items-center justify-center text-text hover:text-text hover:bg-surface transition-colors cursor-pointer shrink-0"
                 aria-label="Back to habit selection"
               >
                 <ArrowLeft size={16} />
               </button>
             )}
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-              <Sparkles size={20} />
+            <div className="w-10 h-10 rounded-2xl bg-accent border border-accent flex items-center justify-center text-accent shrink-0">
+              <Star size={20} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-white truncate">Share Your Streak</h2>
-              <p className="text-xs text-neutral-400 font-medium truncate">
+              <h2 className="text-base sm:text-lg font-bold  text-text truncate">Share Your Streak</h2>
+              <p className="text-xs text-text font-medium truncate">
                 One card. Your streak, front and centre.
               </p>
             </div>
@@ -284,7 +293,7 @@ export function ShareStreakModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 ml-2"
+            className="w-10 h-10 rounded-2xl bg-surface border border-line flex items-center justify-center text-text hover:text-text hover:bg-surface transition-colors cursor-pointer shrink-0 ml-2"
             aria-label="Close modal"
           >
             <X size={18} />
@@ -296,18 +305,18 @@ export function ShareStreakModal({
           {!selectedHabit ? (
             <div className="space-y-6">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-white tracking-tight">Select a habit to share</h3>
-                <p className="text-xs text-neutral-400">Only habits with an active streak can be shared.</p>
+                <h3 className="text-base font-bold text-text ">Select a habit to share</h3>
+                <p className="text-xs text-text">Only habits with an active streak can be shared.</p>
               </div>
 
               {eligibleHabits.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-16 px-4 bg-white/[0.02] border border-white/10 rounded-3xl space-y-4">
-                  <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400">
-                    <Flame size={28} />
+                <div className="flex flex-col items-center justify-center text-center py-16 px-4 bg-text/[0.02] border border-line rounded-3xl space-y-4">
+                  <div className="w-16 h-16 rounded-2xl bg-surface border border-line flex items-center justify-center text-text">
+                    <Fire size={28} />
                   </div>
                   <div className="space-y-1 max-w-sm">
-                    <h4 className="text-base font-bold text-white">Your next streak starts with one day.</h4>
-                    <p className="text-xs text-neutral-400 leading-relaxed">
+                    <h4 className="text-base font-bold text-text">Your next streak starts with one day.</h4>
+                    <p className="text-xs text-text leading-relaxed">
                       Complete a habit and come back to share your progress.
                     </p>
                   </div>
@@ -319,16 +328,16 @@ export function ShareStreakModal({
                     return (
                       <div
                         key={habit.id}
-                        className="p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/25 transition-all flex items-center justify-between gap-3 group"
+                        className="p-4 sm:p-5 rounded-2xl bg-text/[0.03] border border-line hover:border-line transition-all flex items-center justify-between gap-3 group"
                       >
                         <div className="flex items-center gap-4 min-w-0">
-                          <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-400 shrink-0">
-                            <Flame size={20} />
+                          <div className="w-12 h-12 rounded-2xl bg-surface border border-line flex items-center justify-center text-accent shrink-0">
+                            <Fire size={20} />
                           </div>
                           <div className="min-w-0 space-y-1">
-                            <h4 className="text-sm font-bold text-white truncate">{habit.name}</h4>
-                            <p className="text-xs font-mono text-neutral-400">
-                              <span className="text-amber-400 font-bold">{n} day streak</span>
+                            <h4 className="text-sm font-bold text-text truncate">{habit.name}</h4>
+                            <p className="text-xs font-mono text-text">
+                              <span className="text-accent font-bold">{n} day streak</span>
                             </p>
                           </div>
                         </div>
@@ -336,7 +345,7 @@ export function ShareStreakModal({
                           type="button"
                           onClick={() => setSelectedHabit(habit)}
                           aria-label={`Share the ${n} day streak for ${habit.name}`}
-                          className="bg-white text-black text-xs font-extrabold px-4 py-2.5 min-h-[44px] rounded-xl group-hover:bg-amber-400 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                          className="bg-text text-bg text-xs font-heavy px-4 py-2.5 min-h-[44px] rounded-xl group-hover:bg-accent transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
                         >
                           Share
                         </button>
@@ -353,7 +362,7 @@ export function ShareStreakModal({
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between w-full">
                   {/* Format toggle */}
                   <div
-                    className="flex items-center gap-1 bg-white/[0.04] border border-white/10 rounded-2xl p-1"
+                    className="flex items-center gap-1 bg-text/[0.04] border border-line rounded-2xl p-1"
                     role="group"
                     aria-label="Card format"
                   >
@@ -366,11 +375,11 @@ export function ShareStreakModal({
                           type="button"
                           onClick={() => setFormat(id)}
                           aria-pressed={active}
-                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                            active ? "bg-white text-black" : "text-neutral-400 hover:text-white hover:bg-white/10"
+                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold   transition-colors cursor-pointer ${
+                            active ? "bg-text text-bg" : "text-text hover:text-text hover:bg-surface"
                           }`}
                         >
-                          {id === "post" ? <Layout size={12} /> : <Maximize2 size={12} />}
+                          {id === "post" ? <Layout size={12} /> : <ArrowsOut size={12} />}
                           <span>{option.label}</span>
                         </button>
                       );
@@ -387,8 +396,8 @@ export function ShareStreakModal({
                           type="button"
                           onClick={() => setTemplate(id)}
                           aria-pressed={active}
-                          className={`h-9 px-2 sm:px-3 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-colors cursor-pointer truncate ${
-                            active ? "bg-white text-black" : "bg-white/[0.03] text-neutral-400 hover:text-white hover:bg-white/10"
+                          className={`h-9 px-2 sm:px-3 rounded-xl text-[11px] font-bold   transition-colors cursor-pointer truncate ${
+                            active ? "bg-text text-bg" : "bg-text/[0.03] text-text hover:text-text hover:bg-surface"
                           }`}
                         >
                           {TEMPLATE_LABELS[id]}
@@ -401,7 +410,7 @@ export function ShareStreakModal({
                 {/* Scaled preview of the exact export canvas */}
                 <div
                   ref={previewContainerRef}
-                  className="relative w-full max-w-full min-w-0 aspect-[4/5] bg-[#030303] rounded-3xl border border-white/15 overflow-hidden flex items-center justify-center shadow-2xl isolate"
+                  className="relative w-full max-w-full min-w-0 aspect-[4/5] bg-surface rounded-3xl border border-line overflow-hidden flex items-center justify-center  isolate"
                   style={{ aspectRatio: `${spec.width} / ${spec.height}` }}
                 >
                   <div
@@ -432,21 +441,21 @@ export function ShareStreakModal({
 
               {/* ACTIONS */}
               <div className="lg:col-span-5 space-y-5 w-full min-w-0">
-                <div className="p-4 sm:p-6 rounded-3xl bg-white/[0.03] border border-white/10 space-y-3">
+                <div className="p-4 sm:p-6 rounded-3xl bg-text/[0.03] border border-line space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="uppercase tracking-widest text-neutral-400 font-bold">Habit</span>
-                    <span className="font-bold text-white truncate max-w-[60%] text-right">{selectedHabit.name}</span>
+                    <span className="  text-text font-bold">Habit</span>
+                    <span className="font-bold text-text truncate max-w-[60%] text-right">{selectedHabit.name}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="uppercase tracking-widest text-neutral-400 font-bold">Streak</span>
-                    <span className="font-bold text-amber-400 flex items-center gap-1.5">
-                      <Flame size={13} className="fill-amber-400/30" />
+                    <span className="  text-text font-bold">Streak</span>
+                    <span className="font-bold text-accent flex items-center gap-1.5">
+                      <Fire size={13} className="fill-accent" />
                       {streak} {streak === 1 ? "day" : "days"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="uppercase tracking-widest text-neutral-400 font-bold">Export</span>
-                    <span className="font-mono text-white/80">
+                    <span className="  text-text font-bold">Export</span>
+                    <span className="font-mono text-text">
                       {exportSize.width} × {exportSize.height}
                     </span>
                   </div>
@@ -457,9 +466,9 @@ export function ShareStreakModal({
                     type="button"
                     onClick={handleNativeShare}
                     disabled={isExporting}
-                    className="w-full bg-white text-black font-extrabold py-4 rounded-2xl hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl shadow-white/5 disabled:opacity-50"
+                    className="w-full bg-text text-bg font-heavy py-4 rounded-2xl hover:bg-text active:scale-[0.98] transition-all cursor-pointer text-xs   flex items-center justify-center gap-2   disabled:opacity-50"
                   >
-                    <Share2 size={16} />
+                    <ShareNetwork size={16} />
                     <span>Share card</span>
                   </button>
 
@@ -467,13 +476,13 @@ export function ShareStreakModal({
                     type="button"
                     onClick={handleDownload}
                     disabled={isExporting}
-                    className="w-full bg-white/10 text-white font-extrabold py-4 rounded-2xl border border-white/15 hover:bg-white/15 active:scale-[0.98] transition-all cursor-pointer text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full bg-surface text-text font-heavy py-4 rounded-2xl border border-line hover:bg-surface active:scale-[0.98] transition-all cursor-pointer text-xs   flex items-center justify-center gap-2 disabled:opacity-50"
                   >
-                    <Download size={16} />
+                    <DownloadSimple size={16} />
                     <span>Download PNG</span>
                   </button>
 
-                  <p className="text-[11px] text-neutral-500 leading-relaxed">
+                  <p className="text-[11px] text-secondary leading-relaxed">
                     The caption is pre-filled: “{shareText}”
                   </p>
                 </div>
@@ -516,22 +525,22 @@ export function ShareStreakModal({
         {/* DOWNLOAD FALLBACK */}
         <AnimatePresence>
           {fallback && (
-            <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-bg backdrop-blur-md">
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.94, y: 12 }}
                 transition={{ duration: 0.25 }}
-                className="bg-[#0c0c0e] border border-white/15 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl relative space-y-5 text-left"
+                className="bg-surface border border-line rounded-3xl p-6 sm:p-7 max-w-md w-full  relative space-y-5 text-left"
               >
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <div className="w-12 h-12 rounded-2xl bg-accent border border-accent flex items-center justify-center text-accent">
                     <Check size={24} />
                   </div>
                   <button
                     type="button"
                     onClick={() => setFallback(null)}
-                    className="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-xl bg-surface border border-line flex items-center justify-center text-text hover:text-text transition-colors cursor-pointer"
                     aria-label="Close"
                   >
                     <X size={16} />
@@ -539,26 +548,26 @@ export function ShareStreakModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="text-xl font-bold text-white tracking-tight">Card saved</h3>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
+                  <h3 className="text-xl font-bold text-text ">Card saved</h3>
+                  <p className="text-xs text-text leading-relaxed">
                     {fallback.dimensions} image downloaded
                     {fallback.copied ? " and the caption copied to your clipboard." : "."}
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-white/5 border border-white/10 rounded-2xl space-y-2.5">
-                  <p className="text-xs font-mono text-white/90 bg-black/40 p-2.5 rounded-xl border border-white/5 leading-relaxed">
+                <div className="p-3.5 bg-surface border border-line rounded-2xl space-y-2.5">
+                  <p className="text-xs font-mono text-text bg-bg p-2.5 rounded-xl border border-line leading-relaxed">
                     {fallback.shareText}
                   </p>
                   <button
                     type="button"
                     onClick={handleCopyAgain}
-                    className="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-3 rounded-xl bg-surface hover:bg-surface border border-line text-xs font-bold text-text flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     {copiedText ? (
                       <>
-                        <Check size={14} className="text-emerald-400" />
-                        <span className="text-emerald-400">Copied</span>
+                        <Check size={14} className="text-secondary" />
+                        <span className="text-secondary">Copied</span>
                       </>
                     ) : (
                       <>
@@ -572,7 +581,7 @@ export function ShareStreakModal({
                 <button
                   type="button"
                   onClick={() => setFallback(null)}
-                  className="w-full bg-white text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider hover:bg-neutral-200 transition-colors cursor-pointer"
+                  className="w-full bg-text text-bg font-heavy py-3.5 rounded-xl text-xs   hover:bg-text transition-colors cursor-pointer"
                 >
                   Done
                 </button>

@@ -83,7 +83,7 @@ describe("First-run screens use the dark system", () => {
   });
 
   it("gives fields and choices a dark surface with a 1px line", () => {
-    assert.match(modal, /rounded-card w-full min-w-0 border border-line bg-surface px-4 py-3 text-28/);
+    assert.match(modal, /label="Your name"[\s\S]*?inputClassName="text-28 font-semibold"/);
     assert.match(modal, /dob-input h-12 min-w-0 w-full text-17 tabular-nums \[color-scheme:dark\]/);
     assert.match(modal, /isSelected \? "border-accent bg-surface text-text"/);
     assert.doesNotMatch(modal, /ol-field/);
@@ -106,7 +106,7 @@ describe("No horizontal overflow at 320, 360 and 412px", () => {
 
   it("keeps the long-answer box at about four lines with no scrollbar", () => {
     assert.match(modal, /rows=\{4\}/);
-    assert.match(modal, /rounded-card scrollbar-hide w-full border border-line bg-surface px-4 py-3 text-15/);
+    assert.match(modal, /label="Your answer"[\s\S]*?multiline[\s\S]*?rows=\{4\}/);
     assert.match(css, /\.scrollbar-hide::-webkit-scrollbar \{\n  display: none;/);
   });
 

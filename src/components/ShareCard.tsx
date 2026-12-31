@@ -1,6 +1,9 @@
 import React from "react";
-import { Flame } from "lucide-react";
+import {
+  Fire,
+} from "@phosphor-icons/react";
 import { MonolithLogo } from "./MonolithLogo";
+import { colors } from "./ui/tokens";
 import { getHabitColorTheme, getHabitIconComponent } from "../lib/habitIcons";
 import {
   SHARE_CTA,
@@ -48,38 +51,38 @@ interface ShareCardTheme {
 
 const THEMES: Record<ShareTemplateId, ShareCardTheme> = {
   signature: {
-    background: "#08090B",
-    accent: "#F7B733",
-    surface: "rgba(255,255,255,0.06)",
-    surfaceBorder: "rgba(255,255,255,0.12)",
-    muted: "rgba(255,255,255,0.66)",
-    frame: "rgba(255,255,255,0.10)",
-    glow: "radial-gradient(closest-side, rgba(247,183,51,0.20), rgba(247,183,51,0) 70%)",
+    background: colors.bg,
+    accent: colors.accent,
+    surface: colors.surface,
+    surfaceBorder: colors.line,
+    muted: colors.secondary,
+    frame: colors.line,
+    glow: null,
   },
   monochrome: {
-    background: "#08090B",
-    accent: "#F5F3EF",
-    surface: "rgba(255,255,255,0.07)",
-    surfaceBorder: "rgba(255,255,255,0.22)",
-    muted: "rgba(255,255,255,0.62)",
-    frame: "rgba(255,255,255,0.22)",
+    background: colors.bg,
+    accent: colors.text,
+    surface: colors.surface,
+    surfaceBorder: colors.line,
+    muted: colors.secondary,
+    frame: colors.line,
     glow: null,
   },
   editorial: {
-    background: "#0A0A0A",
-    accent: "#F7B733",
-    surface: "rgba(255,255,255,0.05)",
-    surfaceBorder: "rgba(247,183,51,0.28)",
-    muted: "rgba(255,255,255,0.62)",
-    frame: "rgba(247,183,51,0.32)",
-    glow: "radial-gradient(closest-side, rgba(247,183,51,0.14), rgba(247,183,51,0) 72%)",
+    background: colors.bg,
+    accent: colors.accent,
+    surface: colors.surface,
+    surfaceBorder: colors.line,
+    muted: colors.secondary,
+    frame: colors.line,
+    glow: null,
   },
 };
 
 function QrCode({ size }: { size: number }) {
   return (
     <div
-      className="shrink-0 bg-white"
+      className="shrink-0 bg-text"
       style={{
         width: size,
         height: size,
@@ -95,7 +98,7 @@ function QrCode({ size }: { size: number }) {
         shapeRendering="crispEdges"
         aria-hidden="true"
       >
-        <path d={SHARE_QR_PATH} fill="#000000" />
+        <path d={SHARE_QR_PATH} fill={colors.bg} />
       </svg>
     </div>
   );
@@ -169,7 +172,7 @@ export function ShareCard({
           <div className="flex items-center" style={{ gap: 18 }}>
             <MonolithLogo size={L.logo} aria-hidden="true" />
             <span
-              className="font-display font-black tracking-tight text-white"
+              className="font-display font-heavy  text-text"
               style={{ fontSize: L.wordmark, letterSpacing: "-0.02em" }}
             >
               OneDay
@@ -178,7 +181,7 @@ export function ShareCard({
 
           {firstName ? (
             <span
-              className="font-mono font-bold uppercase text-white"
+              className="font-mono font-bold  text-text"
               style={{ fontSize: L.firstName, letterSpacing: "0.16em", opacity: 0.62 }}
             >
               {firstName}
@@ -188,7 +191,7 @@ export function ShareCard({
 
         {/* HERO: flame, streak number, "day streak" */}
         <main className="flex flex-1 flex-col items-center justify-center text-center">
-          <Flame
+          <Fire
             size={L.flame}
             strokeWidth={1.6}
             fill="currentColor"
@@ -197,7 +200,7 @@ export function ShareCard({
             aria-hidden="true"
           />
           <div
-            className="font-display font-black tabular-nums"
+            className="font-display font-heavy tabular-nums"
             data-testid="share-streak-number"
             style={{
               fontSize: streakFontSize,
@@ -210,7 +213,7 @@ export function ShareCard({
             {streak}
           </div>
           <div
-            className="font-display font-bold text-white"
+            className="font-display font-bold text-text"
             style={{ fontSize: L.streakLabel, letterSpacing: "-0.02em", lineHeight: 1.05 }}
           >
             day streak
@@ -232,7 +235,7 @@ export function ShareCard({
               {/* Habit colour lives on the icon only. */}
               <HabitIcon size={Math.round(L.chip * 1.15)} className={habitTheme.text} aria-hidden="true" />
               <span
-                className="truncate font-mono font-bold uppercase text-white"
+                className="truncate font-mono font-bold  text-text"
                 style={{ fontSize: L.chip, letterSpacing: "0.1em" }}
               >
                 {resolvedHabitName}
@@ -250,7 +253,7 @@ export function ShareCard({
             style={{
               fontSize: L.milestone,
               lineHeight: 1.2,
-              color: "rgba(255,255,255,0.94)",
+              color: colors.text,
               letterSpacing: "-0.01em",
               maxWidth: spec.width - L.padX * 2,
             }}
@@ -276,7 +279,7 @@ export function ShareCard({
                 >
                   {cell.isToday ? (
                     <span
-                      className="absolute rounded-full border-2 border-white/55"
+                      className="absolute rounded-full border-2 border-line"
                       style={{ inset: -Math.round(L.dot * 0.16) }}
                     />
                   ) : null}
@@ -286,7 +289,7 @@ export function ShareCard({
                       width: L.dot,
                       height: L.dot,
                       backgroundColor: cell.done ? theme.accent : "transparent",
-                      border: cell.done ? "none" : "2px solid rgba(255,255,255,0.26)",
+                      border: cell.done ? "none" : `2px solid ${colors.line}`,
                     }}
                   />
                 </div>
@@ -299,7 +302,7 @@ export function ShareCard({
         <footer className="flex w-full items-end justify-between" style={{ gap: Math.round(L.padX * 0.5) }}>
           <div className="min-w-0">
             <div
-              className="font-display font-black text-white"
+              className="font-display font-heavy text-text"
               data-testid="share-cta"
               style={{ fontSize: L.cta, lineHeight: 1.05, letterSpacing: "-0.03em" }}
             >

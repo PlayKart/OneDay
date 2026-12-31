@@ -1,6 +1,9 @@
 // src/components/ui/ErrorState.tsx
 import React from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import {
+  Warning,
+  ArrowClockwise,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { Button } from "./Button";
 
@@ -25,18 +28,18 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center text-center p-8 bg-[#111111] border border-red-500/20 rounded-2xl w-full",
+        "flex flex-col items-center justify-center text-center p-8 bg-surface border border-error rounded-2xl w-full",
         className
       )}
       {...props}
     >
-      <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4 shrink-0">
-        <AlertTriangle size={22} />
+      <div className="w-12 h-12 rounded-2xl bg-error/15 border border-error flex items-center justify-center text-error mb-4 shrink-0">
+        <Warning size={22} />
       </div>
-      <h3 className="text-base font-bold tracking-tight text-white mb-1.5">
+      <h3 className="text-base font-bold  text-text mb-1.5">
         {title}
       </h3>
-      <p className="text-xs text-neutral-400 max-w-sm mb-6 leading-relaxed">
+      <p className="text-xs text-text max-w-sm mb-6 leading-relaxed">
         {message}
       </p>
       {onRetry && (
@@ -44,7 +47,7 @@ export function ErrorState({
           variant="secondary"
           size="sm"
           isLoading={isRetrying}
-          leftIcon={<RefreshCw size={13} />}
+          leftIcon={<ArrowClockwise size={13} />}
           onClick={onRetry}
         >
           {retryText}

@@ -2,7 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, Trophy, Sparkles, Award, Zap, Flame, Target, Shield, Check } from "lucide-react";
+import {
+  ArrowRight,
+  Trophy,
+  Star,
+  Medal,
+  Lightning,
+  Fire,
+  Target,
+  Shield,
+  Check,
+} from "@phosphor-icons/react";
 import { useAchievementStore } from "../store/achievementStore";
 
 export function AchievementUnlockModal() {
@@ -53,56 +63,56 @@ export function AchievementUnlockModal() {
     const rawIcon = activeUnlock.icon;
     const iconName = typeof rawIcon === "string" ? rawIcon.toLowerCase() : "";
     if (iconName.includes("flame") || title.toLowerCase().includes("blood")) {
-      return <Flame size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Fire size={32} className="text-accent stroke-[2.2]" />;
     }
     if (iconName.includes("zap") || title.toLowerCase().includes("dominance")) {
-      return <Zap size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Lightning size={32} className="text-accent stroke-[2.2]" />;
     }
     if (iconName.includes("award") || title.toLowerCase().includes("commander")) {
-      return <Award size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Medal size={32} className="text-accent stroke-[2.2]" />;
     }
     if (iconName.includes("sparkles") || title.toLowerCase().includes("century")) {
-      return <Sparkles size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Star size={32} className="text-accent stroke-[2.2]" />;
     }
     if (iconName.includes("target")) {
-      return <Target size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Target size={32} className="text-accent stroke-[2.2]" />;
     }
     if (iconName.includes("shield")) {
-      return <Shield size={32} className="text-amber-400 stroke-[2.2]" />;
+      return <Shield size={32} className="text-accent stroke-[2.2]" />;
     }
-    return <Trophy size={32} className="text-amber-400 stroke-[2.2]" />;
+    return <Trophy size={32} className="text-accent stroke-[2.2]" />;
   };
 
   if (prefersReducedMotion) {
     return (
       <div
         id="achievement-unlock-modal"
-        className="fixed inset-0 z-[270] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+        className="fixed inset-0 z-[270] flex items-center justify-center p-4 bg-bg backdrop-blur-md"
         role="dialog"
         aria-modal="true"
         aria-label={`Achievement Unlocked: ${title}`}
       >
-        <div className="w-full max-w-sm bg-[#0a0a0a] border border-amber-500/30 rounded-3xl p-7 text-center flex flex-col items-center shadow-2xl space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+        <div className="w-full max-w-sm bg-surface border border-accent rounded-3xl p-7 text-center flex flex-col items-center  space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-accent border border-accent flex items-center justify-center">
             {renderIcon()}
           </div>
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+          <span className="text-[10px] font-heavy   text-accent bg-accent border border-accent px-3 py-1 rounded-full">
             ACHIEVEMENT UNLOCKED
           </span>
-          <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+          <h2 className="text-2xl font-heavy text-text  ">
             {title}
           </h2>
-          <div className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-xs text-neutral-300">
+          <div className="w-full bg-surface border border-line rounded-2xl p-4 text-xs text-text">
             {description}
           </div>
           {xpReward > 0 && (
-            <span className="text-xs font-mono font-bold text-amber-400">
+            <span className="text-xs font-mono font-bold text-accent">
               +{xpReward} XP REWARD
             </span>
           )}
           <button
             onClick={dismissActiveUnlock}
-            className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider cursor-pointer"
+            className="w-full bg-accent hover:bg-accent text-bg font-heavy py-3.5 rounded-xl text-xs   cursor-pointer"
           >
             {achievementUnlockQueue.length > 0 ? "Next Achievement" : "Claim & Continue"}
           </button>
@@ -119,7 +129,7 @@ export function AchievementUnlockModal() {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="fixed inset-0 z-[270] flex items-center justify-center p-4 sm:p-6 bg-black/92 backdrop-blur-2xl overflow-hidden select-none"
+        className="fixed inset-0 z-[270] flex items-center justify-center p-4 sm:p-6 bg-bg backdrop-blur-2xl overflow-hidden select-none"
         role="dialog"
         aria-modal="true"
         aria-label={`Achievement Unlocked: ${title}`}
@@ -130,7 +140,7 @@ export function AchievementUnlockModal() {
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1.25, opacity: 0.24 }}
             transition={{ duration: 1.4, ease: "easeOut" }}
-            className="w-[450px] h-[450px] bg-amber-500 rounded-full blur-[120px]"
+            className="w-[450px] h-[450px] bg-accent rounded-full blur-[120px]"
           />
         </div>
 
@@ -140,7 +150,7 @@ export function AchievementUnlockModal() {
             initial={{ scale: 0.2, opacity: 0.9 }}
             animate={{ scale: 2.3, opacity: 0 }}
             transition={{ duration: 1.8, delay: 0.2, ease: "easeOut" }}
-            className="w-48 h-48 rounded-full border border-amber-400/40"
+            className="w-48 h-48 rounded-full border border-accent"
           />
         </div>
 
@@ -151,10 +161,10 @@ export function AchievementUnlockModal() {
           animate={{ scale: 1, y: 0, opacity: 1 }}
           exit={{ scale: 0.92, y: 12, opacity: 0 }}
           transition={{ type: "spring", damping: 26, stiffness: 320 }}
-          className="relative w-full max-w-sm bg-[#09090b]/95 border border-amber-500/35 rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center shadow-[0_24px_80px_rgba(0,0,0,0.85),0_0_50px_rgba(245,158,11,0.18)] overflow-hidden"
+          className="relative w-full max-w-sm bg-surface/95 border border-accent rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center  overflow-hidden"
         >
           {/* Top highlight shine */}
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/60 to-transparent" />
+          <div className="absolute top-0 inset-x-0 h-px    " />
 
           {/* Badge: ACHIEVEMENT UNLOCKED & Sequence Counter */}
           <div className="flex items-center gap-2 mb-4">
@@ -162,16 +172,16 @@ export function AchievementUnlockModal() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.15 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/25 rounded-full"
+              className="inline-flex items-center gap-1.5 px-3 py-1 bg-accent border border-accent rounded-full"
             >
-              <Sparkles size={11} className="text-amber-400" />
-              <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400">
+              <Star size={11} className="text-accent" />
+              <span className="text-[10px] font-heavy   text-accent">
                 ACHIEVEMENT UNLOCKED
               </span>
             </motion.div>
 
             {totalInBatch > 1 && (
-              <span className="text-[9px] font-mono font-bold text-neutral-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">
+              <span className="text-[9px] font-mono font-bold text-text bg-surface border border-line px-2 py-0.5 rounded-full">
                 +{achievementUnlockQueue.length} more
               </span>
             )}
@@ -184,16 +194,16 @@ export function AchievementUnlockModal() {
             transition={{ type: "spring", damping: 18, stiffness: 300, delay: 0.2 }}
             className="relative mb-5"
           >
-            <div className="w-18 h-18 rounded-3xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shadow-[0_0_35px_rgba(245,158,11,0.3)]">
+            <div className="w-18 h-18 rounded-3xl bg-accent border border-accent flex items-center justify-center ">
               {renderIcon()}
             </div>
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: [1, 1.25, 1] }}
               transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
-              className="absolute -top-1 -right-1 text-amber-300"
+              className="absolute -top-1 -right-1 text-accent"
             >
-              <Sparkles size={16} />
+              <Star size={16} />
             </motion.div>
           </motion.div>
 
@@ -203,7 +213,7 @@ export function AchievementUnlockModal() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.35 }}
-              className="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase"
+              className="text-2xl sm:text-3xl font-heavy  text-text "
             >
               {title}
             </motion.h2>
@@ -213,7 +223,7 @@ export function AchievementUnlockModal() {
               initial={{ x: "-100%" }}
               animate={{ x: "200%" }}
               transition={{ duration: 1.4, delay: 0.5, ease: "easeInOut" }}
-              className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none skew-x-12"
+              className="absolute inset-y-0 w-1/2     pointer-events-none skew-x-12"
             />
           </div>
 
@@ -222,21 +232,21 @@ export function AchievementUnlockModal() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.45 }}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-2xl p-4 my-2 text-center space-y-2"
+            className="w-full bg-text/[0.03] border border-line rounded-2xl p-4 my-2 text-center space-y-2"
           >
-            <p className="text-neutral-200 text-xs sm:text-[13px] font-medium leading-relaxed">
+            <p className="text-text text-xs sm:text-[13px] font-medium leading-relaxed">
               {description}
             </p>
 
-            <div className="flex items-center justify-center gap-3 pt-1 border-t border-white/5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
-                Category: <strong className="text-white font-bold">{category}</strong>
+            <div className="flex items-center justify-center gap-3 pt-1 border-t border-line">
+              <span className="text-[10px] font-mono   text-text">
+                Category: <strong className="text-text font-bold">{category}</strong>
               </span>
 
               {xpReward > 0 && (
                 <>
-                  <span className="w-1 h-1 rounded-full bg-neutral-600" />
-                  <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider">
+                  <span className="w-1 h-1 rounded-full bg-hover" />
+                  <span className="text-[10px] font-mono font-bold text-accent  ">
                     +{xpReward} XP Earned
                   </span>
                 </>
@@ -250,9 +260,9 @@ export function AchievementUnlockModal() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.55 }}
-              className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-neutral-400 mb-5"
+              className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-text mb-5"
             >
-              <Check size={12} className="text-emerald-400" />
+              <Check size={12} className="text-secondary" />
               <span>Earned on {formattedEarnedDate}</span>
             </motion.div>
           )}
@@ -269,7 +279,7 @@ export function AchievementUnlockModal() {
             <button
               id="claim-achievement-btn"
               onClick={dismissActiveUnlock}
-              className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
+              className="w-full bg-accent hover:bg-accent text-bg font-heavy py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all  active:scale-95 cursor-pointer text-xs  "
             >
               {achievementUnlockQueue.length > 0 ? (
                 <>

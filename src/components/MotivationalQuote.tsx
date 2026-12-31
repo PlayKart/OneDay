@@ -180,12 +180,12 @@ export const MotivationalQuote = () => {
         {/* Subtle decorative glow in background */}
         
         {/* Small label & Timer Row */}
-        <div className="relative z-10 flex flex-row items-center justify-between mb-4 sm:mb-6 text-[10px] font-bold uppercase tracking-widest text-zinc-500 select-none">
+        <div className="relative z-10 flex flex-row items-center justify-between mb-4 sm:mb-6 text-[10px] font-bold   text-secondary select-none">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-zinc-300 tracking-[0.25em] font-black uppercase">MINDSET</span>
+            <span className="text-[10px] text-text  font-heavy ">MINDSET</span>
           </div>
-          <div className="font-mono text-[9px] text-zinc-500 tracking-wider">
-            Next in <span className="text-zinc-300 font-semibold">{formatTime(timeLeft)}</span>
+          <div className="font-mono text-[9px] text-secondary ">
+            Next in <span className="text-text font-semibold">{formatTime(timeLeft)}</span>
           </div>
         </div>
 
@@ -201,9 +201,9 @@ export const MotivationalQuote = () => {
                 transition={{ duration: 0.3 }}
                 className="space-y-3 animate-pulse"
               >
-                <div className="h-5 bg-zinc-900 rounded-md w-5/6" />
-                <div className="h-5 bg-zinc-900 rounded-md w-2/3" />
-                <div className="h-2.5 bg-zinc-900/50 rounded-md w-1/4 mt-4" />
+                <div className="h-5 bg-surface rounded-md w-5/6" />
+                <div className="h-5 bg-surface rounded-md w-2/3" />
+                <div className="h-2.5 bg-surface rounded-md w-1/4 mt-4" />
               </motion.div>
             ) : (
               <motion.div
@@ -213,10 +213,10 @@ export const MotivationalQuote = () => {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               >
-                <h2 className="text-sm sm:text-lg md:text-xl font-medium tracking-tight leading-relaxed text-zinc-200 font-sans">
+                <h2 className="text-sm sm:text-lg md:text-xl font-medium  leading-relaxed text-text font-sans">
                   "{currentMindset}"
                 </h2>
-                <div className="mt-4 sm:mt-6 flex items-center gap-3 text-[8px] text-zinc-500 font-bold tracking-[0.2em] uppercase select-none">
+                <div className="mt-4 sm:mt-6 flex items-center gap-3 text-[8px] text-secondary font-bold   select-none">
                   <span>Protocol OneDay.v1</span>
                 </div>
               </motion.div>

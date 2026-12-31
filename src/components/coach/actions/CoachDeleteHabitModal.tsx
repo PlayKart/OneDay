@@ -3,7 +3,14 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Trash2, AlertTriangle, RotateCcw, Check, Loader2 } from "lucide-react";
+import {
+  X,
+  Trash,
+  Warning,
+  ArrowCounterClockwise,
+  Check,
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { useStore, Habit } from "../../../store/useStore";
 import { DeleteHabitActionPayload } from "./types";
 import { habitService } from "../../../services/habitService";
@@ -93,7 +100,7 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
       console.log(`[CoachDeleteHabitModal] Deleting habit ${habitId} (${habitName})...`);
       await deleteHabit(habitId);
 
-      toast.success(`✓ ${habitName} deleted`);
+      toast.success(`${habitName} deleted`);
 
       const actionPayload = payload as any;
       if (actionPayload?.actionId) {
@@ -134,7 +141,7 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/85 backdrop-blur-md"
+        className="absolute inset-0 bg-bg backdrop-blur-md"
         onClick={() => !isDeleting && onClose()}
       />
 
@@ -144,33 +151,33 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: "100%", opacity: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-md bg-[#0d0d12] border border-white/10 rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden"
+        className="relative w-full max-w-md bg-surface border border-line rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6  flex flex-col max-h-[85dvh] overflow-hidden"
       >
         {/* Mobile handle */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
+        <div className="w-12 h-1 bg-surface rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
 
         {/* STEP 1: REASON SELECTOR */}
         {step === "reason" && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 font-mono">
+                <span className="text-[10px] font-heavy   text-text font-mono">
                   ONE DAY PROTOCOL
                 </span>
-                <h2 className="text-lg font-bold text-white mt-0.5">
+                <h2 className="text-lg font-bold text-text mt-0.5">
                   Before you delete {habitName}...
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 bg-white/5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                className="p-2 bg-surface rounded-full hover:bg-surface text-text hover:text-text transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-text">
               Understanding why helps the AI Coach tailor future protocols.
             </p>
 
@@ -180,10 +187,10 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
                   key={reason}
                   type="button"
                   onClick={() => handleSelectReason(reason)}
-                  className="w-full text-left p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-xs font-semibold text-zinc-200 hover:text-white transition-all flex items-center justify-between cursor-pointer"
+                  className="w-full text-left p-3.5 rounded-xl bg-text/[0.03] hover:bg-text/[0.07] border border-line text-xs font-semibold text-text hover:text-text transition-all flex items-center justify-between cursor-pointer"
                 >
                   <span>{reason}</span>
-                  <span className="text-zinc-500 font-mono text-[10px]">→</span>
+                  <span className="text-secondary font-mono text-[10px]">→</span>
                 </button>
               ))}
             </div>
@@ -195,14 +202,14 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
           <div className="space-y-5">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
-                  <Trash2 size={20} />
+                <div className="w-10 h-10 rounded-xl bg-error/15 border border-error text-error flex items-center justify-center shrink-0">
+                  <Trash size={20} />
                 </div>
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400 font-mono">
+                  <span className="text-[10px] font-heavy   text-error font-mono">
                     CONFIRM TERMINATION
                   </span>
-                  <h2 className="text-lg font-black tracking-tight text-white uppercase">
+                  <h2 className="text-lg font-heavy  text-text ">
                     DELETE {habitName}?
                   </h2>
                 </div>
@@ -212,25 +219,25 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isDeleting}
-                className="p-2 bg-white/5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+                className="p-2 bg-surface rounded-full hover:bg-surface text-text hover:text-text transition-colors cursor-pointer disabled:opacity-40"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="p-4 rounded-xl bg-rose-950/20 border border-rose-500/20 space-y-1">
-              <div className="flex items-center gap-2 text-rose-300 font-semibold text-xs">
-                <AlertTriangle size={14} className="shrink-0 text-rose-400" />
+            <div className="p-4 rounded-xl bg-error/15 border border-error space-y-1">
+              <div className="flex items-center gap-2 text-error font-semibold text-xs">
+                <Warning size={14} className="shrink-0 text-error" />
                 <span>Habit Removal Warning</span>
               </div>
-              <p className="text-xs text-rose-200/80 leading-relaxed pl-5">
+              <p className="text-xs text-error leading-relaxed pl-5">
                 This will remove the habit from your active routine.
               </p>
             </div>
 
             {selectedReason && (
-              <div className="text-[11px] text-zinc-400 font-mono px-1">
-                Reason: <span className="text-zinc-200">{selectedReason}</span>
+              <div className="text-[11px] text-text font-mono px-1">
+                Reason: <span className="text-text">{selectedReason}</span>
               </div>
             )}
 
@@ -239,7 +246,7 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isDeleting}
-                className="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
+                className="flex-1 bg-surface border border-line hover:bg-surface text-text font-bold py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
               >
                 Keep Habit
               </button>
@@ -248,16 +255,16 @@ export const CoachDeleteHabitModal: React.FC<CoachDeleteHabitModalProps> = ({
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
-                className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-black py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center gap-2 shadow-lg shadow-rose-600/20 cursor-pointer disabled:opacity-60"
+                className="flex-1 bg-error/15 hover:bg-error/15 text-text font-heavy py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center gap-2   cursor-pointer disabled:opacity-60"
               >
                 {isDeleting ? (
                   <>
-                    <Loader2 size={16} className="animate-spin text-white stroke-[2.5]" />
+                    <CircleNotch size={16} className="animate-spin text-text stroke-[2.5]" />
                     <span>Deleting...</span>
                   </>
                 ) : (
                   <>
-                    <Trash2 size={16} />
+                    <Trash size={16} />
                     <span>Delete Habit</span>
                   </>
                 )}

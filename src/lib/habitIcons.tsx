@@ -1,67 +1,65 @@
 import React from "react";
-import { 
-  Dumbbell, 
-  BookOpen, 
-  Droplet, 
-  Zap, 
-  Coffee, 
-  Flame, 
-  Brain, 
-  Heart, 
-  Sun, 
-  Moon, 
-  Target, 
-  Trophy, 
-  Apple, 
-  Smile, 
-  Headphones, 
-  Camera, 
-  Code, 
-  Laptop, 
-  Briefcase, 
-  Clock, 
-  DollarSign, 
-  Utensils, 
-  Sparkles, 
-  GlassWater, 
-  Feather, 
-  Lightbulb, 
-  Compass, 
-  Shield, 
-  Star, 
-  Music, 
-  Bike, 
-  Activity, 
-  Bed, 
-  CheckSquare, 
-  GraduationCap, 
-  Footprints, 
-  Pill, 
-  Salad, 
-  TreePine, 
-  SmilePlus,
-  Sprout,
+import {
+  Barbell,
+  BookOpen,
+  Drop,
+  Lightning,
+  Coffee,
+  Fire,
+  Brain,
+  Heart,
+  Sun,
+  Moon,
+  Target,
+  Trophy,
+  AppleLogo,
+  Smiley,
+  Headphones,
+  Camera,
+  Code,
+  Laptop,
+  Briefcase,
+  Clock,
+  CurrencyDollar,
+  ForkKnife,
+  Star,
+  Wine,
+  Feather,
+  Lightbulb,
+  Compass,
+  Shield,
+  MusicNotes,
+  Bicycle,
+  Pulse,
+  Bed,
+  CheckSquare,
+  GraduationCap,
+  Footprints,
+  Pill,
+  BowlFood,
+  TreeEvergreen,
+  Plant,
   Waves,
   Calculator,
   Atom,
-  FlaskConical,
+  Flask,
   Dna,
   Palette,
   Globe,
   Users,
-  Landmark,
-  TrendingUp,
-  Scale,
-  CheckCircle2,
-  LucideIcon,
-  LucideProps
-} from "lucide-react";
+  Bank,
+  TrendUp,
+  Scales,
+  CheckCircle,
+  type Icon,
+  type IconProps,
+} from "@phosphor-icons/react";
 
 // ==========================================
 // CUSTOM MINIMAL MONOCHROME LINE ICONS (24x24)
 // ==========================================
 
-export const CricketIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const CricketIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -85,7 +83,7 @@ export const CricketIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucidePro
   );
 }) as any;
 
-export const FootballIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const FootballIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -112,7 +110,7 @@ export const FootballIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucidePr
   );
 }) as any;
 
-export const BasketballIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const BasketballIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -137,7 +135,7 @@ export const BasketballIcon: LucideIcon = React.forwardRef<SVGSVGElement, Lucide
   );
 }) as any;
 
-export const BadmintonIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const BadmintonIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -161,7 +159,7 @@ export const BadmintonIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideP
   );
 }) as any;
 
-export const TennisIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const TennisIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -186,7 +184,7 @@ export const TennisIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProp
   );
 }) as any;
 
-export const VolleyballIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const VolleyballIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -213,7 +211,7 @@ export const VolleyballIcon: LucideIcon = React.forwardRef<SVGSVGElement, Lucide
   );
 }) as any;
 
-export const SanskritIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const SanskritIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -238,7 +236,7 @@ export const SanskritIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucidePr
   );
 }) as any;
 
-export const HindiIcon: LucideIcon = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => {
+export const HindiIcon: Icon = React.forwardRef<SVGSVGElement, IconProps>((props, ref) => {
   const { size = 24, strokeWidth = 2, className = "", ...rest } = props;
   return (
     <svg
@@ -287,7 +285,7 @@ export type HabitCategoryType = (typeof HABIT_CATEGORIES)[number];
 export interface HabitIconOption {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
   category: HabitCategoryType;
 }
 
@@ -302,12 +300,12 @@ export interface HabitColorOption {
 }
 
 export const HABIT_COLORS: HabitColorOption[] = [
-  { id: "emerald", name: "Emerald", bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30", ring: "ring-emerald-500", glow: "shadow-emerald-500/20" },
-  { id: "cyan", name: "Cyan", bg: "bg-cyan-500/15", text: "text-cyan-400", border: "border-cyan-500/30", ring: "ring-cyan-500", glow: "shadow-cyan-500/20" },
-  { id: "blue", name: "Blue", bg: "bg-blue-500/15", text: "text-blue-400", border: "border-blue-500/30", ring: "ring-blue-500", glow: "shadow-blue-500/20" },
-  { id: "rose", name: "Rose", bg: "bg-rose-500/15", text: "text-rose-400", border: "border-rose-500/30", ring: "ring-rose-500", glow: "shadow-rose-500/20" },
-  { id: "amber", name: "Amber", bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30", ring: "ring-amber-500", glow: "shadow-amber-500/20" },
-  { id: "orange", name: "Orange", bg: "bg-orange-500/15", text: "text-orange-400", border: "border-orange-500/30", ring: "ring-orange-500", glow: "shadow-orange-500/20" },
+  { id: "emerald", name: "Emerald", bg: "bg-surface", text: "text-secondary", border: "border-line", ring: "ring-line", glow: "" },
+  { id: "cyan", name: "Cyan", bg: "bg-surface", text: "text-secondary", border: "border-line", ring: "ring-line", glow: "" },
+  { id: "blue", name: "Blue", bg: "bg-surface", text: "text-secondary", border: "border-line", ring: "ring-line", glow: "" },
+  { id: "rose", name: "Rose", bg: "bg-error/15", text: "text-error", border: "border-error", ring: "ring-error/40", glow: "" },
+  { id: "amber", name: "Amber", bg: "bg-accent", text: "text-accent", border: "border-accent", ring: "ring-accent/40", glow: "" },
+  { id: "orange", name: "Orange", bg: "bg-accent", text: "text-accent", border: "border-accent", ring: "ring-accent/40", glow: "" },
 ];
 
 // ==========================================
@@ -332,7 +330,7 @@ export const SPORTS_OPTIONS: HabitIconOption[] = [
   { id: "swimming", label: "Swimming", icon: Waves, category: "Sports" },
   { id: "tennis", label: "Tennis", icon: TennisIcon, category: "Sports" },
   { id: "running", label: "Running", icon: Footprints, category: "Sports" },
-  { id: "cycling", label: "Cycling", icon: Bike, category: "Sports" },
+  { id: "cycling", label: "Cycling", icon: Bicycle, category: "Sports" },
   { id: "athletics", label: "Athletics", icon: Trophy, category: "Sports" },
   { id: "volleyball", label: "Volleyball", icon: VolleyballIcon, category: "Sports" },
 ];
@@ -353,30 +351,30 @@ export const STUDIES_OPTIONS: HabitIconOption[] = [
   { id: "maths", label: "Maths", icon: Calculator, category: "Studies" },
   { id: "english", label: "English", icon: BookOpen, category: "Studies" },
   { id: "physics", label: "Physics", icon: Atom, category: "Studies" },
-  { id: "chemistry", label: "Chemistry", icon: FlaskConical, category: "Studies" },
+  { id: "chemistry", label: "Chemistry", icon: Flask, category: "Studies" },
   { id: "biology", label: "Biology", icon: Dna, category: "Studies" },
   { id: "sanskrit", label: "Sanskrit", icon: SanskritIcon, category: "Studies" },
   { id: "hindi", label: "Hindi", icon: HindiIcon, category: "Studies" },
   { id: "art", label: "Art", icon: Palette, category: "Studies" },
   { id: "geography", label: "Geography", icon: Globe, category: "Studies" },
   { id: "social_studies", label: "Social Studies", icon: Users, category: "Studies" },
-  { id: "history", label: "History", icon: Landmark, category: "Studies" },
-  { id: "economics", label: "Economics", icon: TrendingUp, category: "Studies" },
-  { id: "civics", label: "Civics", icon: Scale, category: "Studies" },
+  { id: "history", label: "History", icon: Bank, category: "Studies" },
+  { id: "economics", label: "Economics", icon: TrendUp, category: "Studies" },
+  { id: "civics", label: "Civics", icon: Scales, category: "Studies" },
 ];
 
 // Complete combined catalog of habit icons
 export const HABIT_ICONS: HabitIconOption[] = [
   // Health & Fitness
-  { id: "dumbbell", label: "Workout", icon: Dumbbell, category: "Health & Fitness" },
+  { id: "dumbbell", label: "Workout", icon: Barbell, category: "Health & Fitness" },
   { id: "footprints", label: "Walking/Run", icon: Footprints, category: "Health & Fitness" },
-  { id: "activity", label: "Exercise", icon: Activity, category: "Health & Fitness" },
+  { id: "activity", label: "Exercise", icon: Pulse, category: "Health & Fitness" },
   { id: "heart", label: "Health", icon: Heart, category: "Health & Fitness" },
-  { id: "droplet", label: "Hydrate", icon: Droplet, category: "Health & Fitness" },
-  { id: "glass-water", label: "Water", icon: GlassWater, category: "Health & Fitness" },
-  { id: "apple", label: "Nutrition", icon: Apple, category: "Health & Fitness" },
-  { id: "salad", label: "Clean Diet", icon: Salad, category: "Health & Fitness" },
-  { id: "bike", label: "Cycling", icon: Bike, category: "Health & Fitness" },
+  { id: "droplet", label: "Hydrate", icon: Drop, category: "Health & Fitness" },
+  { id: "glass-water", label: "Water", icon: Wine, category: "Health & Fitness" },
+  { id: "apple", label: "Nutrition", icon: AppleLogo, category: "Health & Fitness" },
+  { id: "salad", label: "Clean Diet", icon: BowlFood, category: "Health & Fitness" },
+  { id: "bike", label: "Cycling", icon: Bicycle, category: "Health & Fitness" },
   { id: "pill", label: "Meds/Vitamins", icon: Pill, category: "Health & Fitness" },
   { id: "bed", label: "Sleep", icon: Bed, category: "Health & Fitness" },
 
@@ -394,33 +392,33 @@ export const HABIT_ICONS: HabitIconOption[] = [
   { id: "lightbulb", label: "Ideas", icon: Lightbulb, category: "Mind & Focus" },
   { id: "feather", label: "Journaling", icon: Feather, category: "Mind & Focus" },
   { id: "headphones", label: "Podcast/Audio", icon: Headphones, category: "Mind & Focus" },
-  { id: "music", label: "Music", icon: Music, category: "Mind & Focus" },
+  { id: "music", label: "MusicNotes", icon: MusicNotes, category: "Mind & Focus" },
 
   // Productivity
   { id: "check-square", label: "To-Do", icon: CheckSquare, category: "Productivity" },
   { id: "target", label: "Goals", icon: Target, category: "Productivity" },
-  { id: "zap", label: "Energy", icon: Zap, category: "Productivity" },
+  { id: "zap", label: "Energy", icon: Lightning, category: "Productivity" },
   { id: "clock", label: "Time Management", icon: Clock, category: "Productivity" },
   { id: "laptop", label: "Work", icon: Laptop, category: "Productivity" },
   { id: "briefcase", label: "Business", icon: Briefcase, category: "Productivity" },
-  { id: "dollar-sign", label: "Finance/Savings", icon: DollarSign, category: "Productivity" },
+  { id: "dollar-sign", label: "Finance/Savings", icon: CurrencyDollar, category: "Productivity" },
   { id: "trophy", label: "Win", icon: Trophy, category: "Productivity" },
 
   // Lifestyle
   { id: "coffee", label: "No Coffee/Limit", icon: Coffee, category: "Lifestyle" },
   { id: "sun", label: "Morning Routine", icon: Sun, category: "Lifestyle" },
   { id: "moon", label: "Night Routine", icon: Moon, category: "Lifestyle" },
-  { id: "flame", label: "Streak/Passion", icon: Flame, category: "Lifestyle" },
-  { id: "smile", label: "Gratitude", icon: Smile, category: "Lifestyle" },
-  { id: "utensils", label: "Cooking", icon: Utensils, category: "Lifestyle" },
+  { id: "flame", label: "Streak/Passion", icon: Fire, category: "Lifestyle" },
+  { id: "smile", label: "Gratitude", icon: Smiley, category: "Lifestyle" },
+  { id: "utensils", label: "Cooking", icon: ForkKnife, category: "Lifestyle" },
   { id: "camera", label: "Photography", icon: Camera, category: "Lifestyle" },
-  { id: "tree-pine", label: "Outdoors/Nature", icon: TreePine, category: "Lifestyle" },
-  { id: "sprout", label: "Plants/Growth", icon: Sprout, category: "Lifestyle" },
+  { id: "tree-pine", label: "Outdoors/Nature", icon: TreeEvergreen, category: "Lifestyle" },
+  { id: "sprout", label: "Plants/Growth", icon: Plant, category: "Lifestyle" },
   { id: "compass", label: "Explore", icon: Compass, category: "Lifestyle" },
-  { id: "sparkles", label: "Self Care", icon: Sparkles, category: "Lifestyle" },
+  { id: "sparkles", label: "Self Care", icon: Star, category: "Lifestyle" },
 ];
 
-export const ICON_MAP: Record<string, LucideIcon> = {
+export const ICON_MAP: Record<string, Icon> = {
   // Sports aliases
   cricket: CricketIcon,
   football: FootballIcon,
@@ -434,9 +432,9 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   tennis: TennisIcon,
   running: Footprints,
   run: Footprints,
-  cycling: Bike,
-  cycle: Bike,
-  bike: Bike,
+  cycling: Bicycle,
+  cycle: Bicycle,
+  bike: Bicycle,
   athletics: Trophy,
   volleyball: VolleyballIcon,
 
@@ -448,11 +446,11 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   english: BookOpen,
   physics: Atom,
   atom: Atom,
-  chemistry: FlaskConical,
-  chem: FlaskConical,
-  flask: FlaskConical,
-  "flask-conical": FlaskConical,
-  flask_conical: FlaskConical,
+  chemistry: Flask,
+  chem: Flask,
+  flask: Flask,
+  "flask-conical": Flask,
+  flask_conical: Flask,
   biology: Dna,
   bio: Dna,
   dna: Dna,
@@ -472,32 +470,32 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   "social studies": Users,
   society: Users,
   community: Users,
-  history: Landmark,
-  landmark: Landmark,
-  historical: Landmark,
-  scroll: Landmark,
-  heritage: Landmark,
-  economics: TrendingUp,
-  economy: TrendingUp,
-  eco: TrendingUp,
-  "trending-up": TrendingUp,
-  trending_up: TrendingUp,
-  civics: Scale,
-  civic: Scale,
-  scale: Scale,
-  polity: Scale,
-  government: Scale,
+  history: Bank,
+  landmark: Bank,
+  historical: Bank,
+  scroll: Bank,
+  heritage: Bank,
+  economics: TrendUp,
+  economy: TrendUp,
+  eco: TrendUp,
+  "trending-up": TrendUp,
+  trending_up: TrendUp,
+  civics: Scales,
+  civic: Scales,
+  scale: Scales,
+  polity: Scales,
+  government: Scales,
 
   // Generic and existing
-  dumbbell: Dumbbell,
+  dumbbell: Barbell,
   footprints: Footprints,
-  activity: Activity,
+  activity: Pulse,
   heart: Heart,
-  droplet: Droplet,
-  "glass-water": GlassWater,
-  glass_water: GlassWater,
-  apple: Apple,
-  salad: Salad,
+  droplet: Drop,
+  "glass-water": Wine,
+  glass_water: Wine,
+  apple: AppleLogo,
+  salad: BowlFood,
   pill: Pill,
   bed: Bed,
   brain: Brain,
@@ -509,34 +507,34 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   lightbulb: Lightbulb,
   feather: Feather,
   headphones: Headphones,
-  music: Music,
+  music: MusicNotes,
   "check-square": CheckSquare,
   check_square: CheckSquare,
   target: Target,
-  zap: Zap,
+  zap: Lightning,
   clock: Clock,
   laptop: Laptop,
   briefcase: Briefcase,
-  "dollar-sign": DollarSign,
-  dollar_sign: DollarSign,
+  "dollar-sign": CurrencyDollar,
+  dollar_sign: CurrencyDollar,
   trophy: Trophy,
   coffee: Coffee,
   sun: Sun,
   moon: Moon,
-  flame: Flame,
-  smile: Smile,
-  utensils: Utensils,
+  flame: Fire,
+  smile: Smiley,
+  utensils: ForkKnife,
   camera: Camera,
-  "tree-pine": TreePine,
-  tree_pine: TreePine,
-  sprout: Sprout,
+  "tree-pine": TreeEvergreen,
+  tree_pine: TreeEvergreen,
+  sprout: Plant,
   compass: Compass,
-  sparkles: Sparkles,
-  "check-circle-2": CheckCircle2,
-  check_circle_2: CheckCircle2,
+  sparkles: Star,
+  "check-circle-2": CheckCircle,
+  check_circle_2: CheckCircle,
 };
 
-export function getHabitIconComponent(iconId?: string, habitName: string = ""): LucideIcon {
+export function getHabitIconComponent(iconId?: string, habitName: string = ""): Icon {
   // 1. Direct Icon ID match
   if (iconId && typeof iconId === "string") {
     const raw = iconId.trim().toLowerCase();
@@ -559,13 +557,13 @@ export function getHabitIconComponent(iconId?: string, habitName: string = ""): 
   if (nameLower.includes("tennis")) return TennisIcon;
   if (nameLower.includes("volleyball") || nameLower.includes("volley")) return VolleyballIcon;
   if (nameLower.includes("athletic") || nameLower.includes("sprint") || nameLower.includes("marathon")) return Trophy;
-  if (nameLower.includes("cycle") || nameLower.includes("bike") || nameLower.includes("biking")) return Bike;
+  if (nameLower.includes("cycle") || nameLower.includes("bike") || nameLower.includes("biking")) return Bicycle;
   if (nameLower.includes("run") || nameLower.includes("walk") || nameLower.includes("step") || nameLower.includes("jog")) return Footprints;
 
   // Studies keywords
   if (nameLower.includes("math") || nameLower.includes("algebra") || nameLower.includes("calculus") || nameLower.includes("geometry")) return Calculator;
   if (nameLower.includes("physics")) return Atom;
-  if (nameLower.includes("chemistry") || nameLower.includes("organic chem")) return FlaskConical;
+  if (nameLower.includes("chemistry") || nameLower.includes("organic chem")) return Flask;
   if (nameLower.includes("biology") || nameLower.includes("botany") || nameLower.includes("zoology")) return Dna;
   if (nameLower.includes("sanskrit")) return SanskritIcon;
   if (nameLower.includes("hindi")) return HindiIcon;
@@ -573,29 +571,29 @@ export function getHabitIconComponent(iconId?: string, habitName: string = ""): 
   if (nameLower.includes("art") || nameLower.includes("sketch") || nameLower.includes("paint") || nameLower.includes("draw")) return Palette;
   if (nameLower.includes("geography") || nameLower.includes("geo")) return Globe;
   if (nameLower.includes("social studies") || nameLower.includes("social-studies") || nameLower.includes("social science") || nameLower.includes("civics & history")) return Users;
-  if (nameLower.includes("history") || nameLower.includes("historical") || nameLower.includes("ancient")) return Landmark;
-  if (nameLower.includes("economics") || nameLower.includes("economy") || nameLower.includes("microeconomics") || nameLower.includes("macroeconomics") || nameLower.includes("finance")) return TrendingUp;
-  if (nameLower.includes("civics") || nameLower.includes("civic") || nameLower.includes("polity") || nameLower.includes("political science") || nameLower.includes("constitution")) return Scale;
+  if (nameLower.includes("history") || nameLower.includes("historical") || nameLower.includes("ancient")) return Bank;
+  if (nameLower.includes("economics") || nameLower.includes("economy") || nameLower.includes("microeconomics") || nameLower.includes("macroeconomics") || nameLower.includes("finance")) return TrendUp;
+  if (nameLower.includes("civics") || nameLower.includes("civic") || nameLower.includes("polity") || nameLower.includes("political science") || nameLower.includes("constitution")) return Scales;
 
   // Lifestyle / Health keywords
-  if (nameLower.includes("plant") || nameLower.includes("garden") || nameLower.includes("flower") || nameLower.includes("sprout") || (nameLower.includes("water") && nameLower.includes("plant"))) return Sprout;
-  if (nameLower.includes("dish") || nameLower.includes("dishes") || nameLower.includes("clean") || nameLower.includes("tidy") || nameLower.includes("chore")) return Sparkles;
+  if (nameLower.includes("plant") || nameLower.includes("garden") || nameLower.includes("flower") || nameLower.includes("sprout") || (nameLower.includes("water") && nameLower.includes("plant"))) return Plant;
+  if (nameLower.includes("dish") || nameLower.includes("dishes") || nameLower.includes("clean") || nameLower.includes("tidy") || nameLower.includes("chore")) return Star;
   if (nameLower.includes("bed") || nameLower.includes("sleep") || nameLower.includes("rest") || nameLower.includes("wake")) return Bed;
-  if (nameLower.includes("gym") || nameLower.includes("workout") || nameLower.includes("lift") || nameLower.includes("pushup") || nameLower.includes("weight") || nameLower.includes("fitness")) return Dumbbell;
+  if (nameLower.includes("gym") || nameLower.includes("workout") || nameLower.includes("lift") || nameLower.includes("pushup") || nameLower.includes("weight") || nameLower.includes("fitness")) return Barbell;
   if (nameLower.includes("read") || nameLower.includes("book") || nameLower.includes("page")) return BookOpen;
-  if (nameLower.includes("water") || nameLower.includes("drink") || nameLower.includes("hydrate")) return Droplet;
+  if (nameLower.includes("water") || nameLower.includes("drink") || nameLower.includes("hydrate")) return Drop;
   if (nameLower.includes("meditat") || nameLower.includes("mind") || nameLower.includes("zen") || nameLower.includes("breath")) return Brain;
   if (nameLower.includes("code") || nameLower.includes("programm") || nameLower.includes("dev")) return Code;
   if (nameLower.includes("journal") || nameLower.includes("write") || nameLower.includes("diary")) return Feather;
-  if (nameLower.includes("eat") || nameLower.includes("diet") || nameLower.includes("meal") || nameLower.includes("food") || nameLower.includes("cook")) return Salad;
+  if (nameLower.includes("eat") || nameLower.includes("diet") || nameLower.includes("meal") || nameLower.includes("food") || nameLower.includes("cook")) return BowlFood;
   if (nameLower.includes("study") || nameLower.includes("learn") || nameLower.includes("class")) return GraduationCap;
   if (nameLower.includes("coffee") || nameLower.includes("caffeine")) return Coffee;
-  if (nameLower.includes("money") || nameLower.includes("sav") || nameLower.includes("budget") || nameLower.includes("invest")) return DollarSign;
+  if (nameLower.includes("money") || nameLower.includes("sav") || nameLower.includes("budget") || nameLower.includes("invest")) return CurrencyDollar;
   if (nameLower.includes("sun") || nameLower.includes("morning")) return Sun;
   if (nameLower.includes("night") || nameLower.includes("evening")) return Moon;
-  if (nameLower.includes("music") || nameLower.includes("instrument") || nameLower.includes("guitar")) return Music;
+  if (nameLower.includes("music") || nameLower.includes("instrument") || nameLower.includes("guitar")) return MusicNotes;
 
-  return Dumbbell;
+  return Barbell;
 }
 
 export function getHabitColorTheme(colorId?: string, habitName: string = ""): HabitColorOption {

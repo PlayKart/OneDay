@@ -1,7 +1,9 @@
 // src/components/ui/Sheet.tsx
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
+import {
+  X,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 
 export interface SheetProps {

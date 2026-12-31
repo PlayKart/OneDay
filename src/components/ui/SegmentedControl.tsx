@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center p-1 bg-[#111111] border border-[#292929] rounded-xl select-none",
+        "inline-flex items-center p-1 bg-surface border border-line rounded-xl select-none",
         className
       )}
     >
@@ -43,20 +43,20 @@ export function SegmentedControl<T extends string>({
             aria-selected={isActive}
             onClick={() => onChange(option.id)}
             className={cn(
-              "relative z-10 flex items-center justify-center gap-1.5 font-medium transition-colors duration-200 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20",
+              "relative z-10 flex items-center justify-center gap-1.5 font-medium transition-colors duration-200 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line",
               size === "sm" ? "px-3 py-1 text-xs min-h-[32px]" : "px-4 py-1.5 text-xs sm:text-sm min-h-[38px]",
-              isActive ? "text-black font-semibold" : "text-neutral-400 hover:text-white"
+              isActive ? "text-bg font-semibold" : "text-text hover:text-text"
             )}
           >
             {isActive && (
               <motion.div
                 layoutId={`segmentIndicator-${ariaLabel}`}
-                className="absolute inset-0 bg-white rounded-lg -z-10 shadow-sm"
+                className="absolute inset-0 bg-text rounded-lg -z-10 "
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
               />
             )}
             {option.icon && (
-              <span className={cn("shrink-0", isActive ? "text-black" : "text-neutral-400")}>
+              <span className={cn("shrink-0", isActive ? "text-bg" : "text-text")}>
                 {option.icon}
               </span>
             )}

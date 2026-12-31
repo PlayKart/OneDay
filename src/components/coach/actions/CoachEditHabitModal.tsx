@@ -3,8 +3,16 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Calendar, Flag, AlignLeft, Check, Loader2 } from "lucide-react";
+import {
+  X,
+  CalendarBlank,
+  Flag,
+  TextAlignLeft,
+  Check,
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { useStore, Habit } from "../../../store/useStore";
+import { FloatingField } from "../../ui/FloatingField";
 import { toCanonicalDifficulty, toDisplayDifficulty, getXpForDifficulty } from "../../../utils";
 import { HabitIconPicker } from "../../HabitIconPicker";
 import { habitService } from "../../../services/habitService";
@@ -154,7 +162,7 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
     try {
       await editHabit(habitId, payload);
       resetHabitEditorState();
-      toast.success("✓ Habit updated.");
+      toast.success("Habit updated.");
 
       const rawInitialPayload = initialPayload as any;
       if (rawInitialPayload?.actionId) {
@@ -202,7 +210,7 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/85 backdrop-blur-md"
+        className="absolute inset-0 bg-bg backdrop-blur-md"
         onClick={() => !isSubmitting && handleClose()}
       />
 
@@ -213,20 +221,20 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: "100%", opacity: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg bg-[#0d0d12] border border-white/10 rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden"
+        className="relative w-full max-w-lg bg-surface border border-line rounded-t-[2rem] sm:rounded-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6  flex flex-col max-h-[88dvh] overflow-hidden"
       >
         {/* Sheet Drag Handle for Mobile */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
+        <div className="w-12 h-1 bg-surface rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
 
         {/* Modal Header */}
         <div className="flex justify-between items-center mb-5 shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 font-mono">
+              <span className="text-[10px] font-heavy   text-secondary font-mono">
                 AI Coach Action
               </span>
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-white mt-0.5">
+            <h2 className="text-xl font-bold  text-text mt-0.5">
               Edit Habit Protocol
             </h2>
           </div>
@@ -235,7 +243,7 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="p-2 bg-white/5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+            className="p-2 bg-surface rounded-full hover:bg-surface text-text hover:text-text transition-colors cursor-pointer disabled:opacity-40"
           >
             <X size={18} />
           </button>
@@ -244,19 +252,7 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
         {/* Scrollable Form Body */}
         <div className="overflow-y-auto space-y-5 pb-6 scrollbar-hide flex-1">
           {/* Habit Name */}
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 block mb-1">
-              Habit Title
-            </label>
-            <input
-              type="text"
-              placeholder="Habit name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={isSubmitting}
-              className="w-full bg-transparent border-b border-white/15 p-2 text-xl font-bold text-white focus:outline-none focus:border-white/50 placeholder-zinc-600 transition-colors"
-            />
-          </div>
+          <FloatingField label="Habit Title" placeholder="Habit name" value={name} onChange={setName} disabled={isSubmitting} inputClassName="text-20 font-heavy" />
 
           {/* Icon & Color Picker */}
           <HabitIconPicker
@@ -268,9 +264,9 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
 
           {/* Repeat Schedule */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-zinc-400">
-              <Calendar size={15} />
-              <span className="text-[10px] uppercase tracking-widest font-bold">
+            <div className="flex items-center gap-2 text-text">
+              <CalendarBlank size={15} />
+              <span className="text-[10px]   font-bold">
                 Schedule
               </span>
             </div>
@@ -284,8 +280,8 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
                   onClick={() => setRepeatType(type)}
                   className={`p-2.5 rounded-xl border text-xs font-bold transition-all ${
                     repeatType === type
-                      ? "bg-white text-black border-white"
-                      : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:border-white/20"
+                      ? "bg-text text-bg border-line"
+                      : "bg-surface border-line text-text hover:bg-surface hover:border-line"
                   }`}
                 >
                   {type === "every_day"
@@ -315,8 +311,8 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
                       onClick={() => handleToggleDay(id)}
                       className={`flex-1 aspect-square rounded-full flex items-center justify-center text-xs font-bold border transition-all ${
                         isSelected
-                          ? "bg-white text-black border-white"
-                          : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10"
+                          ? "bg-text text-bg border-line"
+                          : "bg-surface border-line text-text hover:bg-surface"
                       }`}
                     >
                       {label}
@@ -329,19 +325,19 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
 
           {/* Difficulty selector with official OneDay XP calculations */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-zinc-400">
+            <div className="flex items-center gap-2 text-text">
               <Flag size={15} />
-              <span className="text-[10px] uppercase tracking-widest font-bold">
+              <span className="text-[10px]   font-bold">
                 Difficulty & XP Yield
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                { level: "Easy", xp: "20 XP", bg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" },
-                { level: "Medium", xp: "40 XP", bg: "bg-blue-500/10 border-blue-500/30 text-blue-400" },
-                { level: "Hard", xp: "60 XP", bg: "bg-amber-500/10 border-amber-500/30 text-amber-400" },
-                { level: "Elite", xp: "80 XP", bg: "bg-red-500/10 border-red-500/30 text-red-400" },
+                { level: "Easy", xp: "20 XP", bg: "bg-surface border-line text-secondary" },
+                { level: "Medium", xp: "40 XP", bg: "bg-surface border-line text-secondary" },
+                { level: "Hard", xp: "60 XP", bg: "bg-accent border-accent text-accent" },
+                { level: "Elite", xp: "80 XP", bg: "bg-error/15 border-error text-error" },
               ].map(({ level, xp, bg }) => {
                 const isSelected = difficulty.toLowerCase() === level.toLowerCase();
                 return (
@@ -352,15 +348,15 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
                     onClick={() => setDifficulty(level)}
                     className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-white/15 text-white border-white/50 shadow-md ring-1 ring-white/30"
-                        : "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10"
+                        ? "bg-surface text-text border-line  ring-1 ring-line"
+                        : "bg-surface border-line text-text hover:bg-surface"
                     }`}
                   >
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-hover" />
                       <span>{level}</span>
                     </div>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${bg}`}>
+                    <span className={`text-[10px] font-heavy px-2 py-0.5 rounded-md border ${bg}`}>
                       {xp}
                     </span>
                   </button>
@@ -371,30 +367,23 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
 
           {/* Notes */}
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-zinc-400">
-              <AlignLeft size={15} />
-              <span className="text-[10px] uppercase tracking-widest font-bold">
+            <div className="flex items-center gap-2 text-text">
+              <TextAlignLeft size={15} />
+              <span className="text-[10px]   font-bold">
                 Protocol Notes
               </span>
             </div>
-            <textarea
-              placeholder="Why are you doing this?"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={isSubmitting}
-              rows={3}
-              className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-white/30 placeholder-zinc-600 resize-none transition-colors"
-            />
+            <FloatingField label="Notes" multiline rows={3} value={notes} onChange={setNotes} placeholder="Execution notes, cues, or instructions..." textareaClassName="text-13" />
           </div>
         </div>
 
         {/* Action Buttons Footer */}
-        <div className="mt-3 shrink-0 pt-3 border-t border-white/10 flex gap-3">
+        <div className="mt-3 shrink-0 pt-3 border-t border-line flex gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
+            className="flex-1 bg-surface border border-line hover:bg-surface text-text font-bold py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
@@ -403,11 +392,11 @@ export const CoachEditHabitModal: React.FC<CoachEditHabitModalProps> = ({
             type="submit"
             onClick={handleSave}
             disabled={isSubmitting}
-            className="flex-1 bg-white hover:bg-zinc-200 text-black font-black py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all h-12 flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+            className="flex-1 bg-text hover:bg-text text-bg font-heavy py-3.5 rounded-xl text-xs   transition-all h-12 flex items-center justify-center gap-2  cursor-pointer disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
-                <Loader2 size={16} className="animate-spin text-black stroke-[2.5]" />
+                <CircleNotch size={16} className="animate-spin text-bg stroke-[2.5]" />
                 <span>Saving Changes...</span>
               </>
             ) : (

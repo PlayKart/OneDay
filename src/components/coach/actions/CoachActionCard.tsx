@@ -13,7 +13,14 @@ import { CoachQueryCard } from "./CoachQueryCard";
 import { Habit } from "../../../types";
 import { useStore } from "../../../store/useStore";
 import { toast } from "react-hot-toast";
-import { Edit3, Trash2, UserCircle, Plus, Check, Loader2 } from "lucide-react";
+import {
+  PencilSimple,
+  Trash,
+  UserCircle,
+  Plus,
+  Check,
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { habitService } from "../../../services/habitService";
 import { syncService } from "../../../services/syncService";
 
@@ -85,16 +92,16 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
     const habitName = action.payload.name || "Habit";
     return (
       <div className="mt-3 w-full">
-        <div className="p-3.5 rounded-2xl bg-[#0e0e14] border border-white/10 shadow-xl flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-2xl bg-surface border border-line  flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
-              <Edit3 size={16} />
+            <div className="w-8 h-8 rounded-lg bg-surface border border-line text-secondary flex items-center justify-center shrink-0">
+              <PencilSimple size={16} />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 font-mono block">
+              <span className="text-[10px] font-heavy   text-secondary font-mono block">
                 EDIT HABIT
               </span>
-              <span className="text-xs font-bold text-white truncate block">
+              <span className="text-xs font-bold text-text truncate block">
                 {habitName}
               </span>
             </div>
@@ -103,7 +110,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
           <button
             type="button"
             onClick={() => setShowEditModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-white text-black font-black text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors shadow-sm cursor-pointer shrink-0"
+            className="px-3.5 py-2 rounded-xl bg-text text-bg font-heavy text-xs   hover:bg-text transition-colors  cursor-pointer shrink-0"
           >
             Configure
           </button>
@@ -115,7 +122,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
             onClose={() => setShowEditModal(false)}
             onSuccess={(updatedName) => {
               if (onActionComplete) {
-                onActionComplete(`✓ ${updatedName} updated.`);
+                onActionComplete(`${updatedName} updated.`);
               }
             }}
           />
@@ -131,16 +138,16 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
 
     if (isDeleted) {
       return (
-        <div className="mt-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+        <div className="mt-2.5 p-3 rounded-xl bg-surface border border-line text-secondary text-xs font-semibold flex items-center gap-2">
           <Check size={14} />
-          <span>✓ All habits deleted.</span>
+          <span>All habits deleted.</span>
         </div>
       );
     }
 
     if (isCancelled) {
       return (
-        <div className="mt-2.5 p-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold">
+        <div className="mt-2.5 p-3 rounded-xl bg-surface border border-line text-text text-xs font-semibold">
           Kept all habits.
         </div>
       );
@@ -173,7 +180,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
         await syncService.syncUserData(true);
 
         setIsDeleted(true);
-        toast.success("✓ All habits deleted");
+        toast.success("All habits deleted");
 
         if (action.messageId) {
           useStore.setState((state) => ({
@@ -186,7 +193,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
         }
 
         if (onActionComplete) {
-          onActionComplete("✓ All habits deleted.");
+          onActionComplete("All habits deleted.");
         }
       } catch (err: any) {
         console.error("[CoachActionCard] Bulk delete error:", err);
@@ -225,43 +232,43 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
 
     return (
       <div className="mt-3 w-full space-y-2">
-        <div className="p-4 rounded-2xl bg-[#0e0e14] border border-rose-500/30 shadow-xl space-y-3.5">
+        <div className="p-4 rounded-2xl bg-surface border border-error  space-y-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
-              <Trash2 size={16} />
+            <div className="w-8 h-8 rounded-lg bg-error/15 border border-error text-error flex items-center justify-center shrink-0">
+              <Trash size={16} />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400 font-mono block">
+              <span className="text-[10px] font-heavy   text-error font-mono block">
                 BULK DELETE CONFIRMATION
               </span>
-              <div className="text-xs text-white mt-1 leading-relaxed">
+              <div className="text-xs text-text mt-1 leading-relaxed">
                 {loadingBulkHabits ? (
-                  <span className="text-slate-400">Loading current habits list...</span>
+                  <span className="text-text">Loading current habits list...</span>
                 ) : habitsCount > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-slate-300 font-medium">
-                      You currently have <span className="font-extrabold text-rose-400">{habitsCount}</span> {habitsCount === 1 ? "habit" : "habits"}:
+                    <p className="text-text font-medium">
+                      You currently have <span className="font-heavy text-error">{habitsCount}</span> {habitsCount === 1 ? "habit" : "habits"}:
                     </p>
-                    <ul className="space-y-1 text-slate-200 font-bold pl-1">
+                    <ul className="space-y-1 text-text font-bold pl-1">
                       {habitsList.map((h) => (
                         <li key={h.id} className="truncate">
                           • {h.name}
                         </li>
                       ))}
                     </ul>
-                    <p className="font-bold text-white pt-1">
+                    <p className="font-bold text-text pt-1">
                       Do you want to delete all of them? This action cannot be undone.
                     </p>
                   </div>
                 ) : (
-                  <span className="text-slate-400">You currently have no active habits to delete.</span>
+                  <span className="text-text">You currently have no active habits to delete.</span>
                 )}
               </div>
             </div>
           </div>
 
           {errorState && (
-            <div className="p-2.5 rounded-xl bg-red-950/20 border border-red-500/30 text-red-400 text-xs font-semibold leading-relaxed">
+            <div className="p-2.5 rounded-xl bg-error/15 border border-error text-error text-xs font-semibold leading-relaxed">
               {errorState}
             </div>
           )}
@@ -271,7 +278,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
               type="button"
               onClick={handleCancelBulkDelete}
               disabled={isDeletingInline}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-surface hover:bg-surface border border-line text-text font-bold text-xs   transition-all cursor-pointer disabled:opacity-40"
             >
               CANCEL
             </button>
@@ -280,11 +287,11 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
               type="button"
               onClick={handleConfirmBulkDelete}
               disabled={isDeletingInline || loadingBulkHabits || habitsCount === 0}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-rose-600/20 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-error/15 hover:bg-error/15 text-text font-heavy text-xs   transition-all cursor-pointer   disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {isDeletingInline ? (
                 <>
-                  <Loader2 size={14} className="animate-spin text-white" />
+                  <CircleNotch size={14} className="animate-spin text-text" />
                   <span>Deleting All...</span>
                 </>
               ) : (
@@ -315,7 +322,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
           onRestored={(restored) => {
             setDeletedHabitSnapshot(null);
             if (onActionComplete) {
-              onActionComplete(`✓ ${restored.name} restored.`);
+              onActionComplete(`${restored.name} restored.`);
             }
           }}
         />
@@ -324,16 +331,16 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
 
     if (isDeleted) {
       return (
-        <div className="mt-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+        <div className="mt-2.5 p-3 rounded-xl bg-surface border border-line text-secondary text-xs font-semibold flex items-center gap-2">
           <Check size={14} />
-          <span>✓ {habitName} deleted.</span>
+          <span>{habitName} deleted.</span>
         </div>
       );
     }
 
     if (isCancelled) {
       return (
-        <div className="mt-2.5 p-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold">
+        <div className="mt-2.5 p-3 rounded-xl bg-surface border border-line text-text text-xs font-semibold">
           Kept {habitName}.
         </div>
       );
@@ -376,7 +383,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
         // 2. Only show successful deletion after backend confirms success
         setIsDeleted(true);
         setDeletedHabitSnapshot(habitSnapshot as Habit);
-        toast.success(`✓ ${habitName} deleted`);
+        toast.success(`${habitName} deleted`);
 
         // 3. Clear all stale coach/habit states
         useStore.setState({
@@ -403,7 +410,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
         }
 
         if (onActionComplete) {
-          onActionComplete(`✓ ${habitName} deleted.`);
+          onActionComplete(`${habitName} deleted.`);
         }
       } catch (err: any) {
         console.error("[CoachActionCard] Delete habit error:", err);
@@ -440,16 +447,16 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
 
     return (
       <div className="mt-3 w-full space-y-2">
-        <div className="p-4 rounded-2xl bg-[#0e0e14] border border-rose-500/30 shadow-xl space-y-3.5">
+        <div className="p-4 rounded-2xl bg-surface border border-error  space-y-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
-              <Trash2 size={16} />
+            <div className="w-8 h-8 rounded-lg bg-error/15 border border-error text-error flex items-center justify-center shrink-0">
+              <Trash size={16} />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400 font-mono block">
+              <span className="text-[10px] font-heavy   text-error font-mono block">
                 DELETE CONFIRMATION
               </span>
-              <span className="text-xs font-bold text-white truncate block">
+              <span className="text-xs font-bold text-text truncate block">
                 Are you sure you want to delete {habitName}?
               </span>
             </div>
@@ -460,7 +467,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
               type="button"
               onClick={handleCancelInlineDelete}
               disabled={isDeletingInline}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-surface hover:bg-surface border border-line text-text font-bold text-xs   transition-all cursor-pointer disabled:opacity-40"
             >
               CANCEL
             </button>
@@ -469,11 +476,11 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
               type="button"
               onClick={handleConfirmInlineDelete}
               disabled={isDeletingInline}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-rose-600/20 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-error/15 hover:bg-error/15 text-text font-heavy text-xs   transition-all cursor-pointer   disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {isDeletingInline ? (
                 <>
-                  <Loader2 size={14} className="animate-spin text-white" />
+                  <CircleNotch size={14} className="animate-spin text-text" />
                   <span>Deleting...</span>
                 </>
               ) : (
@@ -491,7 +498,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
               setDeletedHabitSnapshot(snapshot);
               setIsDeleted(true);
               if (onActionComplete) {
-                onActionComplete(`✓ ${snapshot.name} deleted.`);
+                onActionComplete(`${snapshot.name} deleted.`);
               }
             }}
           />
@@ -514,16 +521,16 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
   if (action.type === "EDIT_PROFILE") {
     return (
       <div className="mt-3 w-full">
-        <div className="p-3.5 rounded-2xl bg-[#0e0e14] border border-white/10 shadow-xl flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-2xl bg-surface border border-line  flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-neutral-500/15 border border-neutral-500/30 text-neutral-400 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-hover border border-line text-text flex items-center justify-center shrink-0">
               <UserCircle size={18} />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400 font-mono block">
+              <span className="text-[10px] font-heavy   text-text font-mono block">
                 PROFILE EDITOR
               </span>
-              <span className="text-xs font-bold text-white truncate block">
+              <span className="text-xs font-bold text-text truncate block">
                 Athlete Profile Configuration
               </span>
             </div>
@@ -532,7 +539,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
           <button
             type="button"
             onClick={() => setShowProfileSheet(true)}
-            className="px-3.5 py-2 rounded-xl bg-white text-black font-black text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors shadow-sm cursor-pointer shrink-0"
+            className="px-3.5 py-2 rounded-xl bg-text text-bg font-heavy text-xs   hover:bg-text transition-colors  cursor-pointer shrink-0"
           >
             Open Editor
           </button>
@@ -543,7 +550,7 @@ export const CoachActionCard: React.FC<CoachActionCardProps> = ({
             onClose={() => setShowProfileSheet(false)}
             onSuccess={() => {
               if (onActionComplete) {
-                onActionComplete(`✓ Profile updated.`);
+                onActionComplete(`Profile updated.`);
               }
             }}
           />

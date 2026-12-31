@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { DrawnCheck } from "./ui/DrawnCheck";
+import { FloatingField } from "./ui/FloatingField";
 import { SaveButton } from "./ui/SaveButton";
 import { useStore } from '../store/useStore';
 import { User } from '../types';
@@ -908,15 +909,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <h2 className="text-28 font-semibold leading-tight text-text">What should we call you?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">This name shows on your profile.</p>
                   </div>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
-                    autoFocus
-                    aria-label="Your name"
-                    className="rounded-card w-full min-w-0 border border-line bg-surface px-4 py-3 text-28 font-semibold text-text placeholder:text-secondary caret-accent leading-tight"
-                  />
+                  <FloatingField label="Your name" value={name} onChange={setName} placeholder="Your name" autoFocus inputClassName="text-28 font-semibold" />
                 </div>
               )}
 
@@ -993,6 +986,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <Input
+                    label="Search hobbies"
                     aria-label="Search hobbies"
                     type="text"
                     value={hobbySearch}
@@ -1003,6 +997,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   <div className="flex items-start gap-2">
                     <div className="flex-1">
                       <Input
+                        label="Add a custom hobby"
                         aria-label="Add a custom hobby"
                         type="text"
                         value={customHobbyInput}
@@ -1060,6 +1055,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <Input
+                    label="Search sports"
                     aria-label="Search sports"
                     type="text"
                     value={sportSearch}
@@ -1147,14 +1143,14 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="why-oneday" className="block text-13 font-medium text-text">Your answer</label>
-                    <textarea
+                    <FloatingField
+                      label="Your answer"
                       id="why-oneday"
-                      value={whyOneday}
-                      onChange={(e) => setWhyOneday(e.target.value)}
+                      multiline
                       rows={4}
+                      value={whyOneday}
+                      onChange={setWhyOneday}
                       placeholder="Write what you want to change and why."
-                      className="rounded-card scrollbar-hide w-full border border-line bg-surface px-4 py-3 text-15 text-text placeholder:text-secondary outline-none resize-none leading-6"
                     />
                     <div className="flex items-start justify-between gap-3">
                       <p

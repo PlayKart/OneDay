@@ -1,13 +1,14 @@
 // src/components/ProductTour.tsx
 
+import { colors } from "./ui/tokens";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  ChevronRight,
-  ChevronLeft,
+  CaretRight,
+  CaretLeft,
   X,
   ArrowRight,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
 import { MonolithLogo } from "./MonolithLogo";
 import { computeTourPlacement, isSmallPhone } from "../utils/tourPlacement";
@@ -313,7 +314,7 @@ export function ProductTour({ onComplete }: ProductTourProps) {
       role="dialog"
       aria-label="OneDay Interactive Walkthrough"
     >
-      {/* Spotlight with dimmed rest (cutout via box-shadow) */}
+      {/* Spotlight with dimmed rest (cutout via box-) */}
       {highlightRect && !step.isWelcome && !step.isOutro ? (
         <div
           className="fixed rounded-2xl pointer-events-none z-[191]"
@@ -322,11 +323,11 @@ export function ProductTour({ onComplete }: ProductTourProps) {
             left: highlightRect.left - 6,
             width: highlightRect.width + 12,
             height: highlightRect.height + 12,
-            boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)",
+            boxShadow: `0 0 0 9999px ${colors.bg}`,
           }}
         />
       ) : (
-        <div className="absolute inset-0 bg-black/60 z-[191] pointer-events-none" />
+        <div className="absolute inset-0 bg-bg z-[191] pointer-events-none" />
       )}
 
       {/* Welcome / Outro modal */}
@@ -338,33 +339,33 @@ export function ProductTour({ onComplete }: ProductTourProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ duration: 0.3 }}
-            className="w-full max-w-sm bg-[#0c0c0e] border border-white/15 rounded-2xl p-5 shadow-2xl text-left space-y-4"
+            className="w-full max-w-sm bg-surface border border-line rounded-2xl p-5  text-left space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MonolithLogo size={24} />
-                <span className="font-display font-black text-sm tracking-wider text-white uppercase">ONEDAY</span>
+                <span className="font-display font-heavy text-sm  text-text ">ONEDAY</span>
               </div>
-              <button type="button" onClick={handleFinishTour} className="text-neutral-400 hover:text-white" aria-label="Skip tour">
+              <button type="button" onClick={handleFinishTour} className="text-text hover:text-text" aria-label="Skip tour">
                 <X size={14} />
               </button>
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] font-mono font-black uppercase tracking-[0.2em] text-[#FBBC05]">
+              <span className="text-[10px] font-mono font-heavy   text-accent">
                 {step.isWelcome ? "PRODUCT OVERVIEW" : "SYSTEM READY"}
               </span>
-              <h2 className="text-xl font-display font-black tracking-tight text-white">{step.title}</h2>
-              <p className="text-xs text-neutral-300 leading-relaxed">{step.description}</p>
+              <h2 className="text-xl font-display font-heavy  text-text">{step.title}</h2>
+              <p className="text-xs text-text leading-relaxed">{step.description}</p>
             </div>
             <div className="flex items-center justify-between pt-2">
               {currentStepIndex > 0 ? (
-                <button type="button" onClick={handleBack} className="text-xs font-mono font-bold uppercase text-neutral-400 hover:text-white flex items-center gap-1">
-                  <ChevronLeft size={13} /> Back
+                <button type="button" onClick={handleBack} className="text-xs font-mono font-bold  text-text hover:text-text flex items-center gap-1">
+                  <CaretLeft size={13} /> Back
                 </button>
               ) : (
-                <span className="text-[10px] font-mono text-neutral-500 font-bold">STEP 1 OF {TOUR_STEPS.length}</span>
+                <span className="text-[10px] font-mono text-secondary font-bold">STEP 1 OF {TOUR_STEPS.length}</span>
               )}
-              <button type="button" onClick={handleNext} className="bg-white text-black font-extrabold text-xs font-mono uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1 active:scale-95">
+              <button type="button" onClick={handleNext} className="bg-text text-bg font-heavy text-xs font-mono   px-4 py-2 rounded-xl flex items-center gap-1 active:scale-95">
                 <span>{step.primaryActionLabel || "Next"}</span>
                 <ArrowRight size={13} />
               </button>
@@ -388,33 +389,33 @@ export function ProductTour({ onComplete }: ProductTourProps) {
           transition={{ duration: 0.25 }}
           className={
             placement.placement === "sheet"
-              ? "z-[200] bg-[#0c0c0e] border-t border-white/15 p-3 flex flex-col justify-center"
-              : "z-[200] bg-[#0c0c0e] border border-[#FBBC05]/40 rounded-xl p-3 shadow-xl"
+              ? "z-[200] bg-surface border-t border-line p-3 flex flex-col justify-center"
+              : "z-[200] bg-surface border border-accent/40 rounded-xl p-3 "
           }
         >
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-[#FBBC05]">
+            <span className="text-[10px] font-mono font-heavy   text-accent">
               Step {currentStepIndex + 1} of {TOUR_STEPS.length}
             </span>
-            <button type="button" onClick={handleFinishTour} className="text-[10px] font-mono font-bold uppercase text-neutral-400 hover:text-white flex items-center gap-1">
+            <button type="button" onClick={handleFinishTour} className="text-[10px] font-mono font-bold  text-text hover:text-text flex items-center gap-1">
               Skip <X size={11} />
             </button>
           </div>
-          <h3 className="text-sm font-bold text-white leading-tight">{step.title}</h3>
-          <p className="text-[11px] text-neutral-300 leading-snug mt-0.5 line-clamp-2">{step.description}</p>
+          <h3 className="text-sm font-bold text-text leading-tight">{step.title}</h3>
+          <p className="text-[11px] text-text leading-snug mt-0.5 line-clamp-2">{step.description}</p>
           <div className="flex items-center justify-between mt-2">
             <button
               type="button"
               onClick={handleBack}
               disabled={currentStepIndex === 0}
-              className="text-[10px] font-mono font-bold uppercase text-neutral-400 hover:text-white disabled:opacity-30 flex items-center gap-1"
+              className="text-[10px] font-mono font-bold  text-text hover:text-text disabled:opacity-30 flex items-center gap-1"
             >
-              <ChevronLeft size={12} /> Back
+              <CaretLeft size={12} /> Back
             </button>
             <button
               type="button"
               onClick={handleNext}
-              className="bg-white text-black font-extrabold text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-lg active:scale-95"
+              className="bg-text text-bg font-heavy text-[10px] font-mono   px-3 py-1.5 rounded-lg active:scale-95"
             >
               {currentStepIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
             </button>

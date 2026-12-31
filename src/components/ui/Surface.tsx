@@ -7,7 +7,7 @@ export interface SurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Content surface. Cards use the 16px radius and a 1px line. No shadow.
+ * Content surface. Cards use the 16px radius and a 1px line. No .
  */
 export const Surface = forwardRef<HTMLDivElement, SurfaceProps>(
   ({ className, variant = "card", children, ...props }, ref) => {

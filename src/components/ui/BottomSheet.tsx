@@ -2,7 +2,9 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X } from "lucide-react";
+import {
+  X,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { IconButton } from "./IconButton";
 
@@ -51,7 +53,7 @@ export function BottomSheet({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 bg-bg backdrop-blur-md"
             onClick={onClose}
           />
 
@@ -62,21 +64,21 @@ export function BottomSheet({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 350 }}
-            className="relative z-10 w-full max-w-xl bg-[#111111] border-t border-[#292929] rounded-t-3xl p-6 shadow-2xl flex flex-col max-h-[85dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-left"
+            className="relative z-10 w-full max-w-xl bg-surface border-t border-line rounded-t-3xl p-6  flex flex-col max-h-[85dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-left"
           >
             {/* Grab Handle */}
-            <div className="w-10 h-1.5 bg-[#2a2a2a] rounded-full mx-auto mb-4 shrink-0" />
+            <div className="w-10 h-1.5 bg-surface rounded-full mx-auto mb-4 shrink-0" />
 
             {(title || showCloseButton) && (
               <div className="flex items-start justify-between gap-4 mb-4 shrink-0">
                 <div>
                   {title && (
-                    <h2 className="text-lg font-bold tracking-tight text-white">
+                    <h2 className="text-lg font-bold  text-text">
                       {title}
                     </h2>
                   )}
                   {description && (
-                    <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-text mt-0.5 leading-relaxed">
                       {description}
                     </p>
                   )}
@@ -87,7 +89,7 @@ export function BottomSheet({
                     variant="ghost"
                     size="sm"
                     onClick={onClose}
-                    className="shrink-0 text-neutral-400 hover:text-white"
+                    className="shrink-0 text-text hover:text-text"
                   >
                     <X size={18} />
                   </IconButton>

@@ -1,5 +1,7 @@
 import React from "react";
-import { CircleNotch } from "@phosphor-icons/react";
+import {
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { DrawnCheck } from "./DrawnCheck";
 

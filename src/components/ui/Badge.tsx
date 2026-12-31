@@ -15,19 +15,19 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    neutral: "bg-[#1c1c1c] text-neutral-300 border border-[#292929]",
+    neutral: "bg-surface text-text border border-line",
     freeze:
-      "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.15)]",
+      "bg-surface text-secondary border border-line ",
     fire:
-      "bg-orange-500/15 text-orange-400 border border-orange-500/30 shadow-[0_0_12px_rgba(249,115,22,0.15)]",
-    success: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-    danger: "bg-red-500/15 text-red-400 border border-red-500/30",
-    outline: "bg-transparent text-neutral-400 border border-[#292929]",
+      "bg-accent text-accent border border-accent ",
+    success: "bg-surface text-secondary border border-line",
+    danger: "bg-error/15 text-error border border-error",
+    outline: "bg-transparent text-text border border-line",
   };
 
   const sizeStyles = {
-    sm: "px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-md",
-    md: "px-2.5 py-1 text-xs font-mono uppercase tracking-wider rounded-lg",
+    sm: "px-2 py-0.5 text-[10px] font-mono   rounded-md",
+    md: "px-2.5 py-1 text-xs font-mono   rounded-lg",
   };
 
   return (
@@ -64,14 +64,14 @@ export function UnboxedMeta({
   return (
     <div
       className={cn(
-        "flex items-center flex-wrap gap-2 text-xs text-neutral-400",
+        "flex items-center flex-wrap gap-2 text-xs text-text",
         className
       )}
       {...props}
     >
       {filtered.map((item, index) => (
         <React.Fragment key={index}>
-          {index > 0 && <span aria-hidden="true" className="text-neutral-600">{separator}</span>}
+          {index > 0 && <span aria-hidden="true" className="text-secondary">{separator}</span>}
           <span>{item}</span>
         </React.Fragment>
       ))}

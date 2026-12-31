@@ -2,7 +2,10 @@
 
 import React from "react";
 import { syncService, SyncState } from "../services/syncService";
-import { CircleNotch, WarningCircle } from "@phosphor-icons/react";
+import {
+  CircleNotch,
+  WarningCircle,
+} from "@phosphor-icons/react";
 
 interface SyncStatusBadgeProps {
   className?: string;

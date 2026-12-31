@@ -1,7 +1,17 @@
 // src/components/coach/actions/CoachMultiCreateHabitCard.tsx
 
 import React, { useState } from "react";
-import { Check, X, Sparkles, Calendar, Award, ShieldCheck, Loader2, Plus, CheckCircle2 } from "lucide-react";
+import {
+  Check,
+  X,
+  Star,
+  CalendarBlank,
+  Medal,
+  ShieldCheck,
+  CircleNotch,
+  Plus,
+  CheckCircle,
+} from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useStore } from "../../../store/useStore";
 import { CreateHabitActionPayload, ActionExecutionState } from "./types";
@@ -69,11 +79,11 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
       await refreshFromBackend();
 
       setHabitStates((prev) => ({ ...prev, [index]: "success" }));
-      toast.success(`✓ ${habitName} added.`);
+      toast.success(`${habitName} added.`);
 
       const newAddedCount = addedCount + 1;
       if (newAddedCount === totalHabits && onActionComplete) {
-        onActionComplete(`✓ All ${totalHabits} habits confirmed and added to your daily routine.`);
+        onActionComplete(`All ${totalHabits} habits confirmed and added to your daily routine.`);
       }
     } catch (err: any) {
       console.error("[CoachMultiCreateHabitCard] Add single habit error:", err);
@@ -138,9 +148,9 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
     setIsBatchAdding(false);
 
     if (errors.length === 0) {
-      toast.success(`✓ All ${habits.length} habits added to your routine.`);
+      toast.success(`All ${habits.length} habits added to your routine.`);
       if (onActionComplete) {
-        onActionComplete(`✓ ${habits.length} habits added to your routine.`);
+        onActionComplete(`${habits.length} habits added to your routine.`);
       }
     } else {
       toast.error(`Added ${successCount} habits. Failed for: ${errors.join(", ")}`);
@@ -159,18 +169,18 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mt-3 w-full rounded-2xl bg-[#0e0e14] border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4 select-none"
+      className="mt-3 w-full rounded-2xl bg-surface border border-line p-4 sm:p-5  space-y-4 select-none"
     >
       {/* HEADER TAG */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 font-mono">
+          <div className="w-2 h-2 rounded-full bg-surface animate-pulse" />
+          <span className="text-[10px] font-heavy   text-secondary font-mono">
             MULTI-HABIT PROTOCOL ({addedCount}/{totalHabits})
           </span>
         </div>
 
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/[0.05] text-zinc-300 border border-white/10">
+        <span className="text-[10px] font-bold   px-2 py-0.5 rounded-md bg-text/[0.05] text-text border border-line">
           Preview Deck
         </span>
       </div>
@@ -191,8 +201,8 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
               key={idx}
               className={`p-3 rounded-xl border transition-all ${
                 state === "success"
-                  ? "bg-emerald-500/10 border-emerald-500/30"
-                  : "bg-white/[0.03] border-white/[0.08]"
+                  ? "bg-surface border-line"
+                  : "bg-text/[0.03] border-line/[0.08]"
               } flex items-center justify-between gap-3`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -202,11 +212,11 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
                   <IconComp size={18} />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-white truncate">
+                  <h4 className="text-xs font-bold text-text truncate">
                     {habitName}
                   </h4>
-                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-zinc-400">
-                    <span className="font-semibold text-blue-400">+{xp} XP</span>
+                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-text">
+                    <span className="font-semibold text-secondary">+{xp} XP</span>
                     <span>•</span>
                     <span>{displayDifficulty}</span>
                     <span>•</span>
@@ -216,20 +226,20 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
               </div>
 
               {state === "success" ? (
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 shrink-0 px-2 py-1 bg-emerald-500/10 rounded-lg">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-secondary shrink-0 px-2 py-1 bg-surface rounded-lg">
                   <Check size={14} className="stroke-[2.5]" />
                   <span>Added</span>
                 </div>
               ) : state === "executing" ? (
                 <div className="p-2 shrink-0">
-                  <Loader2 size={16} className="animate-spin text-white" />
+                  <CircleNotch size={16} className="animate-spin text-text" />
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleDismissSingle(idx)}
-                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-surface hover:bg-surface text-text hover:text-text transition-colors cursor-pointer"
                     title="Dismiss habit"
                   >
                     <X size={14} />
@@ -237,7 +247,7 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
                   <button
                     type="button"
                     onClick={() => handleAddSingleHabit(habit, idx)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white text-black font-bold text-[11px] hover:bg-zinc-200 transition-colors shadow-sm cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-text text-bg font-bold text-[11px] hover:bg-text transition-colors  cursor-pointer"
                   >
                     + Add
                   </button>
@@ -258,7 +268,7 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
               if (onDismiss) onDismiss();
             }}
             disabled={isBatchAdding}
-            className="flex-1 py-3 px-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-40"
+            className="flex-1 py-3 px-4 rounded-xl bg-surface border border-line hover:bg-surface text-text font-bold text-xs   transition-colors cursor-pointer disabled:opacity-40"
           >
             Dismiss All
           </button>
@@ -267,11 +277,11 @@ export const CoachMultiCreateHabitCard: React.FC<CoachMultiCreateHabitCardProps>
             type="button"
             onClick={handleConfirmAll}
             disabled={isBatchAdding}
-            className="flex-2 py-3 px-4 rounded-xl bg-white hover:bg-zinc-200 text-black font-black text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+            className="flex-2 py-3 px-4 rounded-xl bg-text hover:bg-text text-bg font-heavy text-xs   transition-colors flex items-center justify-center gap-2  cursor-pointer disabled:opacity-60"
           >
             {isBatchAdding ? (
               <>
-                <Loader2 size={16} className="animate-spin text-black stroke-[2.5]" />
+                <CircleNotch size={16} className="animate-spin text-bg stroke-[2.5]" />
                 <span>Adding Protocols...</span>
               </>
             ) : (

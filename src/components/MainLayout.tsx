@@ -7,7 +7,12 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { ChatCircleDots, GearSix, House, ListChecks } from "@phosphor-icons/react";
+import {
+  ChatCircleDots,
+  GearSix,
+  House,
+  ListChecks,
+} from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
 import { SyncStatusBadge } from "./SyncStatusBadge";
 import { preloadScreen } from "../utils/preloadScreens";

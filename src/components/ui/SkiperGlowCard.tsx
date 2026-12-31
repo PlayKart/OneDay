@@ -15,10 +15,10 @@ export const SkiperGlowCard: React.FC<SkiperGlowCardProps> = ({
   onClick,
 }) => {
   const glowStyles = {
-    amber: "hover:border-amber-500/40 hover:shadow-[0_0_30px_rgba(251,191,36,0.12)]",
-    cyan: "hover:border-cyan-500/40 hover:shadow-[0_0_30px_rgba(6,182,212,0.12)]",
-    neutral: "hover:border-neutral-500/40 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)]",
-    emerald: "hover:border-emerald-500/40 hover:shadow-[0_0_30px_rgba(16,185,129,0.12)]",
+    amber: "hover:border-accent ",
+    cyan: "hover:border-line ",
+    neutral: "hover:border-line ",
+    emerald: "hover:border-line ",
   };
 
   return (
@@ -26,7 +26,7 @@ export const SkiperGlowCard: React.FC<SkiperGlowCardProps> = ({
       whileHover={{ y: -2, scale: 1.005 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
       onClick={onClick}
-      className={`relative rounded-2xl bg-[#0b0b0f] border border-white/[0.08] p-5 sm:p-6 transition-all duration-300 backdrop-blur-xl ${glowStyles[glowColor]} ${
+      className={`relative rounded-2xl bg-surface border border-line/[0.08] p-5 sm:p-6 transition-all duration-300 backdrop-blur-xl ${glowStyles[glowColor]} ${
         onClick ? "cursor-pointer" : ""
       } ${className}`}
     >

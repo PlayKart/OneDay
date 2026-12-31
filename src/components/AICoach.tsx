@@ -184,7 +184,7 @@ export const AICoach: React.FC = () => {
   const activeSuggestions = (lastAssistantMessage?.suggestions as any[]) || undefined;
 
   return (
-    <div className="flex h-full w-full bg-[#050505] text-white overflow-hidden relative">
+    <div className="flex h-full w-full bg-surface text-text overflow-hidden relative">
       {/* HISTORY DRAWER (Sidebar on Desktop, Slide-out on Mobile) */}
       <CoachHistoryDrawer
         sessions={chatSessions}
@@ -202,7 +202,7 @@ export const AICoach: React.FC = () => {
       />
 
       {/* ACTIVE CONVERSATION PANE */}
-      <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-[#070709] relative">
+      <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-surface relative">
         {/* Header */}
         <CoachHeader
           activeTitle={activeSession?.title}
@@ -218,9 +218,9 @@ export const AICoach: React.FC = () => {
 
         {/* Subtle Reconnect Banner if Coach Sync Failed */}
         {coachError && (
-          <div className="mx-4 my-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center justify-between gap-2 shrink-0 animate-in fade-in duration-200">
+          <div className="mx-4 my-2 px-3 py-2 rounded-xl bg-accent border border-accent text-accent text-xs flex items-center justify-between gap-2 shrink-0 animate-in fade-in duration-200">
             <div className="flex items-center gap-2 truncate">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-accent animate-pulse shrink-0" />
               <span className="truncate">{coachError}. You can still review cached discussions.</span>
             </div>
             <button
@@ -228,7 +228,7 @@ export const AICoach: React.FC = () => {
                 clearCoachError();
                 fetchSessions();
               }}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold text-[11px] uppercase tracking-wider transition-colors shrink-0 cursor-pointer active:scale-95"
+              className="px-2.5 py-1 rounded-lg bg-accent hover:bg-accent text-accent font-bold text-[11px]   transition-colors shrink-0 cursor-pointer active:scale-95"
             >
               Retry
             </button>
