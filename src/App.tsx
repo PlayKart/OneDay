@@ -6,11 +6,9 @@ import {
 } from 'lucide-react';
 import { useStore } from './store/useStore';
 import { Toaster } from 'react-hot-toast';
-import { MonolithLogo } from './components/MonolithLogo';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { resolveOnboardingStatus, OnboardingLogicalStatus } from './utils';
-import { NotFoundScreen } from './components/screens/NotFoundScreen';
 import {
   ROUTE_CHANGE_EVENT,
   getCurrentPath,
@@ -21,9 +19,7 @@ import {
 } from './utils/routes';
 import { applyPageMeta, resolvePageMeta } from './utils/pageMeta';
 import { isParentPath } from './utils/parentRoutes';
-import { LegalPageView } from './components/LegalPageView';
 import { resolveLegalRoute } from './utils/legalRoutes';
-import { ParentalAccessLock } from './components/parental/ParentalAccessLock';
 import { normalizeParentalAccessCode, PARENTAL_ACCESS_CODES } from './utils/parentalAccess';
 import type { ParentalAccessCode } from './types/parental';
 import { REGISTRATION_PATH } from './constants/parental';
@@ -42,8 +38,6 @@ const SettingsScreen = lazyWithRetry(() => import('./components/screens/Settings
 const LandingScreen = lazyWithRetry(() => import('./components/screens/LandingScreen'), 'LandingScreen');
 
 import { MainLayout } from './components/MainLayout';
-import { OnboardingTransition } from './components/OnboardingTransition';
-import { AppOpeningLoader } from './components/AppOpeningLoader';
 import { useTodayMounted } from './hooks/useOpeningReveal';
 import { markTodayMounted, openingSequenceRan } from './utils/openingReveal';
 const TitleUnlockModal = lazy(() => import('./components/TitleUnlockModal').then(m => ({ default: m.TitleUnlockModal })));
@@ -57,6 +51,11 @@ const ShareStreakModal = lazy(() => import('./components/ShareStreakModal').then
 const ProductTour = lazy(() => import('./components/ProductTour').then(m => ({ default: m.ProductTour })));
 const ParentPortal = lazyWithRetry(() => import('./components/parent/ParentPortal'), 'ParentPortal');
 const ParentalAccessGate = lazyWithRetry(() => import('./components/parental/ParentalAccessGate'), 'ParentalAccessGate');
+const NotFoundScreen = lazyWithRetry(() => import('./components/screens/NotFoundScreen').then(m => ({ default: m.NotFoundScreen })), 'NotFoundScreen');
+const LegalPageView = lazyWithRetry(() => import('./components/LegalPageView').then(m => ({ default: m.LegalPageView })), 'LegalPageView');
+const ParentalAccessLock = lazyWithRetry(() => import('./components/parental/ParentalAccessLock').then(m => ({ default: m.ParentalAccessLock })), 'ParentalAccessLock');
+const OnboardingTransition = lazyWithRetry(() => import('./components/OnboardingTransition').then(m => ({ default: m.OnboardingTransition })), 'OnboardingTransition');
+const AppOpeningLoader = lazyWithRetry(() => import('./components/AppOpeningLoader').then(m => ({ default: m.AppOpeningLoader })), 'AppOpeningLoader');
 
 const ONBOARDED_MARKER_PREFIX = "oneday_onboarded_";
 
@@ -407,7 +406,11 @@ function AppContent() {
   // These render before every auth, onboarding and parental gate. LegalPageView
   // makes no API calls.
   if (legalRoute) {
-    return <LegalPageView route={legalRoute} />;
+    return (
+      <Suspense fallback={null}>
+        <LegalPageView route={legalRoute} />
+      </Suspense>
+    );
   }
 
   // ── PARENT PORTAL: /parent/* renders outside the child application ───────
@@ -487,6 +490,7 @@ function AppContent() {
   if (appState === "AUTHENTICATED_SYNC_ERROR") {
     if (parentalAccessCode) {
       content = (
+        <Suspense fallback={null}>
         <ParentalAccessLock
           code={
             parentalAccessCode && (PARENTAL_ACCESS_CODES as readonly string[]).includes(
@@ -513,6 +517,7 @@ function AppContent() {
             await refreshFromBackend();
           }}
         />
+        </Suspense>
       );
     }
     const needsAccountReview = isIdentityReviewCode(backendError);
@@ -730,14 +735,16 @@ function AppContent() {
 
   return (
     <>
-      {content}
+      <Suspense fallback={null}>{content}</Suspense>
       {showOpening && (
-        <AppOpeningLoader
-          ready={loaderReady}
-          revealToday={todayMounted}
-          leaving={loaderLeaving}
-          onFinished={() => setOpeningDone(true)}
-        />
+        <Suspense fallback={null}>
+          <AppOpeningLoader
+            ready={loaderReady}
+            revealToday={todayMounted}
+            leaving={loaderLeaving}
+            onFinished={() => setOpeningDone(true)}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -29,8 +29,23 @@ export function isEndpointMissing(error: any): boolean {
 
 /** Friendly message for a consent API failure. Never echoes raw server text blindly. */
 export function getConsentErrorMessage(error: any): string {
-  const code = typeof error?.code === "string" ? error.code.trim().toUpperCase() : "";
+  const data = error?.response?.data;
+  const rawCode =
+    (typeof error?.code === "string" && error.code) ||
+    (typeof data?.code === "string" && data.code) ||
+    (typeof data?.error?.code === "string" && data.error.code) ||
+    (typeof data?.error?.error === "string" && data.error.error) ||
+    "";
+  const code = rawCode.trim().toUpperCase();
   if (code && CONSENT_ERROR_COPY[code]) return CONSENT_ERROR_COPY[code];
+
+  // If the backend refuses for a reason without fixed copy, show what it says it needs.
+  const serverMessage =
+    (typeof data?.error?.message === "string" && data.error.message) ||
+    (typeof data?.message === "string" && data.message) ||
+    (typeof data?.error === "string" && data.error) ||
+    "";
+  if (code && serverMessage.trim()) return serverMessage.trim();
 
   const status = error?.status ?? error?.response?.status;
   if (isEndpointMissing(error)) {
