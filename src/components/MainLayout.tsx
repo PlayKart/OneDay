@@ -1,16 +1,19 @@
 import React from "react";
+import { motion } from "motion/react";
+import { ChatCircleDots, GearSix, House, ListChecks } from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
 import { SyncStatusBadge } from "./SyncStatusBadge";
+import { preloadScreen } from "../utils/preloadScreens";
 
 interface MainLayoutProps {
   children: React.ReactNode;
 }
 
 const TABS = [
-  { id: "dashboard", label: "Today" },
-  { id: "habits", label: "Habits" },
-  { id: "coach", label: "Coach" },
-  { id: "settings", label: "Settings" },
+  { id: "dashboard", label: "Today", Icon: House },
+  { id: "habits", label: "Habits", Icon: ListChecks },
+  { id: "coach", label: "Coach", Icon: ChatCircleDots },
+  { id: "settings", label: "Settings", Icon: GearSix },
 ] as const;
 
 export function MainLayout({ children }: MainLayoutProps) {
@@ -64,6 +67,7 @@ export function MainLayout({ children }: MainLayoutProps) {
           <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
+              const Icon = tab.Icon;
 
               return (
                 <button
@@ -71,13 +75,29 @@ export function MainLayout({ children }: MainLayoutProps) {
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex min-h-11 select-none items-center justify-center rounded-control px-2 text-15 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isActive
-                      ? "bg-surface font-medium text-text"
-                      : "text-secondary hover:text-text"
+                  onPointerEnter={() => preloadScreen(tab.id)}
+                  onPointerDown={() => preloadScreen(tab.id)}
+                  onTouchStart={() => preloadScreen(tab.id)}
+                  onFocus={() => preloadScreen(tab.id)}
+                  className={`relative flex min-h-11 select-none flex-col items-center justify-center gap-0.5 rounded-control px-2 py-1.5 text-13 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isActive ? "font-medium text-accent" : "text-secondary hover:text-text"
                   }`}
                 >
-                  {tab.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-control bg-hover"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <Icon
+                    size={22}
+                    weight="regular"
+                    aria-hidden="true"
+                    className="relative z-10 shrink-0"
+                  />
+                  <span className="relative z-10 leading-none">{tab.label}</span>
                 </button>
               );
             })}

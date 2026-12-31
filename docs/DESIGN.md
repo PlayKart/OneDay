@@ -285,8 +285,9 @@ No other hues.
 ## Icons
 
 - One set: Phosphor, regular weight, via `@phosphor-icons/react`.
-- Icons only where an icon beats a word. No Sparkles. No arrows in button
-  labels. Chevrons only for list-row navigation.
+- Every icon has a visible label next to it or an accessible name. No emoji
+  in UI chrome. No Sparkles. No arrows in button labels. Carets only for
+  list-row navigation.
 
 ## Layout
 
