@@ -114,6 +114,28 @@ svg {
   outline-offset: 2px;
 }
 
+/* Text links: an underline sweeps in from the left on hover or focus. */
+.sweep-link {
+  position: relative;
+  text-decoration: none;
+}
+.sweep-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+}
+.sweep-link:hover::after,
+.sweep-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
 /* Sticky tab bar: one of the two places where backdrop blur is allowed. */
 .glass-nav {
   background: var(--color-bg);

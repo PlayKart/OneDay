@@ -25,6 +25,8 @@ import { toast } from "react-hot-toast";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
 import { Button } from "../ui/Button";
+import { useMagnetic } from "../../hooks/useMagnetic";
+import { Reveal } from "../landing/LandingEffects";
 
 const FAQS = [
   {
@@ -69,6 +71,9 @@ interface LandingScreenProps {
 }
 
 export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
+  const headlineMag = useMagnetic<HTMLDivElement>(0.08);
+  const startMag = useMagnetic<HTMLButtonElement>(0.25);
+  const finalStartMag = useMagnetic<HTMLButtonElement>(0.25);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -103,7 +108,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     let nextDays: string[];
     if (isSelected) {
       if (selectedDays.length === 1) {
-        toast("A routine requires at least one active day.", { icon: "ℹ️" });
+        toast("A routine requires at least one active day.");
         return;
       }
       nextDays = selectedDays.filter((d) => d !== dayId);
@@ -443,6 +448,9 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
               {/* Main Hero Typography: OneDay. / Become Better. (Exact copy strictly preserved) */}
               <motion.div 
+                ref={headlineMag.ref}
+                style={{ x: headlineMag.x, y: headlineMag.y }}
+                {...headlineMag.handlers}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
@@ -473,16 +481,19 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 transition={{ duration: 0.6, delay: 0.24 }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 mb-14 sm:mb-20 w-full sm:w-auto"
               >
-                <button 
+                <motion.button 
+                  ref={startMag.ref}
+                  style={{ x: startMag.x, y: startMag.y }}
+                  {...startMag.handlers}
                   onClick={openAuthModal}
-                  className="w-full sm:w-auto bg-white text-black px-8 py-3.5 sm:px-9 sm:py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer shadow-[0_4px_24px_rgba(255,255,255,0.12)] flex items-center justify-center gap-2 group min-h-[48px]"
+                  className="w-full sm:w-auto bg-accent text-bg px-8 py-3.5 sm:px-9 sm:py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-accent/90 active:scale-[0.98] transition-colors cursor-pointer flex items-center justify-center gap-2 group min-h-[48px]"
                 >
                   <span>Start Your Journey</span>
                   <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                </motion.button>
                 <button 
                   onClick={() => scrollToSection("system")}
-                  className="w-full sm:w-auto text-neutral-400 hover:text-white px-6 py-3.5 sm:py-4 text-sm font-medium transition-colors cursor-pointer flex items-center justify-center rounded-full hover:bg-white/[0.04] min-h-[48px]"
+                  className="sweep-link w-full sm:w-auto text-neutral-400 hover:text-white px-6 py-3.5 sm:py-4 text-sm font-medium transition-colors cursor-pointer flex items-center justify-center rounded-full hover:bg-white/[0.04] min-h-[48px]"
                 >
                   Explore System
                 </button>
@@ -643,15 +654,21 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
                 
                 <div className="lg:col-span-5 space-y-4 sm:space-y-5 text-left">
-                  <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
-                    01 / Habit Architecture
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
-                    Schedules built for real life, not rigid perfection.
-                  </h2>
-                  <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-                    Configure routines to match your exact life cadence—daily, weekdays, or custom days. Rest days are preserved as intentional recovery, ensuring your metrics remain honest and useful.
-                  </p>
+                  <Reveal>
+                    <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
+                      01 / Habit Architecture
+                    </span>
+                  </Reveal>
+                  <Reveal delay={0.08}>
+                    <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                      Schedules built for real life, not rigid perfection.
+                    </h2>
+                  </Reveal>
+                  <Reveal delay={0.16}>
+                    <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
+                      Configure routines to match your exact life cadence—daily, weekdays, or custom days. Rest days are preserved as intentional recovery, ensuring your metrics remain honest and useful.
+                    </p>
+                  </Reveal>
                 </div>
 
                 <div className="lg:col-span-7 bg-[#0e0e12] border border-[#242429] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 text-left">
@@ -793,7 +810,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           }`}
                           title={`Day ${i + 1}`}
                         >
-                          {isFreeze ? "❄" : ""}
+                          {isFreeze ? <Snowflake size={12} aria-label="Frozen" /> : null}
                         </div>
                       );
                     })}
@@ -993,28 +1010,35 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
             {/* FINAL CTA SECTION */}
             <section className="py-24 md:py-36 px-6 md:px-12 max-w-5xl mx-auto border-t border-white/[0.06] text-center">
               <div className="space-y-6 max-w-2xl mx-auto">
-                <h2 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
-                  Start with one day.
-                </h2>
-                <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
-                  You do not need to solve your entire life today. You only need to show up once.
-                </p>
-                <div className="pt-4">
-                  <button 
+                <Reveal>
+                  <h2 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
+                    Start with one day.
+                  </h2>
+                </Reveal>
+                <Reveal delay={0.1}>
+                  <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
+                    You do not need to solve your entire life today. You only need to show up once.
+                  </p>
+                </Reveal>
+                <Reveal delay={0.2} className="pt-4">
+                  <motion.button 
+                    ref={finalStartMag.ref}
+                    style={{ x: finalStartMag.x, y: finalStartMag.y }}
+                    {...finalStartMag.handlers}
                     onClick={openAuthModal}
-                    className="bg-white text-black px-9 py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer shadow-xl shadow-white/5 inline-flex items-center gap-2.5"
+                    className="bg-accent text-bg px-9 py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-accent/90 active:scale-[0.98] transition-colors cursor-pointer inline-flex items-center gap-2.5 min-h-[48px]"
                   >
                     <span>Start Your Journey</span>
                     <ArrowRight size={16} />
-                  </button>
-                </div>
+                  </motion.button>
+                </Reveal>
               </div>
             </section>
 
           </main>
 
           {/* FOOTER */}
-          <footer className="py-12 border-t border-white/[0.08] bg-black text-xs text-zinc-500">
+          <footer className="py-12 border-t border-white/[0.08] bg-bg text-xs text-zinc-500">
             <nav
               aria-label="Footer"
               className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left"
@@ -1041,20 +1065,20 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 <a
                   href={ONEDAY_CONTACT.emailMailto}
                   aria-label={`Email OneDay at ${ONEDAY_CONTACT.email}`}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-white transition-colors underline decoration-white/20 underline-offset-4 hover:decoration-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center gap-1.5 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
                   <Mail size={14} aria-hidden="true" />
                   <span>{ONEDAY_CONTACT.email}</span>
                 </a>
                 <a
                   href="/privacy"
-                  className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
                   Privacy
                 </a>
                 <a
                   href="/terms"
-                  className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
                 >
                   Terms
                 </a>

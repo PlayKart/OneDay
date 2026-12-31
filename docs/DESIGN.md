@@ -273,6 +273,11 @@ No other hues.
 - No entrance fade-slide per section, no hover scale, no looping or animated
   arrows.
 - Respect reduced motion.
+- Landing page: scroll reveals rise in with a small stagger (`Reveal`), text
+  links use an underline sweep (`.sweep-link`), and the primary start button
+  and hero headline pull slightly toward the pointer. The magnetic pull runs
+  only on fine-pointer devices and never under reduced motion
+  (`src/hooks/useMagnetic.ts`).
 - Exception: the first-run onboarding flow is a crafted setup moment. It may
   use one shared spring for screen transitions (forward and back feel different
   directions), a staggered title-then-content entrance of about 300ms, a
