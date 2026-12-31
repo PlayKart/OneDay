@@ -136,6 +136,47 @@ completion, undo and starter-habit calls. Optional: `&habits=0|1|4|10`,
 `&lock=coach|habits`. Screenshots
 at 360px live in `docs/design-review/` (`today-*-360.png`).
 
+## Habits screen
+
+The Habits screen (`src/components/screens/HabitsScreen.tsx`) and the new
+habit screen (`src/components/CreateHabitModal.tsx`) use the dark tokens and
+Inter Tight. The bottom navigation is shared by every screen
+(`src/components/MainLayout.tsx`): Today, Habits, Coach, Settings, text-only,
+solid `#000000`, 1px top line, active tab in a `#1D1D1F` pill, safe-area aware,
+with content padding so it never covers a screen.
+
+- Header: "Your habits." in 40px weight 800 and a round 48px add button with
+the product tour target `data-tour="add-habit-btn"`. Below it is the
+Habits | Analytics switch.
+- One card per habit: name, schedule and difficulty, a Notes button, the
+current run number, and a Monday to Sunday strip from real completion history.
+Done is an accent fill, today not done is an accent ring, past scheduled and
+not done is grey, and not scheduled or upcoming is an outline.
+- Tapping a card opens the edit modal with delete. Today's circle completes or
+undoes the habit with the existing undo confirmation, saving spinner, error
+line and frozen lock. Notes opens the note panel.
+- Frozen: no freeze controls on this screen. Only one quiet line says habits
+are paused, with a Settings link. The lock on completion stays.
+- Analytics: done this week with a 7-day chart, longest run from the backend
+longest streak, strongest weekday, and 30-day consistency per habit counting
+only scheduled days and days since the habit was created. New users with no
+completions see a plain "No analytics yet" state. The existing detailed trends
+view stays under "Detailed trends".
+- Note panel (`src/components/NotePanel.tsx`): grows out of the Notes button
+into the middle half of the screen (25% to 75%), dims the rest, about 400ms
+soft spring, fades only under reduced motion. Shows habit name, note, Edit (or
+Add note when empty) and Close. Closes on backdrop tap, Escape and Android
+Back. Focus is trapped and returned to the trigger; long notes scroll inside.
+- New habit screen: Cancel, "What will you do?" name field with accent line,
+How often (Every day, Weekdays, Weekends, My days), How hard (Easy, Medium,
+Hard, Elite with XP), Why this matters, and "Start this habit". Icon, category
+and colour stay under "Icon and category". Validation and the addHabit API
+call are unchanged.
+- `harness/habits.html?state=default|empty|frozen|analytics` renders the real
+screen and reports overflow. Add `&panel=note|note-empty|new|analytics` to open
+a panel or tab, and `&mock=1` for mocked API calls. Screenshots at 360px live
+in `docs/design-review/` (`habits-*-360.png`).
+
 ## App opening
 
 The app-opening animation (`src/components/AppOpeningLoader.tsx`) plays once

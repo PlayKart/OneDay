@@ -1,18 +1,36 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
-import { X, Calendar, Flag, AlignLeft, Check } from "lucide-react";
 import { useStore } from "../store/useStore";
-import { toCanonicalDifficulty } from "../utils";
+import { toCanonicalDifficulty, getXpForDifficulty } from "../utils";
 import { HabitIconPicker } from "./HabitIconPicker";
 import { toast } from "react-hot-toast";
-import { HABIT_ICONS, SPORTS_OPTIONS, STUDIES_OPTIONS } from "../lib/habitIcons";
-import { Button, IconButton } from "./ui";
-
+import { Button } from "./ui";
 
 interface CreateHabitModalProps {
   onClose: () => void;
 }
+
+const REPEAT_OPTIONS: Array<{
+  id: "every_day" | "weekdays" | "weekends" | "custom_days";
+  label: string;
+}> = [
+  { id: "every_day", label: "Every day" },
+  { id: "weekdays", label: "Weekdays" },
+  { id: "weekends", label: "Weekends" },
+  { id: "custom_days", label: "My days" },
+];
+
+const DIFFICULTY_OPTIONS = ["Easy", "Medium", "Hard", "Elite"] as const;
+
+const DAYS_OF_WEEK = [
+  { id: "Mon", label: "M", name: "Monday" },
+  { id: "Tue", label: "T", name: "Tuesday" },
+  { id: "Wed", label: "W", name: "Wednesday" },
+  { id: "Thu", label: "T", name: "Thursday" },
+  { id: "Fri", label: "F", name: "Friday" },
+  { id: "Sat", label: "S", name: "Saturday" },
+  { id: "Sun", label: "S", name: "Sunday" },
+];
 
 export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
   const { addHabit } = useStore();
@@ -32,8 +50,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
     return () => setMounted(false);
   }, []);
 
-  // Mobile/keyboard ergonomics: Escape closes the sheet and background scroll is
-  // locked while it is open (prevents the page moving behind the sheet on iOS).
+  // Escape closes the screen and background scroll is locked while it is open.
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -50,21 +67,9 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
     };
   }, [onClose]);
 
-  const daysOfWeek = [
-    { id: "Mon", label: "M" },
-    { id: "Tue", label: "T" },
-    { id: "Wed", label: "W" },
-    { id: "Thu", label: "T" },
-    { id: "Fri", label: "F" },
-    { id: "Sat", label: "S" },
-    { id: "Sun", label: "S" }
-  ];
-
   const handleToggleDay = (day: string) => {
-    setCustomDays(prev => 
-      prev.includes(day) 
-        ? prev.filter(d => d !== day)
-        : [...prev, day]
+    setCustomDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
 
@@ -91,7 +96,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
       notes: notes.trim(),
       icon: selectedIcon,
       category: category,
-      color: selectedColor
+      color: selectedColor,
     };
 
     setIsSubmitting(true);
@@ -102,10 +107,11 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
       onClose();
     } catch (err: any) {
       console.error("Failed to create habit:", err);
-      const errorMessage = err?.response?.data?.error 
-        || err?.response?.data?.message 
-        || err?.message 
-        || "Failed to create habit";
+      const errorMessage =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to create habit";
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -113,192 +119,166 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
   };
 
   const content = (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      
-      <motion.form
-        onSubmit={handleSave}
-        initial={{ y: "100%", opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: "100%", opacity: 0 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg bg-[#111111] border border-[#292929] rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl flex flex-col max-h-[85dvh]"
-      >
-        {/* Native sheet drag handle */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
-
-        <div className="flex justify-between items-center mb-4 shrink-0">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">New Habit</h2>
-          </div>
-          <IconButton
+    <div className="fixed inset-0 z-[100] flex flex-col bg-bg text-text">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+        <div className="mx-auto w-full max-w-[560px] px-[22px] pb-8 pt-5">
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={onClose}
-            aria-label="Close create habit modal"
-            className="text-neutral-400 hover:text-white"
+            className="inline-flex min-h-11 items-center rounded-control text-15 text-secondary transition-colors duration-200 ease-out hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <X size={18} aria-hidden="true" />
-          </IconButton>
-        </div>
+            Cancel
+          </button>
 
-        <div className="overflow-y-auto space-y-6 pb-8 scrollbar-hide flex-1">
-           {/* Name */}
-           <div>
-             <input 
-               type="text" 
-               placeholder="What do you want to build?"
-               aria-label="Habit name"
-               value={name}
-               onChange={(e) => setName(e.target.value)}
-               className="w-full bg-transparent border-b border-white/10 p-2 text-2xl font-bold text-white focus:outline-none focus:border-white/40 placeholder-slate-600 transition-colors"
-               autoFocus
-             />
-           </div>
+          <form id="create-habit-form" onSubmit={handleSave} className="mt-2">
+            <label htmlFor="create-habit-name" className="block text-15 text-secondary">
+              What will you do?
+            </label>
+            <input
+              id="create-habit-name"
+              type="text"
+              placeholder="Read 2 pages"
+              aria-label="Habit name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full border-b-2 border-accent bg-transparent pb-2 text-40 font-heavy leading-tight text-text placeholder:text-secondary/50 focus:outline-none"
+              autoFocus
+            />
 
-           {/* Habit Icon & Category Picker */}
-           <HabitIconPicker
-             selectedIcon={selectedIcon}
-             selectedColor={selectedColor}
-             selectedCategory={category}
-             onSelectIcon={setSelectedIcon}
-             onSelectColor={setSelectedColor}
-             onSelectCategory={setCategory}
-           />
+            <section className="mt-7">
+              <h2 className="text-15 text-secondary">How often</h2>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                {REPEAT_OPTIONS.map((option) => {
+                  const isSelected = repeatType === option.id;
+                  return (
+                    <button
+                      type="button"
+                      key={option.id}
+                      onClick={() => setRepeatType(option.id)}
+                      aria-pressed={isSelected}
+                      className={`min-h-12 rounded-card px-3 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        isSelected
+                          ? "bg-text text-surface"
+                          : "border border-line bg-surface text-text hover:bg-hover"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-           {/* Repeat Schedule */}
-           <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
-               <Calendar size={16} aria-hidden="true" />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Repeat</span>
-             </div>
-             
-             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-               {(["every_day", "weekdays", "weekends", "custom_days"] as const).map(type => (
-                 <button
-                   type="button"
-                   key={type}
-                   onClick={() => setRepeatType(type)}
-                   aria-pressed={repeatType === type}
-                   className={`p-3 rounded-xl border text-xs font-bold transition-all ${
-                     repeatType === type
-                       ? 'bg-white text-black border-white'
-                       : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:border-white/20'
-                   }`}
-                 >
-                   {type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                 </button>
-               ))}
-             </div>
+              {repeatType === "custom_days" && (
+                <div className="mt-3 flex justify-between gap-2">
+                  {DAYS_OF_WEEK.map(({ id, label, name: dayName }) => {
+                    const isSelected = customDays.includes(id);
+                    return (
+                      <button
+                        type="button"
+                        key={id}
+                        onClick={() => handleToggleDay(id)}
+                        aria-label={`Toggle ${dayName}`}
+                        aria-pressed={isSelected}
+                        className={`flex aspect-square flex-1 items-center justify-center rounded-full text-13 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          isSelected
+                            ? "bg-text text-surface"
+                            : "border border-line bg-surface text-secondary hover:bg-hover"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
 
-             {repeatType === "custom_days" && (
-               <motion.div 
-                 initial={{ opacity: 0, height: 0 }}
-                 animate={{ opacity: 1, height: "auto" }}
-                 className="flex justify-between gap-2 pt-2"
-               >
-                 {daysOfWeek.map(({ id, label }) => {
-                   const isSelected = customDays.includes(id);
-                   return (
-                     <button
-                       type="button"
-                       key={id}
-                       onClick={() => handleToggleDay(id)}
-                       aria-label={`Toggle ${id}`}
-                       aria-pressed={isSelected}
-                       className={`flex-1 aspect-square rounded-full flex items-center justify-center text-xs font-bold border transition-all ${
-                         isSelected 
-                           ? 'bg-white text-black border-white' 
-                           : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
-                       }`}
-                     >
-                       {label}
-                     </button>
-                   );
-                 })}
-               </motion.div>
-             )}
-           </div>
-
-           {/* Difficulty level */}
-           <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
-               <Flag size={16} />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Difficulty</span>
-             </div>
-             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { level: "Easy", xp: "+20 XP", badgeBg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" },
-                  { level: "Medium", xp: "+40 XP", badgeBg: "bg-blue-500/10 border-blue-500/30 text-blue-400" },
-                  { level: "Hard", xp: "+60 XP", badgeBg: "bg-amber-500/10 border-amber-500/30 text-amber-400" },
-                  { level: "Elite", xp: "+80 XP", badgeBg: "bg-red-500/10 border-red-500/30 text-red-400" },
-                ].map(({ level, xp, badgeBg }) => {
+            <section className="mt-7">
+              <h2 className="text-15 text-secondary">How hard is it for you</h2>
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                {DIFFICULTY_OPTIONS.map((level) => {
                   const isSelected = difficulty === level;
                   return (
                     <button
                       type="button"
                       key={level}
                       onClick={() => setDifficulty(level)}
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-bold transition-all ${
+                      aria-pressed={isSelected}
+                      className={`min-h-12 rounded-card px-1 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isSelected
-                          ? 'bg-white/15 text-white border-white/40 shadow-md'
-                          : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
+                          ? "bg-text text-surface"
+                          : "border border-line bg-surface text-text hover:bg-hover"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
-                        <span>{level}</span>
-                      </div>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full border ${badgeBg}`}>
-                        {xp}
-                      </span>
+                      {level}
                     </button>
                   );
                 })}
-             </div>
-           </div>
+              </div>
+              <p className="mt-2 text-14 text-secondary">
+                Earns {getXpForDifficulty(difficulty)} XP each time.
+              </p>
+            </section>
 
-           {/* Notes */}
-           <div className="space-y-3">
-             <div className="flex items-center gap-2 text-slate-400">
-               <AlignLeft size={16} />
-               <span className="text-[10px] uppercase tracking-widest font-bold">Notes</span>
-             </div>
-             <textarea 
-               placeholder="Why are you doing this?"
-               value={notes}
-               onChange={(e) => setNotes(e.target.value)}
-               rows={3}
-               className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-white/30 placeholder-slate-600 resize-none transition-colors"
-             />
-           </div>
+            <section className="mt-7">
+              <label htmlFor="create-habit-why" className="block text-15 text-secondary">
+                Why this matters
+              </label>
+              <textarea
+                id="create-habit-why"
+                placeholder="So I finish one book a month."
+                aria-label="Why this matters"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+                className="mt-3 w-full resize-none rounded-card border border-line bg-surface p-4 text-15 text-text placeholder:text-secondary focus:border-accent focus:outline-none"
+              />
+            </section>
+
+            <details className="mt-7 rounded-card border border-line bg-surface">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-15 font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                Icon and category
+              </summary>
+              <div className="px-4 pb-4">
+                <p className="mb-3 text-13 text-secondary">
+                  Optional. Pick an icon, category and colour for this habit.
+                </p>
+                <HabitIconPicker
+                  selectedIcon={selectedIcon}
+                  selectedColor={selectedColor}
+                  selectedCategory={category}
+                  onSelectIcon={setSelectedIcon}
+                  onSelectColor={setSelectedColor}
+                  onSelectCategory={setCategory}
+                />
+              </div>
+            </details>
+          </form>
         </div>
+      </div>
 
-        <div className="mt-4 shrink-0 pt-4 border-t border-[#292929] pb-8 sm:pb-0">
-          <Button 
+      <div className="shrink-0 border-t border-line bg-bg px-[22px] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+        <div className="mx-auto w-full max-w-[560px]">
+          <Button
             type="submit"
+            form="create-habit-form"
             variant="primary"
             size="lg"
             fullWidth
             onClick={handleSave}
             disabled={isSubmitting}
             isLoading={isSubmitting}
-            leftIcon={<Check size={18} />}
+            className="h-14 rounded-full text-17 font-heavy"
           >
-            Save System
+            Start this habit
           </Button>
         </div>
-      </motion.form>
+      </div>
     </div>
   );
 
   if (!mounted) return null;
   return createPortal(content, document.body);
 }
+
+export default CreateHabitModal;

@@ -13,9 +13,11 @@ import { Button, IconButton } from "./ui";
 interface EditHabitModalProps {
   habit: Habit;
   onClose: () => void;
+  /** When true, scroll to and focus the notes field after the modal opens. */
+  initialFocusNotes?: boolean;
 }
 
-export function EditHabitModal({ habit, onClose }: EditHabitModalProps) {
+export function EditHabitModal({ habit, onClose, initialFocusNotes = false }: EditHabitModalProps) {
   const { editHabit, deleteHabit, resetHabitEditorState } = useStore();
   const [name, setName] = useState(habit.name || "");
 
@@ -44,6 +46,7 @@ export function EditHabitModal({ habit, onClose }: EditHabitModalProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isLoadingBackendHabit, setIsLoadingBackendHabit] = useState(true);
+  const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Clear stale state on mount and unmount
   useEffect(() => {
@@ -109,6 +112,18 @@ export function EditHabitModal({ habit, onClose }: EditHabitModalProps) {
     setMounted(true);
     return () => setMounted(false);
   }, []);
+
+  // The note panel's Edit and Add note actions open this modal at notes.
+  useEffect(() => {
+    if (!mounted || !initialFocusNotes) return;
+    const timer = window.setTimeout(() => {
+      const field = notesTextareaRef.current;
+      if (!field) return;
+      field.scrollIntoView({ block: "center" });
+      field.focus();
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [mounted, initialFocusNotes]);
 
   const daysOfWeek = [
     { id: "Mon", label: "M" },
@@ -403,6 +418,7 @@ export function EditHabitModal({ habit, onClose }: EditHabitModalProps) {
                <span className="text-[10px] uppercase tracking-widest font-bold">Notes</span>
              </div>
              <textarea 
+               ref={notesTextareaRef}
                placeholder="Why are you doing this?"
                value={notes}
                onChange={(e) => setNotes(e.target.value)}
