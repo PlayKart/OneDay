@@ -48,7 +48,7 @@ interface ShareCardTheme {
 
 const THEMES: Record<ShareTemplateId, ShareCardTheme> = {
   signature: {
-    background: "#050505",
+    background: "#08090B",
     accent: "#F7B733",
     surface: "rgba(255,255,255,0.06)",
     surfaceBorder: "rgba(255,255,255,0.12)",
@@ -57,8 +57,8 @@ const THEMES: Record<ShareTemplateId, ShareCardTheme> = {
     glow: "radial-gradient(closest-side, rgba(247,183,51,0.20), rgba(247,183,51,0) 70%)",
   },
   monochrome: {
-    background: "#000000",
-    accent: "#FFFFFF",
+    background: "#08090B",
+    accent: "#F5F3EF",
     surface: "rgba(255,255,255,0.07)",
     surfaceBorder: "rgba(255,255,255,0.22)",
     muted: "rgba(255,255,255,0.62)",

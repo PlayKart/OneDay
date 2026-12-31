@@ -170,7 +170,7 @@ export function LegalDocumentView({ doc, icon, onBack }: LegalDocumentViewProps)
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="min-h-screen bg-[#000000] text-white font-sans selection:bg-white/30 px-6 py-20 md:py-28 flex flex-col items-center"
+      className="min-h-screen bg-bg text-text font-sans selection:bg-white/30 px-6 py-20 md:py-28 flex flex-col items-center"
     >
       <main className="max-w-6xl w-full space-y-10">
         {/* Back Button */}

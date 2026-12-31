@@ -96,7 +96,7 @@ export function MonolithLogo({
           {/* Outer clean white boundary */}
           <rect x="10" y="10" width="980" height="980" rx="234" fill="#ffffff" stroke="#ffffff" stroke-width="6" />
           {/* Black squircle core */}
-          <rect x="36" y="36" width="928" height="928" rx="208" fill="#000000" />
+          <rect x="36" y="36" width="928" height="928" rx="208" fill="#08090B" />
           {/* Official white monolith "I" symbol */}
           <path d="M 433.5 217.3 L 542.7 217.3 L 576.4 256.0 L 576.4 795.6 L 433.5 795.6 Z" fill="#ffffff" />
         </svg>

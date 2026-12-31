@@ -158,7 +158,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                       aria-pressed={isSelected}
                       className={`min-h-12 rounded-card px-3 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isSelected
-                          ? "bg-text text-surface"
+                          ? "bg-accent text-bg"
                           : "border border-line bg-surface text-text hover:bg-hover"
                       }`}
                     >
@@ -181,7 +181,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                         aria-pressed={isSelected}
                         className={`flex aspect-square flex-1 items-center justify-center rounded-full text-13 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           isSelected
-                            ? "bg-text text-surface"
+                            ? "bg-accent text-bg"
                             : "border border-line bg-surface text-secondary hover:bg-hover"
                         }`}
                       >
@@ -206,7 +206,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                       aria-pressed={isSelected}
                       className={`min-h-12 rounded-card px-1 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isSelected
-                          ? "bg-text text-surface"
+                          ? "bg-accent text-bg"
                           : "border border-line bg-surface text-text hover:bg-hover"
                       }`}
                     >

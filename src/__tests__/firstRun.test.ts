@@ -47,11 +47,11 @@ describe("First-run screens use the dark system", () => {
   });
 
   it("keeps the dark palette in @theme", () => {
-    assert.match(css, /--color-bg: #000000;/);
-    assert.match(css, /--color-surface: #1D1D1F;/);
-    assert.match(css, /--color-text: #F5F5F7;/);
-    assert.match(css, /--color-secondary: #AAAAAA;/);
-    assert.match(css, /--color-accent: #007AFF;/);
+    assert.match(css, /--color-bg: #08090B;/);
+    assert.match(css, /--color-surface: rgba\(245, 243, 239, 0\.06\);/);
+    assert.match(css, /--color-text: #F5F3EF;/);
+    assert.match(css, /--color-secondary: rgba\(245, 243, 239, 0\.64\);/);
+    assert.match(css, /--color-accent: #FFC900;/);
   });
 
   it("has no light color overrides left", () => {
@@ -74,7 +74,7 @@ describe("First-run screens use the dark system", () => {
   });
 
   it("uses the shared Button style, not a light pill", () => {
-    assert.match(button, /primary: "bg-text text-surface hover:bg-text\/90 active:bg-text\/80"/);
+    assert.match(button, /primary: "bg-accent text-bg hover:bg-accent\/90 active:bg-accent\/80"/);
     assert.match(button, /secondary: "bg-surface text-text border border-line hover:bg-hover active:bg-hover"/);
     for (const [name, file] of firstRunScreens) {
       assert.doesNotMatch(file, /ol-primary/, name);
@@ -140,7 +140,7 @@ describe("First-run layout", () => {
 
   it("dims the page behind the sign-in sheet", () => {
     assert.match(landing, /className="ol-scrim absolute inset-0 backdrop-blur-md"/);
-    assert.match(css, /\.ol-firstrun \.ol-scrim \{\n  background: rgba\(0, 0, 0, 0\.6\);/);
+    assert.match(css, /\.ol-firstrun \.ol-scrim \{\n  background: rgba\(8, 9, 11, 0\.72\);/);
   });
 
   it("hides the page scrollbar while the sign-in sheet is open", () => {
@@ -152,8 +152,8 @@ describe("First-run layout", () => {
 
 describe("Logo and progress", () => {
   it("keeps a black tile with a white rim, so it reads on the dark page", () => {
-    assert.match(tokens, /tile: "#000000"/);
-    assert.match(tokens, /rim: "#FFFFFF"/);
+    assert.match(tokens, /tile: "#08090B"/);
+    assert.match(tokens, /rim: "#F5F3EF"/);
     assert.match(logo, /rx="23" fill=\{iconColors\.rim\}/);
     assert.match(logo, /rx="20"\s+fill=\{iconColors\.tile\}/);
     // No dark drop shadow: on a black page only the rim separates the tile.
