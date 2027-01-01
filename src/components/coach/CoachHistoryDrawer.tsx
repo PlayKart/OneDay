@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChatSession, User } from "../../types";
-import { AICoachIcon } from "../AICoachIcon";
+import { LogoBar } from "../MonolithLogo";
 import { FloatingField } from "../ui/FloatingField";
 import {
   cleanCoachTitle,
@@ -145,7 +145,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                 : "bg-text/[0.03] text-text group-hover:text-text border border-line/[0.05]"
             }`}
           >
-            <AICoachIcon size={12} active={isActive} />
+            <LogoBar size={12} className={isActive ? "text-text" : "text-secondary"} />
           </div>
 
           {isEditing ? (
@@ -164,7 +164,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
               onClick={(e) => e.stopPropagation()}
               autoFocus
               className="min-w-0 flex-1"
-              inputClassName="min-h-[40px] py-1 text-13"
+              inputClassName="min-h-[44px] pb-1 pt-4 text-13"
             />
           ) : (
             <div className="min-w-0 flex-1">

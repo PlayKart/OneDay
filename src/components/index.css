@@ -185,6 +185,16 @@ svg {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Keyboard hints show only on devices with a fine pointer and hover. */
+.keyboard-hint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .keyboard-hint {
+    display: inline;
+  }
+}
+
 /* ------------------------------------------------------------------------
    First-run screens. The login dialog, the onboarding steps, the transition
    and finish moments, and the child-side parental screens use the dark system
