@@ -19,6 +19,24 @@ import { syncService } from "../src/services/syncService";
 
 const params = new URLSearchParams(window.location.search);
 const screen = params.get("screen") || "settings";
+const state = params.get("state") || "empty";
+const thinkingMessages = [
+  {
+    id: "user-demo",
+    sessionId: "demo-session",
+    role: "user" as const,
+    content: "Help me plan my morning.",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: "assistant-demo",
+    sessionId: "demo-session",
+    role: "assistant" as const,
+    content: "...",
+    createdAt: new Date().toISOString(),
+    isStreaming: true,
+  },
+];
 
 const baseUser = {
   id: "demo-user",
@@ -84,9 +102,10 @@ useStore.setState({
   loading: false,
   profileSynced: true,
   backendError: null,
-  chatSessions: [],
-  chatMessages: [],
-  activeChatId: null,
+  chatSessions: state === "thinking" ? [{ id: "demo-session", title: "Morning plan", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }] : [],
+  chatMessages: state === "thinking" ? thinkingMessages : [],
+  activeChatId: state === "thinking" ? "demo-session" : null,
+  chatLoading: state === "thinking",
   sessionsLoading: false,
   activeTab: screen === "coach" ? "coach" : screen === "settings" ? "settings" : "dashboard",
 } as any);

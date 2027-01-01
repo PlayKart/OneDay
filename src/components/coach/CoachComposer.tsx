@@ -4,10 +4,8 @@ import React, { useState, useRef, useEffect } from "react";
 import {
   ArrowUp,
   CircleNotch,
-  Star,
 } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
-import { FloatingField } from "../ui/FloatingField";
 import { Habit } from "../../types";
 import { getFollowUpChips } from "../../utils/coachUtils";
 
@@ -99,7 +97,7 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
   return (
     <div className="w-full shrink-0 border-t border-line/[0.08] bg-surface/95 backdrop-blur-xl pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 select-none">
       <div className="max-w-3xl mx-auto px-3 sm:px-4">
-        {/* Context-aware follow-up chips (shown when active conversation has messages) */}
+        {/* Plain follow-up suggestion chips in active conversations */}
         <AnimatePresence>
           {hasMessages && !loading && (
             <motion.div
@@ -108,15 +106,11 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
               exit={{ opacity: 0, y: 4 }}
               className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide py-0.5"
             >
-              <div className="flex items-center gap-1 text-[10px] text-secondary font-mono  shrink-0 pl-0.5">
-                <Star size={11} aria-hidden="true" className="text-text" />
-                <span>Next:</span>
-              </div>
               {chips.map((chip, i) => (
                 <button
                   key={i}
                   onClick={() => handleChipClick(chip.text)}
-                  className="px-2.5 py-1 rounded-full bg-text/[0.04] hover:bg-text/[0.09] border border-line/[0.08] hover:border-line text-[11px] font-medium text-text hover:text-text transition-all whitespace-nowrap shrink-0 active:scale-95 cursor-pointer "
+                  className="px-2.5 py-1 rounded-full bg-text/[0.04] hover:bg-text/[0.09] border border-line/[0.08] hover:border-line text-[11px] font-medium text-text hover:text-text transition-all whitespace-nowrap shrink-0 active:scale-95 cursor-pointer"
                 >
                   {chip.label}
                 </button>
@@ -125,20 +119,18 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Input Bar Card */}
-        <div className="relative flex items-end gap-2 bg-surface border border-line/[0.12] focus-within:border-line rounded-2xl p-1.5 sm:p-2 transition-all ">
-          <FloatingField
-            label="Message your OneDay Coach"
-            multiline
+        {/* Input Bar Card: one border, one placeholder, no floating label */}
+        <div className="relative flex items-center gap-2 bg-surface border border-line/[0.12] focus-within:border-line rounded-2xl p-1 sm:p-1.5 transition-all">
+          <textarea
+            ref={textareaRef}
             rows={1}
             value={inputText}
-            onChange={setInputText}
+            onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={loading}
-            placeholder="Message your OneDay Coach..."
-            textareaRef={textareaRef}
-            className="min-w-0 flex-1"
-            textareaClassName="min-h-[40px] py-2 text-13 leading-relaxed max-h-36"
+            placeholder="Message your coach"
+            aria-label="Message your coach"
+            className="block min-w-0 flex-1 resize-none bg-transparent min-h-[40px] py-2 pl-3 pr-1 max-h-36 text-13 leading-[24px] text-text placeholder:text-secondary outline-none select-text disabled:opacity-50"
           />
 
           {/* Send Button */}
@@ -148,7 +140,7 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
             whileTap={{ scale: 0.92 }}
             className={`w-8.5 h-8.5 rounded-xl flex items-center justify-center transition-all shrink-0 cursor-pointer ${
               canSend
-                ? "bg-text text-bg  hover:bg-text"
+                ? "bg-text text-bg hover:bg-text"
                 : "bg-text/[0.05] text-secondary border border-line/[0.05] cursor-not-allowed"
             }`}
             aria-label="Send message"
@@ -161,10 +153,9 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
           </motion.button>
         </div>
 
-        {/* Footer Disclaimer */}
-        <div className="flex items-center justify-between px-1.5 pt-1.5 text-[9px] sm:text-[10px] text-secondary font-medium">
-          <span>Enter to send, Shift+Enter for new line</span>
-          <span className="font-mono text-text">OneDay Coach v2.5</span>
+        {/* Footer hint: keyboard only */}
+        <div className="flex items-center justify-end px-1.5 pt-1.5 text-[9px] sm:text-[10px] text-secondary font-medium">
+          <span className="keyboard-hint">Enter to send, Shift+Enter for new line</span>
         </div>
       </div>
     </div>

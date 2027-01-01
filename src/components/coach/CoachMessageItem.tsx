@@ -7,7 +7,7 @@ import {
   ArrowClockwise,
 } from "@phosphor-icons/react";
 import { ChatMessage } from "../../types";
-import { AICoachAvatar } from "../AICoachIcon";
+import { LogoBar } from "../MonolithLogo";
 import { FloatingField } from "../ui/FloatingField";
 import { CoachMessageActions } from "./CoachMessageActions";
 import { parseCoachActionFromMessage } from "./actions/actionParser";
@@ -150,15 +150,15 @@ export const CoachMessageItem: React.FC<CoachMessageItemProps> = ({
   return (
     <MessageItemErrorBoundary fallbackText={rawContent}>
       <div className="flex items-start gap-2.5 sm:gap-3.5 w-full max-w-3xl mx-auto px-2 sm:px-4 py-2.5 group select-text">
-        {/* Avatar */}
-        <div className="shrink-0 mt-0.5">
-          <AICoachAvatar size="md" active={!isError} />
+        {/* Logo bar */}
+        <div className="shrink-0 mt-1">
+          <LogoBar size={18} className={isError ? "text-secondary" : "text-white"} />
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Header line - Clean, no visible timestamp */}
           <div className="flex items-center gap-2 mb-1.5 px-0.5">
-            <span className="text-[10px] font-heavy   text-text font-mono">
+            <span className="text-13 font-medium text-text">
               OneDay Coach
             </span>
           </div>

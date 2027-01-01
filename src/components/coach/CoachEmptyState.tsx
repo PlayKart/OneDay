@@ -7,7 +7,6 @@ import {
   Fire,
   CheckCircle,
   WarningCircle,
-  Star,
   Lightning,
   Target,
   Shield,
@@ -117,9 +116,8 @@ export const CoachEmptyState: React.FC<CoachEmptyStateProps> = ({
         className="w-full space-y-2.5"
       >
         <div className="flex items-center justify-between px-1 mb-1">
-          <span className="text-[10px] font-bold   text-text font-mono flex items-center gap-1.5">
-            <Star size={11} className="text-text" />
-            Suggested Habits
+          <span className="text-[10px] font-bold text-text">
+            Suggestions
           </span>
           <span className="text-[10px] text-text font-medium">Tap to start</span>
         </div>
@@ -146,7 +144,7 @@ export const CoachEmptyState: React.FC<CoachEmptyStateProps> = ({
                     if (iconName === "Flame") return <Fire size={14} className="text-text shrink-0" />;
                     if (iconName === "Trophy") return <Trophy size={14} className="text-text shrink-0" />;
                     if (iconName === "Compass") return <Compass size={14} className="text-text shrink-0" />;
-                    return <Star size={14} className="text-text shrink-0" />;
+                    return <Compass size={14} className="text-text shrink-0" />;
                   })()}
                   <p className="text-xs font-bold text-text group-hover:text-text transition-colors ">
                     {item.label}
