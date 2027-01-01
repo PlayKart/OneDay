@@ -120,7 +120,7 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
         </AnimatePresence>
 
         {/* Input Bar Card: one border, one placeholder, no floating label */}
-        <div className="relative flex items-end gap-2 bg-surface border border-line/[0.12] focus-within:border-line rounded-2xl p-1.5 sm:p-2 transition-all">
+        <div className="relative flex items-center gap-2 bg-surface border border-line/[0.12] focus-within:border-line rounded-2xl p-1 sm:p-1.5 transition-all">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -130,7 +130,7 @@ export const CoachComposer: React.FC<CoachComposerProps> = ({
             disabled={loading}
             placeholder="Message your coach"
             aria-label="Message your coach"
-            className="block min-w-0 flex-1 resize-none bg-transparent min-h-[40px] py-2 max-h-36 text-13 leading-relaxed text-text placeholder:text-secondary outline-none select-text disabled:opacity-50"
+            className="block min-w-0 flex-1 resize-none bg-transparent min-h-[40px] py-2 pl-3 pr-1 max-h-36 text-13 leading-[24px] text-text placeholder:text-secondary outline-none select-text disabled:opacity-50"
           />
 
           {/* Send Button */}

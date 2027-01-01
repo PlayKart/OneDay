@@ -108,6 +108,25 @@ describe("Coach composer", () => {
     const source = readFileSync(join(SRC, "components/coach/CoachComposer.tsx"), "utf8");
     assert.equal(/\bStar\b/.test(source), false, "no star icon in suggestion chips");
     assert.ok(html.includes("keyboard-hint"), "keyboard hint is hidden on touch with CSS");
+    assert.ok(source.includes("items-center gap-2"), "the send button shares the text centre");
+    assert.ok(source.includes("pl-3"), "the composer has about 16px left padding");
+    assert.ok(source.includes("leading-[24px]"), "the placeholder sits at the vertical centre");
+  });
+
+  it("shows a plain Suggestions heading with Tap to start and no lone star", async () => {
+    const { CoachEmptyState } = await import("../components/coach/CoachEmptyState");
+    const html = renderToStaticMarkup(
+      React.createElement(CoachEmptyState, {
+        user: null,
+        habits: [],
+        onSelectPrompt: () => {},
+      })
+    );
+    assert.ok(html.includes("Suggestions"));
+    assert.ok(html.includes("Tap to start"));
+    assert.equal(html.includes("Suggested Habits"), false);
+    const source = readFileSync(join(SRC, "components/coach/CoachEmptyState.tsx"), "utf8");
+    assert.equal(/\bStar\b/.test(source), false, "the suggestion list has no star icon");
   });
 });
 
@@ -132,6 +151,7 @@ describe("Coach screen tidy-up", () => {
     assert.equal(html.includes("ONE DAY COACH"), false);
     assert.ok(html.includes(BAR_PATH), "logo bar replaces the sparkle avatar");
     assert.equal(html.includes(SPARKLE_PATH), false);
+    assert.ok(html.includes("text-white"), "the monolith bar is ultra white");
   });
 
   it("assistant message uses the logo bar and normal-case OneDay Coach", async () => {

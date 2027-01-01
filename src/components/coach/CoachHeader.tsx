@@ -77,7 +77,7 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
 
         {/* Coach Logo Bar */}
         <div className="flex shrink-0">
-          <LogoBar size={18} className={chatLoading ? "text-accent" : "text-text"} />
+          <LogoBar size={18} className={chatLoading ? "text-accent" : "text-white"} />
         </div>
 
         {/* Title and Status */}

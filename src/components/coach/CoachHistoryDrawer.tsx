@@ -145,7 +145,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                 : "bg-text/[0.03] text-text group-hover:text-text border border-line/[0.05]"
             }`}
           >
-            <LogoBar size={12} className={isActive ? "text-text" : "text-secondary"} />
+            <LogoBar size={12} className={isActive ? "text-white" : "text-secondary"} />
           </div>
 
           {isEditing ? (

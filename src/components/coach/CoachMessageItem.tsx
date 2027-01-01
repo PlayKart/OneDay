@@ -152,7 +152,7 @@ export const CoachMessageItem: React.FC<CoachMessageItemProps> = ({
       <div className="flex items-start gap-2.5 sm:gap-3.5 w-full max-w-3xl mx-auto px-2 sm:px-4 py-2.5 group select-text">
         {/* Logo bar */}
         <div className="shrink-0 mt-1">
-          <LogoBar size={18} className={isError ? "text-secondary" : "text-text"} />
+          <LogoBar size={18} className={isError ? "text-secondary" : "text-white"} />
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col">
