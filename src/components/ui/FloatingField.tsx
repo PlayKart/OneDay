@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useId } from "react";
 import { cn } from "../../lib/utils";
 
 export interface FloatingFieldProps {
@@ -25,7 +25,11 @@ export interface FloatingFieldProps {
   onClick?: React.MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;
 }
 
-/** A text field with a label that floats up into the border when filled or focused. */
+/**
+ * A text field with a plain label above it (8px gap).
+ * The label never moves, so it can never overlap the field, its border or the
+ * browser autofill background in any state.
+ */
 export function FloatingField({
   label,
   value,
@@ -51,75 +55,65 @@ export function FloatingField({
 }: FloatingFieldProps) {
   const generatedId = useId();
   const id = customId || generatedId;
-  const [focused, setFocused] = useState(false);
-  const floating = focused || value.length > 0;
 
   const shared = {
     id,
     name,
     value,
-    placeholder: floating ? placeholder : undefined,
+    placeholder,
     autoFocus,
     disabled,
     maxLength,
     onKeyDown,
     onClick,
-    "aria-label": label,
   };
 
   return (
-    <div className={cn("relative rounded-control border border-line bg-surface transition-colors duration-200 ease-out focus-within:border-accent", disabled && "opacity-50", className)}>
+    <div className={cn("w-full min-w-0", disabled && "opacity-50", className)}>
       <label
         htmlFor={id}
-        className={cn(
-          "pointer-events-none absolute left-4 z-10 origin-left bg-surface px-1 transition-all duration-200 ease-out",
-          floating
-            ? "top-0 -translate-y-1/2 text-13 font-medium text-secondary"
-            : "top-1/2 -translate-y-1/2 text-15 text-secondary"
-        )}
+        className="mb-2 block text-13 font-medium text-secondary"
       >
         {label}
       </label>
-      {multiline ? (
-        <textarea
-          {...shared}
-          ref={textareaRef}
-          rows={rows}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={(e) => {
-            setFocused(true);
-            e.currentTarget.scrollTop = 0;
-            onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFocused(false);
-            onBlur?.(e);
-          }}
-          className={cn(
-            "block min-h-[56px] w-full resize-none rounded-control bg-transparent px-4 pb-3 pt-5 text-15 leading-relaxed text-text outline-none select-text",
-            textareaClassName
-          )}
-        />
-      ) : (
-        <input
-          {...shared}
-          ref={inputRef}
-          type={type}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={(e) => {
-            setFocused(true);
-            onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFocused(false);
-            onBlur?.(e);
-          }}
-          className={cn(
-            "block min-h-[56px] w-full rounded-control bg-transparent px-4 pb-2 pt-5 text-17 text-text outline-none",
-            inputClassName
-          )}
-        />
-      )}
+      <div className="relative rounded-control border border-line bg-surface transition-colors duration-200 ease-out focus-within:border-accent">
+        {multiline ? (
+          <textarea
+            {...shared}
+            ref={textareaRef}
+            rows={rows}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={(e) => {
+              e.currentTarget.scrollTop = 0;
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              onBlur?.(e);
+            }}
+            className={cn(
+              "block min-h-[56px] w-full resize-none rounded-control bg-transparent px-4 py-3 text-15 leading-relaxed text-text outline-none select-text",
+              textareaClassName
+            )}
+          />
+        ) : (
+          <input
+            {...shared}
+            ref={inputRef}
+            type={type}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={(e) => {
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              onBlur?.(e);
+            }}
+            className={cn(
+              "block min-h-[48px] w-full rounded-control bg-transparent px-4 py-3 text-17 text-text outline-none",
+              inputClassName
+            )}
+          />
+        )}
+      </div>
     </div>
   );
 }
