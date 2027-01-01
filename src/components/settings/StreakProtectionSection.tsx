@@ -6,7 +6,6 @@ import {
   Check,
   CircleNotch,
   Lock,
-  ShieldCheck,
   Snowflake,
   Warning,
   X,
@@ -159,20 +158,6 @@ export function StreakProtectionSection() {
           </div>
         ) : (
           <div className="space-y-4 p-5">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line text-text">
-                <ShieldCheck size={22} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-15 font-medium text-text">Streak protection</h3>
-                <p className="mt-0.5 text-14 text-secondary">
-                  {streak <= 0
-                    ? "Streak protection needs an active streak to protect."
-                    : "Protect your streak when you need time away."}
-                </p>
-              </div>
-            </div>
-
             {streak <= 0 ? (
               <div className="rounded-control border border-line p-4 text-center">
                 <p className="text-15 font-medium text-text">No active streak to protect</p>

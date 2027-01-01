@@ -351,9 +351,9 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                           <CircleNotch size={16} weight="regular" className="animate-spin" />
                         ) : userFrozen ? (
                           <Lock size={14} weight="regular" />
-                        ) : (
+                        ) : isDone ? (
                           <Check size={16} weight="bold" />
-                        )}
+                        ) : null}
                       </motion.span>
 
                       <span className="min-w-0 flex-1">

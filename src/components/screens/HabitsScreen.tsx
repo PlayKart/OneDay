@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } fro
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   CircleNotch,
   DotsThree,
   PencilSimple,
@@ -84,15 +85,17 @@ function cellCircleClass(status: WeekCell["status"]): string {
   }
 }
 
-function StatusDot({ status, pending }: { status: WeekCell["status"]; pending?: boolean }) {
+export function StatusDot({ status, pending }: { status: WeekCell["status"]; pending?: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ease-out ${cellCircleClass(status)}`}
     >
-      {pending && (
+      {pending ? (
         <CircleNotch size={13} weight="regular" className="animate-spin text-text" aria-hidden="true" />
-      )}
+      ) : status === "done" ? (
+        <Check size={13} weight="bold" className="text-bg" aria-hidden="true" />
+      ) : null}
     </span>
   );
 }
@@ -272,35 +275,36 @@ function HabitCard({
               </span>
             </button>
 
-            <div className="flex shrink-0 items-start gap-3">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNotes(habit, e.currentTarget);
-                }}
-                aria-label={`Notes for ${habit.name}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-hover px-3.5 text-14 font-medium text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                Notes
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMore(habit, e.currentTarget);
-                }}
-                aria-label={`More actions for ${habit.name}`}
-                aria-haspopup="dialog"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-hover text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <DotsThree size={22} weight="bold" aria-hidden="true" />
-              </button>
-              <div className="flex flex-col items-end leading-none">
-                <span className="text-28 font-heavy tabular-nums leading-none text-text">{run}</span>
-                <span className="mt-1 text-13 text-secondary">{run === 1 ? "day" : "days"}</span>
-              </div>
+            <div className="flex shrink-0 flex-col items-end leading-none">
+              <span className="text-28 font-heavy tabular-nums leading-none text-text">{run}</span>
+              <span className="mt-1 text-13 text-secondary">{run === 1 ? "day" : "days"}</span>
             </div>
+          </div>
+
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onNotes(habit, e.currentTarget);
+              }}
+              aria-label={`Notes for ${habit.name}`}
+              className="inline-flex min-h-11 items-center rounded-full bg-hover px-3.5 text-14 font-medium text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Notes
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMore(habit, e.currentTarget);
+              }}
+              aria-label={`More actions for ${habit.name}`}
+              aria-haspopup="dialog"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-hover text-text transition-colors duration-200 ease-out hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <DotsThree size={22} weight="bold" aria-hidden="true" />
+            </button>
           </div>
 
           {completionError && (
