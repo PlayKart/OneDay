@@ -8,6 +8,8 @@ import { FloatingField, SaveButton, type SaveState } from "./ui";
 
 interface CreateHabitModalProps {
   onClose: () => void;
+  /** Shows an Example badge while the product tour runs on an empty account. */
+  tourExample?: boolean;
 }
 
 const REPEAT_OPTIONS: Array<{
@@ -32,7 +34,7 @@ const DAYS_OF_WEEK = [
   { id: "Sun", label: "S", name: "Sunday" },
 ];
 
-export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
+export function CreateHabitModal({ onClose, tourExample = false }: CreateHabitModalProps) {
   const { addHabit } = useStore();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<string>("Health & Fitness");
@@ -154,14 +156,21 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
           </button>
 
           <form id="create-habit-form" onSubmit={handleSave} className="mt-2">
-            <FloatingField
-              id="create-habit-name"
-              label="What will you do?"
-              placeholder="Read 2 pages"
-              value={name}
-              onChange={setName}
-              autoFocus
-            />
+            {tourExample && (
+              <span className="mb-3 inline-flex items-center rounded-full border border-accent px-2.5 py-1 text-13 font-medium text-accent">
+                Example
+              </span>
+            )}
+            <div data-tour="create-habit-name-field">
+              <FloatingField
+                id="create-habit-name"
+                label="What will you do?"
+                placeholder="Read 2 pages"
+                value={name}
+                onChange={setName}
+                autoFocus
+              />
+            </div>
 
             <section className="mt-7">
               <h2 className="text-15 text-secondary">How often</h2>

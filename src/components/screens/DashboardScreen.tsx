@@ -33,6 +33,7 @@ import { DEFAULT_QUOTE } from "../../constants";
 import { toast } from "react-hot-toast";
 import { isFeatureAllowed } from "../../utils/parentConsent";
 import { useParentalSnapshot } from "../parental/ParentalAccessContext";
+import { subscribeTourState, type TourStateDetail } from "../../utils/tourEvents";
 
 const CreateHabitModal = lazy(() =>
   import("../CreateHabitModal").then((m) => ({ default: m.CreateHabitModal }))
@@ -120,6 +121,10 @@ export function DashboardScreen() {
   const [addingStarter, setAddingStarter] = useState<string | null>(null);
   const [starterError, setStarterError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [tourState, setTourState] = useState<TourStateDetail>({ active: false, stepId: null, example: false });
+  const tourExample = tourState.active && tourState.example;
+
+  useEffect(() => subscribeTourState(setTourState), []);
 
   useEffect(() => {
     const elapsed = Math.round(performance.now());
@@ -298,7 +303,7 @@ export function DashboardScreen() {
       </header>
 
       <OpeningRevealBlock stage={1}>
-      <section aria-label="Greeting" className="min-w-0">
+      <section data-tour="today-greeting" aria-label="Greeting" className="min-w-0">
         <p className="mb-2 text-14 text-secondary">{today}</p>
         <h1 className="today-display min-w-0 text-text">
           <span className="today-greeting-line block whitespace-nowrap font-heavy">
@@ -429,6 +434,19 @@ export function DashboardScreen() {
               >
                 {isRetrying ? "Trying again" : "Try again"}
               </Button>
+            </div>
+          ) : stats.hasNoActiveHabits && tourExample ? (
+            <div className="space-y-3">
+              <div className="rounded-today bg-surface p-4 text-left">
+                <span className="inline-flex items-center rounded-full border border-accent px-2.5 py-1 text-13 font-medium text-accent">
+                  Example
+                </span>
+                <p className="mt-2 break-anywhere text-18 font-heavy leading-snug text-text">
+                  Read 2 pages
+                </p>
+                <p className="mt-0.5 text-14 text-secondary">Every day · Easy</p>
+              </div>
+              <p className="text-13 text-secondary">Example only. Nothing here is saved.</p>
             </div>
           ) : stats.hasNoActiveHabits ? (
             <div className="space-y-3">

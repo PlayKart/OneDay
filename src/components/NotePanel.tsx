@@ -18,6 +18,10 @@ export interface NotePanelHabit {
 export interface NotePanelProps {
   habit: NotePanelHabit;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
+  /** Shown when the panel holds tour example content. */
+  badge?: string;
+  /** Opens for the walkthrough: no history entry, Back and Escape stay with the tour. */
+  tourMode?: boolean;
   onClose: () => void;
   onEdit: (habit: NotePanelHabit, focusNotes: boolean) => void;
 }
@@ -34,7 +38,7 @@ function cleanNote(value: string | null | undefined): string {
   return value;
 }
 
-export function NotePanel({ habit, triggerRef, onClose, onEdit }: NotePanelProps) {
+export function NotePanel({ habit, triggerRef, badge, tourMode = false, onClose, onEdit }: NotePanelProps) {
   const reduceMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -96,25 +100,28 @@ export function NotePanel({ habit, triggerRef, onClose, onEdit }: NotePanelProps
       typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
     const trigger = triggerRef?.current || null;
 
-    try {
-      if (typeof window !== "undefined" && !(window.history.state as any)?.[NOTE_HISTORY_MARKER]) {
-        window.history.pushState(
-          { ...(window.history.state || {}), [NOTE_HISTORY_MARKER]: true },
-          ""
-        );
+    if (!tourMode) {
+      try {
+        if (typeof window !== "undefined" && !(window.history.state as any)?.[NOTE_HISTORY_MARKER]) {
+          window.history.pushState(
+            { ...(window.history.state || {}), [NOTE_HISTORY_MARKER]: true },
+            ""
+          );
+        }
+      } catch {
+        // Ignore history errors.
       }
-    } catch {
-      // Ignore history errors.
     }
 
     const handlePopState = () => {
-      if (closedRef.current) return;
+      if (tourMode || closedRef.current) return;
       closedRef.current = true;
       onCloseRef.current();
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (tourMode) return;
         e.preventDefault();
         e.stopPropagation();
         closeFromUi();
@@ -170,7 +177,7 @@ export function NotePanel({ habit, triggerRef, onClose, onEdit }: NotePanelProps
         }, 0);
       }
     };
-  }, [closeFromUi, triggerRef]);
+  }, [closeFromUi, triggerRef, tourMode]);
 
   const motionProps = reduceMotion
     ? {
@@ -215,8 +222,14 @@ export function NotePanel({ habit, triggerRef, onClose, onEdit }: NotePanelProps
         <div className="flex items-start justify-between gap-3">
           <h2
             id="habit-note-title"
+            data-tour="note-panel-title"
             className="min-w-0 flex-1 break-anywhere text-18 font-heavy leading-snug text-text"
           >
+            {badge && (
+              <span className="mr-2 inline-block rounded-full border border-accent px-2 py-0.5 align-middle text-13 font-medium text-accent">
+                {badge}
+              </span>
+            )}
             {habit.name}
           </h2>
         </div>

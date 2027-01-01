@@ -31,6 +31,13 @@ import { EditHabitModal } from "../EditHabitModal";
 import { NotePanel, type NotePanelHabit } from "../NotePanel";
 import { HabitListSkeleton } from "../SkeletonLoaders";
 import { Button, Sheet } from "../ui";
+import { subscribeTourState, type TourStateDetail } from "../../utils/tourEvents";
+
+const TOUR_EXAMPLE_NOTE_HABIT: NotePanelHabit = {
+  id: "tour-example",
+  name: "Example habit",
+  notes: "Example note. Read 2 pages after dinner.",
+};
 
 const HabitTrendsView = lazyWithRetry(() => import("../HabitTrendsView"), "HabitTrendsView");
 const CreateHabitModal = lazyWithRetry(() => import("../CreateHabitModal"), "CreateHabitModal");
@@ -392,13 +399,14 @@ function HabitCard({
   );
 }
 
-function AnalyticsTab({ habits, user, loading, profileSynced, backendError, onRetry }: {
+function AnalyticsTab({ habits, user, loading, profileSynced, backendError, onRetry, tourExample = false }: {
   habits: Habit[];
   user: ReturnType<typeof useStore.getState>["user"];
   loading: boolean;
   profileSynced: boolean;
   backendError: string | null;
   onRetry: () => void;
+  tourExample?: boolean;
 }) {
   const todayStr = getLocalCalendarDate();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -440,6 +448,36 @@ function AnalyticsTab({ habits, user, loading, profileSynced, backendError, onRe
   }
 
   if (!hasActivity) {
+    if (tourExample) {
+      return (
+        <div className="space-y-3">
+          <section aria-label="Example weekly activity" className="rounded-today bg-surface p-5">
+            <div data-tour="analytics-summary">
+              <span className="inline-flex items-center rounded-full border border-accent px-2.5 py-1 text-13 font-medium text-accent">
+                Example
+              </span>
+              <h2 className="mt-2 text-15 text-secondary">Done this week</h2>
+              <p className="mt-1 text-40 font-heavy tabular-nums leading-none text-text">4</p>
+            </div>
+            <div className="mt-5 grid grid-cols-7 items-end gap-1">
+              {[1, 0, 1, 1, 0, 1, 0].map((count, idx) => (
+                <div key={idx} className="flex flex-col items-center gap-2">
+                  <div className="flex h-14 w-full items-end justify-center">
+                    <div
+                      aria-hidden="true"
+                      className={`w-5 rounded-full ${count > 0 ? "bg-accent" : "bg-hover"}`}
+                      style={{ height: count > 0 ? "70%" : "6%" }}
+                    />
+                  </div>
+                  <span className="text-13 text-secondary">{WEEK_LABELS[idx]}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <p className="text-13 text-secondary">Example only. Nothing here is saved.</p>
+        </div>
+      );
+    }
     return (
       <div className="rounded-today bg-surface p-5">
         <p className="text-17 font-medium text-text">No analytics yet</p>
@@ -455,10 +493,12 @@ function AnalyticsTab({ habits, user, loading, profileSynced, backendError, onRe
   return (
     <div className="space-y-3">
       <section aria-label="Done this week" className="rounded-today bg-surface p-5">
-        <h2 className="text-15 text-secondary">Done this week</h2>
-        <p className="mt-1 text-40 font-heavy tabular-nums leading-none text-text">
-          {week.completedThisWeek}
-        </p>
+        <div data-tour="analytics-summary">
+          <h2 className="text-15 text-secondary">Done this week</h2>
+          <p className="mt-1 text-40 font-heavy tabular-nums leading-none text-text">
+            {week.completedThisWeek}
+          </p>
+        </div>
 
         <div className="mt-5 grid grid-cols-7 items-end gap-1" role="img"
           aria-label={`Completions this week: ${week.days.map((d) => `${d.dayName} ${d.completed}`).join(", ")}`}>
@@ -590,7 +630,12 @@ export function HabitsScreen() {
   const [activeSubTab, setActiveSubTab] = useState<"list" | "analytics">("list");
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [editFocusNotes, setEditFocusNotes] = useState(false);
-  const [notesHabit, setNotesHabit] = useState<Habit | null>(null);
+  const [notesHabit, setNotesHabit] = useState<NotePanelHabit | null>(null);
+  const [tourNotesExample, setTourNotesExample] = useState(false);
+  const [tourNotesOpen, setTourNotesOpen] = useState(false);
+  const [tourState, setTourState] = useState<TourStateDetail>({ active: false, stepId: null, example: false });
+  const tourCreateOpenRef = useRef(false);
+  const tourNotesOpenRef = useRef(false);
   const [undoConfirmHabit, setUndoConfirmHabit] = useState<Habit | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
   const [completionError, setCompletionError] = useState<{ habitId: string; message: string } | null>(null);
@@ -609,6 +654,41 @@ export function HabitsScreen() {
 
   const todayStr = getLocalCalendarDate();
   const safeHabits = Array.isArray(habits) ? habits : [];
+
+  useEffect(() => subscribeTourState(setTourState), []);
+
+  // The tour opens real panels on this screen and removes its example content
+  // when the tour ends. Nothing here writes to the server.
+  useEffect(() => {
+    const active = tourState.active;
+    const openCreate = active && tourState.stepId === "add-habit";
+    if (openCreate) {
+      setIsModalOpen(true);
+      tourCreateOpenRef.current = true;
+    } else if (tourCreateOpenRef.current) {
+      setIsModalOpen(false);
+      tourCreateOpenRef.current = false;
+    }
+
+    const openNotes = active && tourState.stepId === "notes";
+    if (openNotes) {
+      const first = safeHabits[0];
+      setNotesHabit(first || TOUR_EXAMPLE_NOTE_HABIT);
+      setTourNotesExample(!first);
+      setTourNotesOpen(true);
+      tourNotesOpenRef.current = true;
+    } else if (tourNotesOpenRef.current) {
+      setNotesHabit(null);
+      setTourNotesExample(false);
+      setTourNotesOpen(false);
+      tourNotesOpenRef.current = false;
+    }
+
+    if (active) {
+      setActiveSubTab(tourState.stepId === "analytics" ? "analytics" : "list");
+    }
+  }, [tourState, safeHabits]);
+
   const orderedHabits = useMemo(
     () => (activeSubTab === "analytics" ? safeHabits : orderHabits(safeHabits, order)),
     [safeHabits, order, activeSubTab]
@@ -752,7 +832,7 @@ export function HabitsScreen() {
 
   return (
     <div className="relative mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-[22px] pb-8 pt-5">
-      <header className="flex items-center justify-between gap-3">
+      <header data-tour="habits-header" className="flex items-center justify-between gap-3">
         <h1 className="today-display min-w-0 text-40 font-heavy leading-tight text-text">
           Your habits.
         </h1>
@@ -827,6 +907,19 @@ export function HabitsScreen() {
                 Try again
               </Button>
             </div>
+          ) : safeHabits.length === 0 && tourState.active && tourState.example ? (
+            <div className="space-y-3">
+              <div className="rounded-today bg-surface p-4 text-left">
+                <span className="inline-flex items-center rounded-full border border-accent px-2.5 py-1 text-13 font-medium text-accent">
+                  Example
+                </span>
+                <p className="mt-2 break-anywhere text-18 font-heavy leading-snug text-text">
+                  Read 2 pages
+                </p>
+                <p className="mt-0.5 text-14 text-secondary">Every day · Easy</p>
+              </div>
+              <p className="text-13 text-secondary">Example only. Nothing here is saved.</p>
+            </div>
           ) : safeHabits.length === 0 ? (
             <div className="rounded-today bg-surface p-5">
               <p className="text-17 font-medium text-text">No habits yet</p>
@@ -899,6 +992,7 @@ export function HabitsScreen() {
           profileSynced={profileSynced}
           backendError={backendError}
           onRetry={handleRetry}
+          tourExample={tourState.active && tourState.example}
         />
       )}
 
@@ -908,6 +1002,8 @@ export function HabitsScreen() {
             key={notesHabit.id}
             habit={notesHabit}
             triggerRef={notesTriggerRef}
+            badge={tourNotesExample ? "Example" : undefined}
+            tourMode={tourNotesOpen}
             onClose={() => setNotesHabit(null)}
             onEdit={handleEditFromNote}
           />
@@ -1062,7 +1158,10 @@ export function HabitsScreen() {
 
       {isModalOpen && (
         <Suspense fallback={null}>
-          <CreateHabitModal onClose={() => setIsModalOpen(false)} />
+          <CreateHabitModal
+            onClose={() => setIsModalOpen(false)}
+            tourExample={tourState.active && tourState.example}
+          />
         </Suspense>
       )}
     </div>

@@ -1,119 +1,114 @@
 // src/components/ProductTour.tsx
+//
+// Interactive walkthrough over the real screens. It shows each screen loaded,
+// dims the rest, spotlights one element and places a short card that never
+// covers the spotlight. New accounts see clearly marked "Example" content that
+// is held in local state only and removed when the tour ends.
 
-import { colors } from "./ui/tokens";
-import React, { useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import {
-  CaretRight,
-  CaretLeft,
-  X,
-  ArrowRight,
-} from "@phosphor-icons/react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+} from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
-import { MonolithLogo } from "./MonolithLogo";
-import { computeTourPlacement, isSmallPhone } from "../utils/tourPlacement";
+import {
+  dispatchTourState,
+  subscribeReplayTour,
+  type TourStepId,
+} from "../utils/tourEvents";
 
-const TOUR_VERSION = "v2";
+const TOUR_VERSION = "v3";
 export const getTourStorageKey = (userId: string) => `oneday_tour_completed_${TOUR_VERSION}_${userId}`;
 export const getLegacyIntroKey = (userId: string) => `oneday_intro_seen_${userId}`;
 export const getNewlyOnboardedKey = (userId: string) => `oneday_newly_onboarded_${userId}`;
 
+type TourTab = "dashboard" | "habits" | "coach" | "settings";
+
 export interface TourStep {
-  id: string;
-  stageNumber: number;
-  stageTotal: number;
-  tab?: "dashboard" | "habits" | "coach" | "settings";
-  targetSelector?: string;
+  id: TourStepId;
+  tab: TourTab;
+  targetSelector: string;
   title: string;
   description: string;
-  isWelcome?: boolean;
-  isOutro?: boolean;
-  primaryActionLabel?: string;
 }
 
-const TOUR_STEPS: TourStep[] = [
+export const TOUR_STEPS: TourStep[] = [
   {
-    id: "welcome",
-    stageNumber: 1,
-    stageTotal: 6,
-    isWelcome: true,
-    title: "Welcome to OneDay.",
-    description: "OneDay helps you build consistent habits, track progress, and improve one day at a time.",
-    primaryActionLabel: "Start Walkthrough",
-  },
-  {
-    id: "dashboard-mission",
-    stageNumber: 2,
-    stageTotal: 6,
+    id: "today",
     tab: "dashboard",
-    targetSelector: '[data-tour="today-mission"]',
-    title: "Today's Mission",
-    description: "See the habits scheduled for today, track completions, and understand what remains.",
+    targetSelector: '[data-tour="today-greeting"]',
+    title: "Today",
+    description: "See what is planned for today.",
   },
   {
-    id: "dashboard-stats",
-    stageNumber: 2,
-    stageTotal: 6,
-    tab: "dashboard",
-    targetSelector: '[data-tour="streak-xp"]',
-    title: "Track Your Progress",
-    description: "Your streak measures consistency, while XP and levels reflect your progression.",
-  },
-  {
-    id: "habits-add",
-    stageNumber: 3,
-    stageTotal: 6,
+    id: "habits",
     tab: "habits",
-    targetSelector: '[data-tour="add-habit-btn"]',
-    title: "Build Your System",
-    description: "Create habits that match your goals and choose a schedule, difficulty, icon, and colour.",
+    targetSelector: '[data-tour="habits-header"]',
+    title: "Habits",
+    description: "All your habits live here.",
   },
   {
-    id: "habits-cards",
-    stageNumber: 3,
-    stageTotal: 6,
+    id: "add-habit",
     tab: "habits",
-    targetSelector: '[data-tour="habit-cards"]',
-    title: "Your Daily Habits",
-    description: "Your scheduled habits appear here; complete them to record progress and earn XP.",
+    targetSelector: '[data-tour="create-habit-name-field"]',
+    title: "Add a habit",
+    description: "Name it, choose its days and save.",
   },
   {
-    id: "habits-trends",
-    stageNumber: 3,
-    stageTotal: 6,
+    id: "notes",
     tab: "habits",
-    targetSelector: '[data-tour="trends-tab"]',
-    title: "Understand Your Consistency",
-    description: "View habit performance and patterns over 7, 14, and 30 days.",
+    targetSelector: '[data-tour="note-panel-title"]',
+    title: "Notes",
+    description: "Keep a private note for a habit.",
+  },
+  {
+    id: "analytics",
+    tab: "habits",
+    targetSelector: '[data-tour="analytics-summary"]',
+    title: "Analytics",
+    description: "See your consistency over time.",
   },
   {
     id: "coach",
-    stageNumber: 4,
-    stageTotal: 6,
     tab: "coach",
     targetSelector: '[data-tour="coach-input-area"]',
-    title: "Meet Your AI Coach",
-    description: "Your AI Coach helps you plan your next action and stay focused on your goals.",
+    title: "Coach",
+    description: "Ask your coach for a plan.",
   },
   {
     id: "settings",
-    stageNumber: 5,
-    stageTotal: 6,
     tab: "settings",
-    targetSelector: '[data-tour="settings-menu"]',
-    title: "Your Control Panel",
-    description: "Manage your account, profile, preferences, and progress.",
-  },
-  {
-    id: "outro",
-    stageNumber: 6,
-    stageTotal: 6,
-    isOutro: true,
-    title: "You're Ready.",
-    description: "Start with one habit, complete today's mission, and build consistency one day at a time.",
-    primaryActionLabel: "START BUILDING",
+    targetSelector: '[data-tour="settings-profile-card"]',
+    title: "Settings",
+    description: "Your profile and data live here. Replay this tour any time.",
   },
 ];
+
+interface Rect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  bottom: number;
+  right: number;
+}
+
+function toRect(r: DOMRect): Rect {
+  return {
+    top: r.top,
+    left: r.left,
+    width: r.width,
+    height: r.height,
+    bottom: r.bottom,
+    right: r.right,
+  };
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface ProductTourProps {
   onComplete?: () => void;
@@ -122,42 +117,88 @@ interface ProductTourProps {
 export function ProductTour({ onComplete }: ProductTourProps) {
   const { user, firebaseUser, activeTab, setActiveTab, habits } = useStore();
   const userId = firebaseUser?.uid || user?.id || "";
+  const reduceMotion = useReducedMotion();
+
+  const hasData = Array.isArray(habits) && habits.length > 0;
+  const example = !hasData;
 
   const [isEligible, setIsEligible] = useState<boolean>(() => {
     if (!userId) return false;
-    if (localStorage.getItem(getTourStorageKey(userId)) === "true") return false;
-    const hasSeenOldIntro = localStorage.getItem(getLegacyIntroKey(userId)) === "true" || user?.hasSeenAppIntroduction === true;
-    const isExplicitlyNewlyOnboarded = sessionStorage.getItem(getNewlyOnboardedKey(userId)) === "true" || localStorage.getItem(getNewlyOnboardedKey(userId)) === "true";
-    if (hasSeenOldIntro && !isExplicitlyNewlyOnboarded) {
-      localStorage.setItem(getTourStorageKey(userId), "true");
+    try {
+      if (localStorage.getItem(getTourStorageKey(userId)) === "true") return false;
+      const hasSeenOldIntro =
+        localStorage.getItem(getLegacyIntroKey(userId)) === "true" ||
+        user?.hasSeenAppIntroduction === true;
+      const isExplicitlyNewlyOnboarded =
+        sessionStorage.getItem(getNewlyOnboardedKey(userId)) === "true" ||
+        localStorage.getItem(getNewlyOnboardedKey(userId)) === "true";
+      if (hasSeenOldIntro && !isExplicitlyNewlyOnboarded) {
+        localStorage.setItem(getTourStorageKey(userId), "true");
+        return false;
+      }
+      const hasHistory =
+        hasData || (user?.streak ?? 0) > 0 || (user?.xp ?? 0) > 100;
+      if (hasHistory && !isExplicitlyNewlyOnboarded) {
+        localStorage.setItem(getTourStorageKey(userId), "true");
+        return false;
+      }
+      return isExplicitlyNewlyOnboarded || !hasSeenOldIntro;
+    } catch (_) {
       return false;
     }
-    const hasHistory = (habits && habits.length > 0) || (user?.streak ?? 0) > 0 || (user?.xp ?? 0) > 100;
-    if (hasHistory && !isExplicitlyNewlyOnboarded) {
-      localStorage.setItem(getTourStorageKey(userId), "true");
-      return false;
-    }
-    return isExplicitlyNewlyOnboarded || !hasSeenOldIntro;
   });
 
-  const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
-  const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
-  const [isMeasuring, setIsMeasuring] = useState(false);
-  const [placement, setPlacement] = useState<ReturnType<typeof computeTourPlacement> | null>(null);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  const stepIndexRef = useRef(0);
+  stepIndexRef.current = currentStepIndex;
+  const eligibleRef = useRef(false);
+  eligibleRef.current = isEligible;
+  const ignoringPopRef = useRef(false);
+  const markerPushedRef = useRef(false);
 
   const step = TOUR_STEPS[currentStepIndex] || TOUR_STEPS[0];
+  const stepRef = useRef(step);
+  stepRef.current = step;
 
-  const handleFinishTour = useCallback(() => {
-    if (userId) {
-      localStorage.setItem(getTourStorageKey(userId), "true");
-      localStorage.setItem(getLegacyIntroKey(userId), "true");
-      sessionStorage.removeItem(getNewlyOnboardedKey(userId));
-      localStorage.removeItem(getNewlyOnboardedKey(userId));
-    }
-    setIsEligible(false);
-    setActiveTab("dashboard");
-    if (onComplete) onComplete();
-  }, [userId, setActiveTab, onComplete]);
+  const clearMarkerOnHistory = useCallback(() => {
+    try {
+      if (typeof window !== "undefined" && (window.history.state as any)?.__onedayTour) {
+        ignoringPopRef.current = true;
+        window.history.back();
+        window.setTimeout(() => {
+          ignoringPopRef.current = false;
+        }, 60);
+      }
+    } catch (_) {}
+    markerPushedRef.current = false;
+  }, []);
+
+  const handleFinishTour = useCallback(
+    (markerAlreadyConsumed = false) => {
+      if (userId) {
+        try {
+          localStorage.setItem(getTourStorageKey(userId), "true");
+          localStorage.setItem(getLegacyIntroKey(userId), "true");
+          sessionStorage.removeItem(getNewlyOnboardedKey(userId));
+          localStorage.removeItem(getNewlyOnboardedKey(userId));
+        } catch (_) {}
+      }
+      setIsEligible(false);
+      setReady(false);
+      setRect(null);
+      dispatchTourState({ active: false, stepId: null, example: false });
+      if (!markerAlreadyConsumed) clearMarkerOnHistory();
+      setActiveTab("dashboard");
+      if (onComplete) onComplete();
+    },
+    [userId, setActiveTab, onComplete, clearMarkerOnHistory]
+  );
 
   const handleNext = useCallback(() => {
     if (currentStepIndex < TOUR_STEPS.length - 1) {
@@ -173,6 +214,30 @@ export function ProductTour({ onComplete }: ProductTourProps) {
     }
   }, [currentStepIndex]);
 
+  // Replay from Settings.
+  useEffect(() => {
+    return subscribeReplayTour(() => {
+      setCurrentStepIndex(0);
+      setReady(false);
+      setRect(null);
+      setIsEligible(true);
+    });
+  }, []);
+
+  // Let screens know which real state to show (add habit, notes, analytics).
+  useEffect(() => {
+    if (!isEligible) return;
+    dispatchTourState({ active: true, stepId: step.id, example });
+  }, [isEligible, step.id, example]);
+
+  // Remove example content and close tour-opened panels when the tour unmounts.
+  useEffect(() => {
+    return () => {
+      dispatchTourState({ active: false, stepId: null, example: false });
+    };
+  }, []);
+
+  // Escape skips the tour.
   useEffect(() => {
     if (!isEligible) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -185,243 +250,282 @@ export function ProductTour({ onComplete }: ProductTourProps) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isEligible, handleFinishTour]);
 
-  // Navigate to target tab and measure target DOM element
+  // Android Back goes to the previous step.
   useEffect(() => {
     if (!isEligible) return;
+    try {
+      if (!(window.history.state as any)?.__onedayTour) {
+        window.history.pushState({ ...(window.history.state || {}), __onedayTour: true }, "");
+        markerPushedRef.current = true;
+      }
+    } catch (_) {}
 
-    let isCancelled = false;
+    const handlePopState = () => {
+      if (ignoringPopRef.current) return;
+      if (!eligibleRef.current) return;
+      if (stepIndexRef.current > 0) {
+        setCurrentStepIndex(stepIndexRef.current - 1);
+        try {
+          window.history.pushState({ ...(window.history.state || {}), __onedayTour: true }, "");
+          markerPushedRef.current = true;
+        } catch (_) {}
+      } else {
+        handleFinishTour(true);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [isEligible, handleFinishTour]);
+
+  // Navigate to the real screen and wait until it has loaded before measuring.
+  useEffect(() => {
+    if (!isEligible) return;
+    let cancelled = false;
+    setReady(false);
+    setRect(null);
+    setPosition(null);
 
     if (step.tab && activeTab !== step.tab) {
       setActiveTab(step.tab);
-    }
-
-    if (step.isWelcome || step.isOutro || !step.targetSelector) {
-      setHighlightRect(null);
-      setPlacement(null);
       return;
     }
 
-    setIsMeasuring(true);
-    setHighlightRect(null);
-
-    const pollTarget = async () => {
-      const maxAttempts = 24;
-      for (let i = 0; i < maxAttempts; i++) {
-        if (isCancelled) return;
-        const el = document.querySelector(step.targetSelector!) as HTMLElement | null;
-        if (el && el.offsetParent !== null) {
-          try {
-            el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-          } catch (_) {}
-          await new Promise((r) => setTimeout(r, 260));
-          if (isCancelled) return;
-          const rect = el.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) {
-            setHighlightRect(rect);
-            // compute placement
-            const tooltipWidth = Math.min(window.innerWidth - 32, 320);
-            const tooltipHeight = 110; // compact
-            const p = computeTourPlacement(
-              {
-                top: rect.top,
-                left: rect.left,
-                width: rect.width,
-                height: rect.height,
-                bottom: rect.bottom,
-                right: rect.right,
-              },
-              { width: window.innerWidth, height: window.innerHeight },
-              tooltipWidth,
-              tooltipHeight
-            );
-            setPlacement(p);
-            // On small phones, ensure target is not behind bottom sheet
-            if (isSmallPhone(window.innerWidth)) {
-              const sheetHeight = p.height || Math.floor(window.innerHeight * 0.25);
-              if (rect.bottom > window.innerHeight - sheetHeight - 12) {
-                const delta = rect.bottom - (window.innerHeight - sheetHeight - 12);
-                window.scrollBy({ top: delta, behavior: "smooth" });
-              }
+    const run = async () => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (cancelled) return;
+        const state = useStore.getState();
+        const opening = document.querySelector("[data-opening-state]");
+        if (state.loading || !state.profileSynced || opening) {
+          await wait(80);
+          continue;
+        }
+        const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+        if (el) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            try {
+              el.scrollIntoView({
+                behavior: reduceMotion ? "auto" : "smooth",
+                block: "start",
+                inline: "nearest",
+              });
+            } catch (_) {}
+            await wait(reduceMotion ? 60 : 300);
+            if (cancelled) return;
+            const r2 = el.getBoundingClientRect();
+            if (r2.width > 0 && r2.height > 0) {
+              setRect(toRect(r2));
+              setReady(true);
+              return;
             }
-            setIsMeasuring(false);
-            return;
           }
         }
-        await new Promise((r) => setTimeout(r, 120));
+        await wait(80);
       }
-      // target missing: skip this step
-      if (!isCancelled) {
-        setHighlightRect(null);
-        setPlacement(null);
-        setIsMeasuring(false);
-        // skip step
-        setTimeout(() => {
-          if (!isCancelled) handleNext();
-        }, 0);
-      }
+      if (!cancelled) setReady(true);
     };
-
-    pollTarget();
+    void run();
 
     return () => {
-      isCancelled = true;
+      cancelled = true;
     };
-  }, [isEligible, currentStepIndex, step.tab, step.targetSelector, step.isWelcome, step.isOutro, activeTab, setActiveTab, handleNext]);
+  }, [isEligible, currentStepIndex, activeTab, setActiveTab, reduceMotion, step.tab, step.targetSelector]);
 
-  // Recompute placement on resize/scroll
+  // Keep the spotlight on the target when the page or viewport changes.
   useEffect(() => {
-    if (!isEligible || !step.targetSelector || step.isWelcome || step.isOutro) return;
-    const handleUpdate = () => {
-      const el = document.querySelector(step.targetSelector!) as HTMLElement | null;
+    if (!isEligible || !ready) return;
+    const update = () => {
+      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setHighlightRect(rect);
-      const tooltipWidth = Math.min(window.innerWidth - 32, 320);
-      const tooltipHeight = 110;
-      const p = computeTourPlacement(
-        {
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-          bottom: rect.bottom,
-          right: rect.right,
-        },
-        { width: window.innerWidth, height: window.innerHeight },
-        tooltipWidth,
-        tooltipHeight
-      );
-      setPlacement(p);
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setRect(toRect(r));
     };
-    window.addEventListener("resize", handleUpdate, { passive: true });
-    window.addEventListener("scroll", handleUpdate, { passive: true });
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
     return () => {
-      window.removeEventListener("resize", handleUpdate);
-      window.removeEventListener("scroll", handleUpdate);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
     };
-  }, [isEligible, step.targetSelector, step.isWelcome, step.isOutro]);
+  }, [isEligible, ready, step.targetSelector]);
 
-  if (!isEligible) return null;
+  // Measure the card so placement never covers the spotlight or clips text.
+  useLayoutEffect(() => {
+    if (!isEligible || !ready) return;
+    const el = cardRef.current;
+    if (!el) return;
+    const measure = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) setCardHeight(h);
+    };
+    measure();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    }
+    return () => {
+      if (observer) observer.disconnect();
+    };
+  }, [isEligible, ready, currentStepIndex, rect]);
 
-  const isModalView = step.isWelcome || step.isOutro || !highlightRect;
+  useLayoutEffect(() => {
+    if (!isEligible || !ready) return;
+    const update = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cardW = Math.min(vw - 24, 340);
+      const h = cardHeight || 190;
+      const margin = 12;
+      if (!rect) {
+        setPosition({
+          top: Math.max(margin, Math.round((vh - h) / 2)),
+          left: Math.round((vw - cardW) / 2),
+          width: cardW,
+        });
+        return;
+      }
+      const candidates = [
+        { top: rect.bottom + margin },
+        { top: rect.top - margin - h },
+        { top: vh - h - margin },
+        { top: margin },
+      ];
+      const fits = (top: number) =>
+        top >= margin &&
+        top + h <= vh - margin &&
+        (top + h <= rect.top || top >= rect.bottom);
+      let chosen = candidates.find((c) => fits(c.top));
+      if (!chosen) {
+        const spaceAbove = rect.top - margin;
+        const spaceBelow = vh - rect.bottom - margin;
+        const preferred = spaceBelow >= spaceAbove ? rect.bottom + margin : rect.top - margin - h;
+        chosen = { top: Math.max(margin, Math.min(preferred, vh - h - margin)) };
+      }
+      let left = rect.left + rect.width / 2 - cardW / 2;
+      left = Math.max(margin, Math.min(left, vw - cardW - margin));
+      setPosition({ top: Math.round(chosen.top), left: Math.round(left), width: cardW });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [isEligible, ready, rect, cardHeight]);
 
-  const tooltipWidth = placement?.width ?? Math.min((typeof window !== "undefined" ? window.innerWidth : 360) - 32, 320);
+  if (!isEligible || !ready) return null;
+
+  const vw = typeof window !== "undefined" ? window.innerWidth : 360;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 640;
+  const pad = 6;
+  const spot = rect
+    ? {
+        top: Math.max(0, rect.top - pad),
+        left: Math.max(0, rect.left - pad),
+        right: Math.min(vw, rect.right + pad),
+        bottom: Math.min(vh, rect.bottom + pad),
+      }
+    : null;
+
+  const motionProps = reduceMotion
+    ? { initial: false as const, animate: { opacity: 1 }, transition: { duration: 0 } }
+    : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.18 } };
 
   return (
     <div
       id="oneday-product-tour"
-      className="fixed inset-0 z-[190] overflow-hidden select-none"
+      className="fixed inset-0 z-[190]"
       role="dialog"
-      aria-label="OneDay Interactive Walkthrough"
+      aria-modal="true"
+      aria-label="OneDay walkthrough"
     >
-      {/* Spotlight with dimmed rest (cutout via box-) */}
-      {highlightRect && !step.isWelcome && !step.isOutro ? (
-        <div
-          className="fixed rounded-2xl pointer-events-none z-[191]"
-          style={{
-            top: highlightRect.top - 6,
-            left: highlightRect.left - 6,
-            width: highlightRect.width + 12,
-            height: highlightRect.height + 12,
-            boxShadow: `0 0 0 9999px ${colors.bg}`,
-          }}
-        />
+      {/* Blocks taps on the screen behind the tour without hiding it. */}
+      <div className="fixed inset-0 z-[190]" aria-hidden="true" />
+
+      {spot ? (
+        <>
+          <div
+            className="fixed z-[191] bg-bg/85"
+            style={{ top: 0, left: 0, right: 0, height: spot.top }}
+            aria-hidden="true"
+          />
+          <div
+            className="fixed z-[191] bg-bg/85"
+            style={{ top: spot.bottom, left: 0, right: 0, bottom: 0 }}
+            aria-hidden="true"
+          />
+          <div
+            className="fixed z-[191] bg-bg/85"
+            style={{ top: spot.top, left: 0, width: spot.left, height: spot.bottom - spot.top }}
+            aria-hidden="true"
+          />
+          <div
+            className="fixed z-[191] bg-bg/85"
+            style={{ top: spot.top, left: spot.right, right: 0, height: spot.bottom - spot.top }}
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none fixed z-[192] rounded-2xl border-2 border-accent"
+            style={{
+              top: spot.top,
+              left: spot.left,
+              width: spot.right - spot.left,
+              height: spot.bottom - spot.top,
+            }}
+            aria-hidden="true"
+          />
+        </>
       ) : (
-        <div className="absolute inset-0 bg-bg z-[191] pointer-events-none" />
+        <div className="fixed inset-0 z-[191] bg-bg/85" aria-hidden="true" />
       )}
 
-      {/* Welcome / Outro modal */}
-      {isModalView && (
-        <div className="absolute inset-0 flex items-center justify-center p-4 z-[200]">
-          <motion.div
-            key={step.id}
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-sm bg-surface border border-line rounded-2xl p-5  text-left space-y-4"
+      <motion.div
+        ref={cardRef}
+        key={step.id}
+        {...motionProps}
+        style={
+          position
+            ? { position: "fixed", top: position.top, left: position.left, width: position.width }
+            : { position: "fixed", left: 12, right: 12, bottom: 12 }
+        }
+        className="z-[200] rounded-card border border-line bg-bg p-4 text-left"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-13 text-secondary">
+            {currentStepIndex + 1} of {TOUR_STEPS.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleFinishTour()}
+            className="inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-13 font-medium text-secondary transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MonolithLogo size={24} />
-                <span className="font-display font-heavy text-sm  text-text ">ONEDAY</span>
-              </div>
-              <button type="button" onClick={handleFinishTour} className="text-text hover:text-text" aria-label="Skip tour">
-                <X size={14} />
-              </button>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[10px] font-mono font-heavy   text-accent">
-                {step.isWelcome ? "PRODUCT OVERVIEW" : "SYSTEM READY"}
-              </span>
-              <h2 className="text-xl font-display font-heavy  text-text">{step.title}</h2>
-              <p className="text-xs text-text leading-relaxed">{step.description}</p>
-            </div>
-            <div className="flex items-center justify-between pt-2">
-              {currentStepIndex > 0 ? (
-                <button type="button" onClick={handleBack} className="text-xs font-mono font-bold  text-text hover:text-text flex items-center gap-1">
-                  <CaretLeft size={13} /> Back
-                </button>
-              ) : (
-                <span className="text-[10px] font-mono text-secondary font-bold">STEP 1 OF {TOUR_STEPS.length}</span>
-              )}
-              <button type="button" onClick={handleNext} className="bg-text text-bg font-heavy text-xs font-mono   px-4 py-2 rounded-xl flex items-center gap-1 active:scale-95">
-                <span>{step.primaryActionLabel || "Next"}</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          </motion.div>
+            Skip
+            <X size={14} aria-hidden="true" />
+          </button>
         </div>
-      )}
-
-      {/* Compact tooltip / bottom sheet */}
-      {!isModalView && highlightRect && placement && (
-        <motion.div
-          key={step.id}
-          style={
-            placement.placement === "sheet"
-              ? { position: "fixed", left: 0, top: placement.top, width: placement.width, height: placement.height }
-              : { position: "fixed", top: placement.top, left: placement.left, width: placement.width }
-          }
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.25 }}
-          className={
-            placement.placement === "sheet"
-              ? "z-[200] bg-surface border-t border-line p-3 flex flex-col justify-center"
-              : "z-[200] bg-surface border border-accent/40 rounded-xl p-3 "
-          }
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-mono font-heavy   text-accent">
-              Step {currentStepIndex + 1} of {TOUR_STEPS.length}
-            </span>
-            <button type="button" onClick={handleFinishTour} className="text-[10px] font-mono font-bold  text-text hover:text-text flex items-center gap-1">
-              Skip <X size={11} />
-            </button>
-          </div>
-          <h3 className="text-sm font-bold text-text leading-tight">{step.title}</h3>
-          <p className="text-[11px] text-text leading-snug mt-0.5 line-clamp-2">{step.description}</p>
-          <div className="flex items-center justify-between mt-2">
-            <button
-              type="button"
-              onClick={handleBack}
-              disabled={currentStepIndex === 0}
-              className="text-[10px] font-mono font-bold  text-text hover:text-text disabled:opacity-30 flex items-center gap-1"
-            >
-              <CaretLeft size={12} /> Back
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              className="bg-text text-bg font-heavy text-[10px] font-mono   px-3 py-1.5 rounded-lg active:scale-95"
-            >
-              {currentStepIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
-            </button>
-          </div>
-        </motion.div>
-      )}
+        <h2 className="mt-1 break-anywhere text-17 font-heavy leading-snug text-text">
+          {step.title}
+        </h2>
+        <p className="mt-1 break-anywhere text-15 leading-relaxed text-secondary">
+          {step.description}
+        </p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            disabled={currentStepIndex === 0}
+            className="inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-15 font-medium text-text transition-colors hover:text-accent disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <CaretLeft size={15} aria-hidden="true" />
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            className="inline-flex min-h-11 items-center gap-1 rounded-control bg-accent px-4 text-15 font-medium text-bg transition-colors hover:bg-accent/90 active:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          >
+            Next
+            <CaretRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </motion.div>
     </div>
   );
 }
