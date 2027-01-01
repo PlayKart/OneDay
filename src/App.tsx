@@ -28,8 +28,9 @@ import { getLocalCalendarDate } from './utils/streakUtils';
 import { getAuthErrorMessage, isIdentityReviewCode } from './utils/backendErrors';
 import { userService } from './services/userService';
 import { ONEDAY_CONTACT } from './constants';
-import { signOut } from 'firebase/auth';
-import { auth } from './lib/firebase';
+import { performSignOut } from './services/signOutService';
+import { requestSignOut } from './store/signOutPromptStore';
+import { SignOutConfirmHost } from './components/SignOutConfirmHost';
 
 // Lazy loading screen components with resilient retry logic
 const DashboardScreen = lazyWithRetry(() => import('./components/screens/DashboardScreen'), 'DashboardScreen');
@@ -501,10 +502,10 @@ function AppContent() {
               : "PARENTAL_ACCESS_CHECK_FAILED"
           }
           onSignOut={() => {
-            void signOut(auth);
+            requestSignOut();
           }}
           onCreateAccount={() => {
-            void signOut(auth).finally(() => {
+            void performSignOut().finally(() => {
               if (typeof window !== "undefined") window.location.assign(REGISTRATION_PATH);
             });
           }}
@@ -545,7 +546,7 @@ function AppContent() {
             <span>Retry</span>
           </button>
           <button
-            onClick={() => { void signOut(auth); }}
+            onClick={() => { requestSignOut(); }}
             className="flex items-center justify-center gap-2 bg-surface text-text text-xs font-bold   px-6 py-3 rounded-xl border border-line hover:bg-surface transition-all cursor-pointer"
           >
             Sign out
@@ -575,7 +576,7 @@ function AppContent() {
           useStore.setState({ backendError: null, loading: false, profileSynced: false });
           await refreshFromBackend();
         }}
-        onSignOut={() => { void signOut(auth); }}
+        onSignOut={() => { requestSignOut(); }}
         onAction={async () => {
           console.log("[AUTH] Manual retry invoked from loading screen");
           useStore.setState({ backendError: null, loading: false, profileSynced: false });
@@ -643,7 +644,7 @@ function AppContent() {
   // ── BRANCH 6.5: AUTHENTICATED_READY + unknown path -> Custom 404 ─────────
   // Rendered inside MainLayout so the user keeps their session AND the bottom
   // navigation stays reachable — picking a tab simply leaves the 404 state.
-  if (isUnknownPath(currentPath)) {
+  if (appState === "AUTHENTICATED_READY" && isUnknownPath(currentPath)) {
     content = (
       <div className="min-h-screen relative overflow-hidden bg-surface">
         <Toaster
@@ -678,6 +679,7 @@ function AppContent() {
   // ── BRANCH 7: AUTHENTICATED_READY -> Main Protected App ──────────────────
   // The parental consent gate wraps the protected app: a child session only
   // mounts these screens when the backend reports access is allowed.
+  if (appState === "AUTHENTICATED_READY") {
   content = (
     <Suspense fallback={
       <div className="min-h-screen bg-surface flex items-center justify-center">
@@ -733,10 +735,12 @@ function AppContent() {
     </ParentalAccessGate>
     </Suspense>
   );
+  }
 
   return (
     <>
       <Suspense fallback={null}>{content}</Suspense>
+      <SignOutConfirmHost />
       {showOpening && (
         <Suspense fallback={null}>
           <AppOpeningLoader

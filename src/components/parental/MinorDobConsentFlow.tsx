@@ -9,8 +9,7 @@
 // backend reports manual_review, the manual-review screen replaces the form.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { signOut } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { requestSignOut } from "../../store/signOutPromptStore";
 import { ConsentShell } from "./ConsentShell";
 import { ParentalConsentForm } from "./ParentalConsentForm";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
@@ -79,7 +78,7 @@ export function MinorDobConsentFlow({
 
   const handleSignOut = useCallback(() => {
     if (onSignOut) onSignOut();
-    else void signOut(auth);
+    else requestSignOut();
   }, [onSignOut]);
 
   const submitRequest = async (input: ConsentRequestInput) => {
