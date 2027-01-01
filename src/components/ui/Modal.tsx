@@ -2,7 +2,9 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X } from "lucide-react";
+import {
+  X,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { IconButton } from "./IconButton";
 
@@ -64,7 +66,7 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 bg-bg backdrop-blur-md"
             onClick={onClose}
           />
 
@@ -77,24 +79,24 @@ export function Modal({
             exit={{ y: "100%", opacity: 0 }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
             className={cn(
-              "relative z-10 w-full bg-[#111111] border border-[#292929] rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl flex flex-col max-h-[90dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 text-left",
+              "relative z-10 w-full bg-surface border border-line rounded-t-3xl sm:rounded-2xl p-6  flex flex-col max-h-[90dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 text-left",
               maxWidthStyles[maxWidth]
             )}
           >
             {/* Mobile Sheet Drag Handle */}
-            <div className="w-12 h-1.5 bg-[#2a2a2a] rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
+            <div className="w-12 h-1.5 bg-surface rounded-full mx-auto mb-4 block sm:hidden shrink-0" />
 
             {/* Header */}
             {(title || showCloseButton) && (
               <div className="flex items-start justify-between gap-4 mb-4 shrink-0">
                 <div>
                   {title && (
-                    <h2 className="text-lg font-bold tracking-tight text-white">
+                    <h2 className="text-lg font-bold  text-text">
                       {title}
                     </h2>
                   )}
                   {description && (
-                    <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-text mt-0.5 leading-relaxed">
                       {description}
                     </p>
                   )}
@@ -105,7 +107,7 @@ export function Modal({
                     variant="ghost"
                     size="sm"
                     onClick={onClose}
-                    className="shrink-0 text-neutral-400 hover:text-white"
+                    className="shrink-0 text-text hover:text-text"
                   >
                     <X size={18} />
                   </IconButton>

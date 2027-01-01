@@ -27,15 +27,15 @@ export function SectionHeader({
     >
       <div className="space-y-1">
         {eyebrow && (
-          <div className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-bold">
+          <div className="text-[10px] font-mono   text-text font-bold">
             {eyebrow}
           </div>
         )}
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        <h2 className="text-2xl sm:text-3xl font-heavy  text-text">
           {title}
         </h2>
         {description && (
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-text max-w-xl leading-relaxed">
             {description}
           </p>
         )}

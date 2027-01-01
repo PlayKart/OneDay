@@ -3,9 +3,18 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Calendar, Flag, AlignLeft, Check, Sparkles, Clock } from "lucide-react";
+import {
+  X,
+  CalendarBlank,
+  Flag,
+  TextAlignLeft,
+  Check,
+  Star,
+  Clock,
+} from "@phosphor-icons/react";
 import { toCanonicalDifficulty, toDisplayDifficulty, getXpForDifficulty } from "../../../utils";
 import { HabitIconPicker } from "../../HabitIconPicker";
+import { FloatingField } from "../../ui/FloatingField";
 import { CreateHabitActionPayload } from "./types";
 import { cleanHabitName, normalizeSchedule } from "./actionParser";
 
@@ -160,7 +169,7 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/80 backdrop-blur-md"
+          className="fixed inset-0 bg-bg backdrop-blur-md"
         />
 
         {/* Modal Container */}
@@ -169,19 +178,19 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ type: "spring", damping: 26, stiffness: 320 }}
-          className="relative w-full max-w-lg bg-[#0e0e14] border border-white/[0.14] rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto"
+          className="relative w-full max-w-lg bg-surface border border-line/[0.14] rounded-3xl  overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/[0.08] bg-white/[0.02]">
+          <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-line/[0.08] bg-text/[0.02]">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shadow-inner">
-                <Sparkles size={16} className="text-zinc-300" />
+              <div className="w-8 h-8 rounded-xl bg-text/[0.06] border border-line text-text flex items-center justify-center ">
+                <Star size={16} className="text-text" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 font-mono block">
+                <span className="text-[10px] font-heavy   text-text font-mono block">
                   CREATE PREVIEW EDIT
                 </span>
-                <h2 className="text-sm sm:text-base font-black text-white tracking-tight">
+                <h2 className="text-sm sm:text-base font-heavy text-text ">
                   Edit AI Habit Details
                 </h2>
               </div>
@@ -190,7 +199,7 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-text hover:text-text hover:bg-text/[0.06] transition-colors cursor-pointer"
               aria-label="Close"
             >
               <X size={18} />
@@ -200,34 +209,19 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
           {/* Form Content */}
           <form onSubmit={handleSave} className="overflow-y-auto p-5 sm:p-6 space-y-5 flex-1 custom-scrollbar">
             {errorValidation && (
-              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-error/15 border border-error text-error text-xs font-semibold">
                 {errorValidation}
               </div>
             )}
 
             {/* 1. Habit Name */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono block">
-                Habit Title / Name <span className="text-rose-400">*</span>
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setErrorValidation(null);
-                }}
-                placeholder="e.g. Jogging, Morning Read, Hydration"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/[0.12] text-white text-sm font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-colors"
-                autoFocus
-              />
-            </div>
+            <FloatingField label="Habit Title / Name" value={name} onChange={(value) => { setName(value); setErrorValidation(null); }} placeholder="e.g. Jogging, Morning Read, Hydration" autoFocus inputClassName="text-15 font-semibold" />
 
             {/* 2. Schedule Selector */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono flex items-center gap-1.5">
-                  <Calendar size={13} className="text-zinc-400" />
+                <label className="text-xs font-heavy   text-text font-mono flex items-center gap-1.5">
+                  <CalendarBlank size={13} className="text-text" />
                   <span>Schedule</span>
                 </label>
               </div>
@@ -250,8 +244,8 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
                       }}
                       className={`py-2 px-2.5 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer text-center ${
                         active
-                          ? "bg-white text-black shadow-md"
-                          : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
+                          ? "bg-text text-bg "
+                          : "bg-text/[0.03] text-text hover:text-text hover:bg-text/[0.08] border border-line/[0.06]"
                       }`}
                     >
                       {s.label}
@@ -263,10 +257,10 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
               {/* Day selection chips when custom_days is chosen */}
               {repeatType === "custom_days" && (
                 <div className="pt-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 font-mono block mb-1.5">
+                  <span className="text-[10px] font-bold   text-secondary font-mono block mb-1.5">
                     Select Active Days
                   </span>
-                  <div className="flex items-center justify-between gap-1.5 bg-black/30 p-2 rounded-2xl border border-white/[0.06]">
+                  <div className="flex items-center justify-between gap-1.5 bg-bg p-2 rounded-2xl border border-line/[0.06]">
                     {daysOfWeek.map((day) => {
                       const isSelected = customDays.includes(day.id);
                       return (
@@ -275,10 +269,10 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
                           type="button"
                           onClick={() => handleToggleDay(day.id)}
                           title={day.title}
-                          className={`w-9 h-9 rounded-xl text-xs font-black font-mono transition-all cursor-pointer flex items-center justify-center ${
+                          className={`w-9 h-9 rounded-xl text-xs font-heavy font-mono transition-all cursor-pointer flex items-center justify-center ${
                             isSelected
-                              ? "bg-emerald-500 text-black shadow-sm"
-                              : "bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.08]"
+                              ? "bg-surface text-bg "
+                              : "bg-text/[0.04] text-text hover:text-text hover:bg-text/[0.08] border border-line/[0.08]"
                           }`}
                         >
                           {day.label}
@@ -292,8 +286,8 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
 
             {/* 3. Difficulty Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono flex items-center gap-1.5">
-                <Flag size={13} className="text-zinc-400" />
+              <label className="text-xs font-heavy   text-text font-mono flex items-center gap-1.5">
+                <Flag size={13} className="text-text" />
                 <span>Difficulty & XP</span>
               </label>
 
@@ -313,12 +307,12 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
                       onClick={() => setDifficulty(d.label)}
                       className={`py-2 px-1.5 rounded-xl text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         active
-                          ? "bg-white text-black shadow-md"
-                          : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
+                          ? "bg-text text-bg "
+                          : "bg-text/[0.03] text-text hover:text-text hover:bg-text/[0.08] border border-line/[0.06]"
                       }`}
                     >
                       <span className="text-xs font-bold leading-tight">{d.label}</span>
-                      <span className={`text-[10px] font-mono font-black ${active ? "text-zinc-800" : "text-emerald-400"}`}>
+                      <span className={`text-[10px] font-mono font-heavy ${active ? "text-secondary" : "text-secondary"}`}>
                         {d.xp}
                       </span>
                     </button>
@@ -328,37 +322,14 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
             </div>
 
             {/* 4. Reason / Purpose */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono flex items-center gap-1.5">
-                <AlignLeft size={13} className="text-zinc-400" />
-                <span>Reason / Purpose</span>
-              </label>
-              <textarea
-                value={reasonPurpose}
-                onChange={(e) => handleReasonChange(e.target.value)}
-                placeholder="Why is this habit valuable? (e.g. Improve endurance and cardiovascular fitness.)"
-                rows={2}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/[0.12] text-white text-xs leading-relaxed placeholder:text-zinc-600 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-colors resize-none"
-              />
-            </div>
+            <FloatingField label="Reason / Purpose" multiline rows={2} value={reasonPurpose} onChange={handleReasonChange} placeholder="Why is this habit valuable? (e.g. Improve endurance and cardiovascular fitness.)" textareaClassName="text-13" />
 
             {/* 5. Notes */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono block">
-                Additional Notes & Instructions
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Execution notes, cues, or instructions..."
-                rows={2}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/[0.12] text-white text-xs leading-relaxed placeholder:text-zinc-600 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-colors resize-none"
-              />
-            </div>
+            <FloatingField label="Additional Notes & Instructions" multiline rows={2} value={notes} onChange={setNotes} placeholder="Execution notes, cues, or instructions..." textareaClassName="text-13" />
 
             {/* 6. Icon & Color Picker */}
-            <div className="space-y-2 pt-1 border-t border-white/[0.08]">
-              <span className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono block pt-2">
+            <div className="space-y-2 pt-1 border-t border-line/[0.08]">
+              <span className="text-xs font-heavy   text-text font-mono block pt-2">
                 Icon & Theme
               </span>
               <HabitIconPicker
@@ -370,26 +341,15 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
             </div>
 
             {/* 7. Reminder Time */}
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-black uppercase tracking-wider text-zinc-400 font-mono flex items-center gap-1.5">
-                <Clock size={13} className="text-zinc-400" />
-                <span>Daily Reminder (Optional)</span>
-              </label>
-              <input
-                type="time"
-                value={reminderTime}
-                onChange={(e) => setReminderTime(e.target.value)}
-                className="px-3.5 py-2 rounded-xl bg-black/40 border border-white/[0.12] text-white text-xs font-mono focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-colors"
-              />
-            </div>
+            <FloatingField label="Daily Reminder (Optional)" type="time" value={reminderTime} onChange={setReminderTime} inputClassName="text-13" />
           </form>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t border-white/[0.08] bg-white/[0.02]">
+          <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t border-line/[0.08] bg-text/[0.02]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold   text-text hover:text-text hover:bg-text/[0.06] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -397,7 +357,7 @@ export const CoachCreatePreviewEditModal: React.FC<CoachCreatePreviewEditModalPr
             <button
               type="button"
               onClick={() => handleSave()}
-              className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-white text-black hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer shadow-lg flex items-center gap-1.5 font-mono"
+              className="px-5 py-2.5 rounded-xl text-xs font-heavy   bg-text text-bg hover:bg-text active:scale-[0.98] transition-all cursor-pointer  flex items-center gap-1.5 font-mono"
             >
               <Check size={14} className="stroke-[2.5]" />
               <span>Save Changes</span>

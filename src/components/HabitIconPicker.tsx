@@ -8,7 +8,9 @@ import {
   HabitCategoryType,
   getHabitIconComponent
 } from "../lib/habitIcons";
-import { Check } from "lucide-react";
+import {
+  Check,
+} from "@phosphor-icons/react";
 
 interface HabitIconPickerProps {
   selectedIcon: string;
@@ -63,20 +65,20 @@ export function HabitIconPicker({
   })();
 
   return (
-    <div className="space-y-4 bg-white/[0.02] border border-white/10 rounded-2xl p-4">
+    <div className="space-y-4 bg-text/[0.02] border border-line rounded-2xl p-4">
       {/* Header & Live Preview */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/5">
+      <div className="flex items-center justify-between pb-3 border-b border-line">
         <div>
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <label className="text-xs font-bold   text-text">
             Icon & Category
           </label>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-secondary">
             Select habit type & visual badge
           </p>
         </div>
         <div className="flex items-center gap-3">
           <div
-            className={`w-11 h-11 rounded-2xl ${currentColorObj.bg} border ${currentColorObj.border} flex items-center justify-center ${currentColorObj.text} shadow-lg ${currentColorObj.glow} transition-all duration-300`}
+            className={`w-11 h-11 rounded-2xl ${currentColorObj.bg} border ${currentColorObj.border} flex items-center justify-center ${currentColorObj.text}  ${currentColorObj.glow} transition-all duration-300`}
             role="img"
             aria-label="Selected habit icon preview"
           >
@@ -87,7 +89,7 @@ export function HabitIconPicker({
 
       {/* Accent Color */}
       <div>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 block">
+        <span className="text-[10px] font-bold   text-secondary mb-2 block">
           Accent Color
         </span>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -101,7 +103,7 @@ export function HabitIconPicker({
                 aria-label={`Select ${c.name} accent color`}
                 aria-pressed={isSelected}
                 className={`w-7 h-7 rounded-full ${c.bg} border ${c.border} flex items-center justify-center transition-all ${
-                  isSelected ? `ring-2 ${c.ring} scale-110 shadow-md` : "hover:scale-105 opacity-70 hover:opacity-100"
+                  isSelected ? `ring-2 ${c.ring} scale-110 ` : " opacity-70 hover:opacity-100"
                 }`}
                 title={c.name}
               >
@@ -114,7 +116,7 @@ export function HabitIconPicker({
 
       {/* Category */}
       <div>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 block">
+        <span className="text-[10px] font-bold   text-secondary mb-2 block">
           Category
         </span>
         <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-hide">
@@ -127,10 +129,10 @@ export function HabitIconPicker({
                 onClick={() => handleCategoryClick(cat)}
                 aria-label={`${cat} category`}
                 aria-pressed={isSelected}
-                className={`text-[10px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-xl border transition-all whitespace-nowrap ${
+                className={`text-[10px] font-heavy   px-3 py-1.5 rounded-xl border transition-all whitespace-nowrap ${
                   isSelected
-                    ? "bg-white text-black border-white shadow-sm"
-                    : "bg-white/5 border-white/10 text-slate-400 hover:text-white hover:bg-white/10"
+                    ? "bg-text text-bg border-line "
+                    : "bg-surface border-line text-text hover:text-text hover:bg-surface"
                 }`}
               >
                 {cat}
@@ -142,7 +144,7 @@ export function HabitIconPicker({
 
       {/* Icon Grid */}
       <div>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 block">
+        <span className="text-[10px] font-bold   text-secondary mb-2 block">
           Icon (determines habit type)
         </span>
         <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 pt-2 max-h-48 overflow-y-auto pr-1 scrollbar-hide">
@@ -158,8 +160,8 @@ export function HabitIconPicker({
                 aria-pressed={isSelected}
                 className={`p-2.5 rounded-xl flex flex-col items-center justify-center gap-1.5 border transition-all duration-200 group ${
                   isSelected
-                    ? `${currentColorObj.bg} ${currentColorObj.border} ${currentColorObj.text} ring-2 ${currentColorObj.ring} scale-105 shadow-md`
-                    : "bg-white/5 border-white/5 text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20"
+                    ? `${currentColorObj.bg} ${currentColorObj.border} ${currentColorObj.text} ring-2 ${currentColorObj.ring} scale-105 `
+                    : "bg-surface border-line text-text hover:text-text hover:bg-surface hover:border-line"
                 }`}
                 title={item.label}
               >

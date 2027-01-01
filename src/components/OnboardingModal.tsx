@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { DrawnCheck } from "./ui/DrawnCheck";
+import { FloatingField } from "./ui/FloatingField";
+import { SaveButton } from "./ui/SaveButton";
 import { useStore } from '../store/useStore';
 import { User } from '../types';
 import { userService } from '../services/userService';
@@ -155,6 +158,7 @@ export function FinishMoment({ name, reduceMotion, vibrate, onComplete }: { name
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="flex flex-col items-center gap-2 text-center"
             >
+              <DrawnCheck size={56} className="mb-1" label="Profile saved" />
               <h1 className="text-40 font-semibold leading-tight text-text">Day 1</h1>
               <p className="text-17 text-secondary">{name}</p>
             </motion.div>
@@ -833,6 +837,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
         {isCompletedState ? (
           isEditing ? (
             <div className="flex-1 flex flex-col px-6 pt-10 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8">
+              <DrawnCheck size={64} className="mb-5" label="Profile saved" />
               <h2 className="text-28 font-semibold leading-tight text-text">Profile updated</h2>
               <p className="mt-3 text-15 text-secondary max-w-[65ch]">Your changes are saved.</p>
               <div className="mt-auto pt-8">
@@ -904,15 +909,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                     <h2 className="text-28 font-semibold leading-tight text-text">What should we call you?</h2>
                     <p className="text-15 text-secondary max-w-[65ch]">This name shows on your profile.</p>
                   </div>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
-                    autoFocus
-                    aria-label="Your name"
-                    className="rounded-card w-full min-w-0 border border-line bg-surface px-4 py-3 text-28 font-semibold text-text placeholder:text-secondary caret-accent leading-tight"
-                  />
+                  <FloatingField label="Your name" value={name} onChange={setName} placeholder="Your name" autoFocus inputClassName="text-28 font-semibold" />
                 </div>
               )}
 
@@ -989,6 +986,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <Input
+                    label="Search hobbies"
                     aria-label="Search hobbies"
                     type="text"
                     value={hobbySearch}
@@ -999,6 +997,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   <div className="flex items-start gap-2">
                     <div className="flex-1">
                       <Input
+                        label="Add a custom hobby"
                         aria-label="Add a custom hobby"
                         type="text"
                         value={customHobbyInput}
@@ -1056,6 +1055,7 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <Input
+                    label="Search sports"
                     aria-label="Search sports"
                     type="text"
                     value={sportSearch}
@@ -1143,14 +1143,14 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="why-oneday" className="block text-13 font-medium text-text">Your answer</label>
-                    <textarea
+                    <FloatingField
+                      label="Your answer"
                       id="why-oneday"
-                      value={whyOneday}
-                      onChange={(e) => setWhyOneday(e.target.value)}
+                      multiline
                       rows={4}
+                      value={whyOneday}
+                      onChange={setWhyOneday}
                       placeholder="Write what you want to change and why."
-                      className="rounded-card scrollbar-hide w-full border border-line bg-surface px-4 py-3 text-15 text-text placeholder:text-secondary outline-none resize-none leading-6"
                     />
                     <div className="flex items-start justify-between gap-3">
                       <p
@@ -1179,16 +1179,30 @@ export function OnboardingModal({ isOpen, onComplete, initialData, isEditing = f
             </div>
 
                           <div className="shrink-0 border-t border-line px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-8 space-y-2">
-              <Button
-                type="button"
-                size="lg"
-                fullWidth
-                onClick={handleNext}
-                disabled={saving || checkingEligibility}
-                isLoading={saving || checkingEligibility}
-              >
-                {step === totalSteps ? "Finish" : "Continue"}
-              </Button>
+              {step === totalSteps ? (
+                <SaveButton
+                  type="button"
+                  state={saving || checkingEligibility ? "saving" : "idle"}
+                  fullWidth
+                  onClick={handleNext}
+                  disabled={saving || checkingEligibility}
+                  savingLabel="Saving your profile..."
+                  className="min-h-12 text-17"
+                >
+                  Finish
+                </SaveButton>
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  fullWidth
+                  onClick={handleNext}
+                  disabled={saving || checkingEligibility}
+                  isLoading={saving || checkingEligibility}
+                >
+                  Continue
+                </Button>
+              )}
               {(step > 1 || step === 4 || step === 5) && (
                 <div className="flex items-center justify-between gap-2">
                   {step > 1 ? (

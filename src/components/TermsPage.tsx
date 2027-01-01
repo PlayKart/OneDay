@@ -1,4 +1,6 @@
-import { Scale } from "lucide-react";
+import {
+  Scales,
+} from "@phosphor-icons/react";
 import { LegalDocumentView } from "./LegalDocumentView";
 import { TERMS_DOCUMENT } from "../legal/termsContent";
 
@@ -10,7 +12,7 @@ export function TermsPage({ onBack }: TermsPageProps) {
   return (
     <LegalDocumentView
       doc={TERMS_DOCUMENT}
-      icon={<Scale size={32} className="text-white" aria-hidden="true" />}
+      icon={<Scales size={32} className="text-text" aria-hidden="true" />}
       onBack={onBack}
     />
   );

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { X } from "@phosphor-icons/react";
+import {
+  X,
+} from "@phosphor-icons/react";
 import { Button } from "./ui/Button";
 
 interface DashboardCampaignBannerProps {

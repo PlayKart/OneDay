@@ -3,28 +3,30 @@ import { motion, AnimatePresence } from "motion/react";
 import { signInWithPopup, GoogleAuthProvider, signInAnonymously } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { useStore } from "../../store/useStore";
-import { 
-  User, 
-  Loader2, 
-  Check, 
-  Flame,
+import {
+  User,
+  CircleNotch,
+  Check,
+  Fire,
   Snowflake,
-  Brain, 
-  BarChart3, 
+  Brain,
+  ChartBar,
   ArrowRight,
-  ChevronDown,
-  Menu,
+  CaretDown,
+  List,
   X,
-  Instagram,
-  Mail,
-  Zap,
+  InstagramLogo,
+  EnvelopeSimple,
+  Lightning,
   Shield,
-  Sparkles
-} from "lucide-react";
+  Star,
+} from "@phosphor-icons/react";
 import { toast } from "react-hot-toast";
 import { MonolithLogo } from "../MonolithLogo";
 import { ONEDAY_CONTACT } from "../../constants";
 import { Button } from "../ui/Button";
+import { useMagnetic } from "../../hooks/useMagnetic";
+import { Reveal } from "../landing/LandingEffects";
 
 const FAQS = [
   {
@@ -69,6 +71,9 @@ interface LandingScreenProps {
 }
 
 export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
+  const headlineMag = useMagnetic<HTMLDivElement>(0.08);
+  const startMag = useMagnetic<HTMLButtonElement>(0.25);
+  const finalStartMag = useMagnetic<HTMLButtonElement>(0.25);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isChecked, setIsChecked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -103,7 +108,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
     let nextDays: string[];
     if (isSelected) {
       if (selectedDays.length === 1) {
-        toast("A routine requires at least one active day.", { icon: "ℹ️" });
+        toast("A routine requires at least one active day.");
         return;
       }
       nextDays = selectedDays.filter((d) => d !== dayId);
@@ -327,14 +332,14 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
   };
 
   return (
-        <div className="min-h-screen bg-[#050505] text-[#f4f4f5] selection:bg-white selection:text-black font-sans w-full overflow-x-hidden relative">
+        <div className="min-h-screen bg-surface text-text selection:bg-text selection:text-bg font-sans w-full overflow-x-hidden relative">
           
           {/* Subtle Apple-style Ambient Vignette */}
           <div className="fixed inset-0 pointer-events-none z-0">
           </div>
 
           {/* REFINED NAVIGATION */}
-          <header className="sticky top-0 left-0 right-0 z-50 bg-[#050505]/85 backdrop-blur-xl border-b border-white/[0.08] h-16 md:h-20 transition-all">
+          <header className="sticky top-0 left-0 right-0 z-50 bg-surface/85 backdrop-blur-xl border-b border-line/[0.08] h-16 md:h-20 transition-all">
             <div className="max-w-6xl mx-auto h-full px-5 sm:px-6 md:px-8 flex items-center justify-between gap-6">
               
               {/* Brand Wordmark */}
@@ -342,28 +347,28 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 type="button"
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                 aria-label="OneDay — back to top of page"
-                className="flex items-center gap-2.5 cursor-pointer group shrink-0 select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-xl"
+                className="flex items-center gap-2.5 cursor-pointer group shrink-0 select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-xl"
               >
                 <MonolithLogo size={26} aria-hidden="true" />
-                <span className="text-base sm:text-lg font-bold tracking-tight text-white">
+                <span className="text-base sm:text-lg font-bold  text-text">
                   OneDay
                 </span>
               </button>
 
               {/* Navigation Links */}
-              <nav className="hidden md:flex items-center gap-7 text-xs sm:text-sm font-medium text-neutral-400">
-                <button onClick={() => scrollToSection("system")} className="hover:text-white transition-colors cursor-pointer py-1">System</button>
-                <button onClick={() => scrollToSection("progress")} className="hover:text-white transition-colors cursor-pointer py-1">Analytics</button>
-                <button onClick={() => scrollToSection("coaching")} className="hover:text-white transition-colors cursor-pointer py-1">AI Coach</button>
-                <button onClick={() => scrollToSection("team")} className="hover:text-white transition-colors cursor-pointer py-1">Creators</button>
-                <button onClick={() => scrollToSection("faq")} className="hover:text-white transition-colors cursor-pointer py-1">FAQ</button>
+              <nav className="hidden md:flex items-center gap-7 text-xs sm:text-sm font-medium text-text">
+                <button onClick={() => scrollToSection("system")} className="hover:text-text transition-colors cursor-pointer py-1">System</button>
+                <button onClick={() => scrollToSection("progress")} className="hover:text-text transition-colors cursor-pointer py-1">Analytics</button>
+                <button onClick={() => scrollToSection("coaching")} className="hover:text-text transition-colors cursor-pointer py-1">AI Coach</button>
+                <button onClick={() => scrollToSection("team")} className="hover:text-text transition-colors cursor-pointer py-1">Creators</button>
+                <button onClick={() => scrollToSection("faq")} className="hover:text-text transition-colors cursor-pointer py-1">FAQ</button>
               </nav>
 
               {/* Primary Action Button */}
               <div className="flex items-center gap-3">
                 <button 
                   onClick={openAuthModal}
-                  className="bg-white text-black px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold tracking-tight hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer shadow-md shadow-white/5 whitespace-nowrap min-h-[40px] flex items-center justify-center"
+                  className="bg-text text-bg px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold  hover:bg-text active:scale-[0.98] transition-all cursor-pointer   whitespace-nowrap min-h-[40px] flex items-center justify-center"
                 >
                   Start Your Journey
                 </button>
@@ -375,9 +380,9 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
                   aria-expanded={mobileMenuOpen}
                   aria-controls="landing-mobile-menu"
-                  className="md:hidden p-2 rounded-xl bg-white/[0.04] border border-white/10 text-white hover:bg-white/[0.08] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                  className="md:hidden p-2 rounded-xl bg-text/[0.04] border border-line text-text hover:bg-text/[0.08] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
                 >
-                  {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+                  {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <List size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -391,9 +396,9 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="md:hidden absolute top-full left-0 right-0 bg-[#070709]/95 backdrop-blur-2xl border-b border-white/10 overflow-hidden shadow-2xl z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto"
+                  className="md:hidden absolute top-full left-0 right-0 bg-surface/95 backdrop-blur-2xl border-b border-line overflow-hidden  z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto"
                 >
-                  <nav aria-label="Mobile navigation" className="px-6 py-5 flex flex-col text-sm font-medium text-zinc-300">
+                  <nav aria-label="Mobile navigation" className="px-6 py-5 flex flex-col text-sm font-medium text-text">
                     {[
                       { id: "system", label: "System" },
                       { id: "progress", label: "Analytics" },
@@ -405,7 +410,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         key={item.id}
                         type="button"
                         onClick={() => scrollToSection(item.id)}
-                        className="text-left py-3.5 min-h-[48px] border-b border-white/5 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                        className="text-left py-3.5 min-h-[48px] border-b border-line hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
                       >
                         {item.label}
                       </button>
@@ -414,7 +419,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                       <button 
                         type="button"
                         onClick={() => { setMobileMenuOpen(false); openAuthModal(); }}
-                        className="w-full min-h-[48px] bg-white text-black py-3 rounded-full text-xs font-semibold uppercase tracking-wider text-center"
+                        className="w-full min-h-[48px] bg-text text-bg py-3 rounded-full text-xs font-semibold   text-center"
                       >
                         Start Your Journey
                       </button>
@@ -435,23 +440,26 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="inline-flex items-center gap-2 text-neutral-400 text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] bg-white/[0.04] border border-white/[0.08] px-4 py-1.5 rounded-full mb-6 sm:mb-8 backdrop-blur-sm select-none"
+                className="inline-flex items-center gap-2 text-text text-[11px] sm:text-xs font-mono   bg-text/[0.04] border border-line/[0.08] px-4 py-1.5 rounded-full mb-6 sm:mb-8 backdrop-blur-sm select-none"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-full bg-secondary" aria-hidden="true" />
                 <span>Personal Habit & Discipline System</span>
               </motion.div>
 
               {/* Main Hero Typography: OneDay. / Become Better. (Exact copy strictly preserved) */}
               <motion.div 
+                ref={headlineMag.ref}
+                style={{ x: headlineMag.x, y: headlineMag.y }}
+                {...headlineMag.handlers}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
                 className="space-y-1.5 sm:space-y-2 mb-6 sm:mb-8 max-w-4xl mx-auto select-none"
               >
-                <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-[7.25rem] font-bold tracking-tight text-white leading-[0.96]">
+                <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-[7.25rem] font-bold  text-text leading-[0.96]">
                   OneDay.
                 </h1>
-                <h2 className="text-3xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-light sm:font-normal tracking-tight text-neutral-400 leading-[1.08] mt-1 sm:mt-2">
+                <h2 className="text-3xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-light sm:font-normal  text-text leading-[1.08] mt-1 sm:mt-2">
                   Become Better.
                 </h2>
               </motion.div>
@@ -461,7 +469,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.16 }}
-                className="text-base sm:text-lg md:text-xl text-neutral-400 max-w-xl mx-auto font-normal leading-relaxed mb-8 sm:mb-10 text-balance"
+                className="text-base sm:text-lg md:text-xl text-text max-w-xl mx-auto font-normal leading-relaxed mb-8 sm:mb-10 text-balance"
               >
                 A calm, precise operating system for building consistent daily routines, protecting your momentum, and achieving your potential.
               </motion.p>
@@ -473,16 +481,19 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 transition={{ duration: 0.6, delay: 0.24 }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 mb-14 sm:mb-20 w-full sm:w-auto"
               >
-                <button 
+                <motion.button 
+                  ref={startMag.ref}
+                  style={{ x: startMag.x, y: startMag.y }}
+                  {...startMag.handlers}
                   onClick={openAuthModal}
-                  className="w-full sm:w-auto bg-white text-black px-8 py-3.5 sm:px-9 sm:py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer shadow-[0_4px_24px_rgba(255,255,255,0.12)] flex items-center justify-center gap-2 group min-h-[48px]"
+                  className="w-full sm:w-auto bg-accent text-bg px-8 py-3.5 sm:px-9 sm:py-4 rounded-full text-sm font-semibold  hover:bg-accent/90 active:scale-[0.98] transition-colors cursor-pointer flex items-center justify-center gap-2 group min-h-[48px]"
                 >
                   <span>Start Your Journey</span>
                   <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                </motion.button>
                 <button 
                   onClick={() => scrollToSection("system")}
-                  className="w-full sm:w-auto text-neutral-400 hover:text-white px-6 py-3.5 sm:py-4 text-sm font-medium transition-colors cursor-pointer flex items-center justify-center rounded-full hover:bg-white/[0.04] min-h-[48px]"
+                  className="sweep-link w-full sm:w-auto text-text hover:text-text px-6 py-3.5 sm:py-4 text-sm font-medium transition-colors cursor-pointer flex items-center justify-center rounded-full hover:bg-text/[0.04] min-h-[48px]"
                 >
                   Explore System
                 </button>
@@ -493,20 +504,20 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 initial={{ opacity: 0, y: 28 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.32 }}
-                className="w-full max-w-4xl bg-[#0e0e12] border border-[#242429] rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-left relative overflow-hidden"
+                className="w-full max-w-4xl bg-surface border border-line rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8  text-left relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-72 h-72 bg-white/[0.02] rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-0 right-0 w-72 h-72 bg-text/[0.02] rounded-full blur-3xl pointer-events-none" />
 
                 {/* Dashboard Frame Header */}
-                <div className="flex items-center justify-between pb-4 sm:pb-5 border-b border-white/[0.06] mb-5 sm:mb-6">
+                <div className="flex items-center justify-between pb-4 sm:pb-5 border-b border-line/[0.06] mb-5 sm:mb-6">
                   <div className="flex items-center gap-2.5 sm:gap-3">
                     <MonolithLogo size={28} aria-hidden="true" />
                     <div>
-                      <div className="text-xs sm:text-sm font-semibold text-white tracking-tight">Daily Execution Dashboard</div>
-                      <div className="text-[10px] text-neutral-500 font-mono">Live Operating Environment · Level 7</div>
+                      <div className="text-xs sm:text-sm font-semibold text-text ">Daily Execution Dashboard</div>
+                      <div className="text-[10px] text-secondary font-mono">Live Operating Environment · Level 7</div>
                     </div>
                   </div>
-                  <div className="text-[11px] sm:text-xs font-mono font-medium text-neutral-300 bg-white/[0.04] px-2.5 sm:px-3 py-1 rounded-lg border border-white/10 shrink-0 tabular-nums">
+                  <div className="text-[11px] sm:text-xs font-mono font-medium text-text bg-text/[0.04] px-2.5 sm:px-3 py-1 rounded-lg border border-line shrink-0 tabular-nums">
                     92% Consistency
                   </div>
                 </div>
@@ -515,20 +526,20 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   
                   {/* Left: Interactive Habit List Preview */}
                   <div className="md:col-span-7 space-y-2.5 sm:space-y-3">
-                    <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                    <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono   text-secondary mb-1">
                       <span>Today's Habits</span>
                       <span>3 Active Protocols</span>
                     </div>
                     
                     {/* Habit 1 */}
-                    <div className="bg-[#141418] border border-white/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
+                    <div className="bg-surface border border-line/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-semibold text-white truncate">Morning Protocol</div>
-                        <div className="text-[11px] text-neutral-500 truncate">Every Day · 06:30 AM</div>
+                        <div className="text-xs sm:text-sm font-semibold text-text truncate">Morning Protocol</div>
+                        <div className="text-[11px] text-secondary truncate">Every Day · 06:30 AM</div>
                       </div>
                       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                        <div className="flex items-center gap-1 text-orange-400 font-mono text-xs font-bold" title="Current streak: 14 days">
-                          <Flame size={14} className="fill-orange-400/20 text-orange-400" />
+                        <div className="flex items-center gap-1 text-accent font-mono text-xs font-bold" title="Current streak: 14 days">
+                          <Fire size={14} className="fill-accent text-accent" />
                           <span>14</span>
                         </div>
                         <button 
@@ -536,7 +547,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           onClick={() => setDemoDone1(!demoDone1)}
                           aria-label="Toggle Morning Protocol completed"
                           className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                            demoDone1 ? "bg-white text-black border-white shadow-sm" : "border-white/20 text-transparent hover:border-white/40"
+                            demoDone1 ? "bg-text text-bg border-line " : "border-line text-text hover:border-line"
                           }`}
                         >
                           <Check size={14} className={demoDone1 ? "opacity-100" : "opacity-0"} />
@@ -545,17 +556,17 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                     </div>
 
                     {/* Habit 2 (Freeze Protected) */}
-                    <div className="bg-[#141418] border border-white/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
+                    <div className="bg-surface border border-line/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-semibold text-white truncate">Football Training</div>
-                        <div className="text-[11px] text-cyan-400 font-medium truncate flex items-center gap-1">
+                        <div className="text-xs sm:text-sm font-semibold text-text truncate">Football Training</div>
+                        <div className="text-[11px] text-secondary font-medium truncate flex items-center gap-1">
                           <span>Custom Schedule · Freeze Protected</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                        <div className="flex items-center gap-1 text-cyan-400 font-mono text-xs font-bold bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-500/20" title="Streak protected by freeze: 8 days">
-                          <Flame size={14} className="text-cyan-400 fill-cyan-400/20" />
-                          <Snowflake size={11} className="text-cyan-300" />
+                        <div className="flex items-center gap-1 text-secondary font-mono text-xs font-bold bg-surface px-2 py-0.5 rounded border border-line" title="Streak protected by freeze: 8 days">
+                          <Fire size={14} className="text-secondary fill-current" />
+                          <Snowflake size={11} className="text-secondary" />
                           <span>8</span>
                         </div>
                         <button 
@@ -563,7 +574,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           onClick={() => setDemoDone2(!demoDone2)}
                           aria-label="Toggle Football Training completed"
                           className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                            demoDone2 ? "bg-white text-black border-white shadow-sm" : "border-white/20 text-transparent hover:border-white/40"
+                            demoDone2 ? "bg-text text-bg border-line " : "border-line text-text hover:border-line"
                           }`}
                         >
                           <Check size={14} className={demoDone2 ? "opacity-100" : "opacity-0"} />
@@ -572,14 +583,14 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                     </div>
 
                     {/* Habit 3 */}
-                    <div className="bg-[#141418] border border-white/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
+                    <div className="bg-surface border border-line/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-semibold text-white truncate">Deep Focus Architecture</div>
-                        <div className="text-[11px] text-neutral-500 truncate">Weekdays · 90 min</div>
+                        <div className="text-xs sm:text-sm font-semibold text-text truncate">Deep Focus Architecture</div>
+                        <div className="text-[11px] text-secondary truncate">Weekdays · 90 min</div>
                       </div>
                       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                        <div className="flex items-center gap-1 text-orange-400 font-mono text-xs font-bold" title="Current streak: 21 days">
-                          <Flame size={14} className="fill-orange-400/20 text-orange-400" />
+                        <div className="flex items-center gap-1 text-accent font-mono text-xs font-bold" title="Current streak: 21 days">
+                          <Fire size={14} className="fill-accent text-accent" />
                           <span>21</span>
                         </div>
                         <button 
@@ -587,7 +598,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           onClick={() => setDemoDone3(!demoDone3)}
                           aria-label="Toggle Deep Focus Architecture completed"
                           className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                            demoDone3 ? "bg-white text-black border-white shadow-sm" : "border-white/20 text-transparent hover:border-white/40"
+                            demoDone3 ? "bg-text text-bg border-line " : "border-line text-text hover:border-line"
                           }`}
                         >
                           <Check size={14} className={demoDone3 ? "opacity-100" : "opacity-0"} />
@@ -598,29 +609,29 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
                   {/* Right: Progression & AI Coach Preview */}
                   <div className="md:col-span-5 space-y-3 sm:space-y-4">
-                    <div className="bg-[#141418] border border-white/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 space-y-2.5">
-                      <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-neutral-500 uppercase tracking-wider">
+                    <div className="bg-surface border border-line/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                      <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-secondary  ">
                         <span>Progression Title</span>
-                        <span className="text-neutral-400">Tier 4</span>
+                        <span className="text-text">Tier 4</span>
                       </div>
                       <div>
-                        <div className="text-sm sm:text-base font-bold text-white tracking-tight">Iron Architect</div>
-                        <div className="text-[11px] text-neutral-400 font-mono mt-0.5 tabular-nums">Level 7 · 1,420 / 2,000 XP</div>
+                        <div className="text-sm sm:text-base font-bold text-text ">Iron Architect</div>
+                        <div className="text-[11px] text-text font-mono mt-0.5 tabular-nums">Level 7 · 1,420 / 2,000 XP</div>
                       </div>
-                      <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
-                        <div className="bg-white h-full rounded-full w-[71%]" />
+                      <div className="w-full bg-surface rounded-full h-1.5 overflow-hidden">
+                        <div className="bg-text h-full rounded-full w-[71%]" />
                       </div>
                     </div>
 
-                    <div className="bg-[#141418] border border-white/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 space-y-2">
+                    <div className="bg-surface border border-line/[0.06] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] sm:text-[11px] font-mono text-neutral-500 uppercase tracking-wider">AI Coach</span>
-                        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-emerald-400">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className="text-[10px] sm:text-[11px] font-mono text-secondary  ">AI Coach</span>
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-secondary">
+                          <span className="w-1.5 h-1.5 rounded-full bg-surface" />
                           Online
                         </span>
                       </div>
-                      <p className="text-xs text-neutral-300 leading-relaxed font-normal">
+                      <p className="text-xs text-text leading-relaxed font-normal">
                         "Consistency is compounding. Protect your streak with deliberate pacing."
                       </p>
                     </div>
@@ -629,9 +640,9 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                 </div>
 
                 {/* Card Footer Ticker */}
-                <div className="pt-3.5 sm:pt-4 mt-4 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-neutral-500">
+                <div className="pt-3.5 sm:pt-4 mt-4 border-t border-line/[0.06] flex items-center justify-between text-[11px] text-secondary">
                   <span className="truncate">Tactile Check-In Enabled</span>
-                  <span className="font-mono text-neutral-400 text-[10px] sm:text-[11px] shrink-0">Real-Time State Authority</span>
+                  <span className="font-mono text-text text-[10px] sm:text-[11px] shrink-0">Real-Time State Authority</span>
                 </div>
               </motion.div>
 
@@ -639,31 +650,37 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* SECTION 1 — HABIT TRACKING & CONSISTENCY */}
-            <section id="system" className="py-24 md:py-36 px-5 sm:px-6 md:px-12 max-w-6xl mx-auto border-t border-white/[0.06] scroll-mt-20">
+            <section id="system" className="py-24 md:py-36 px-5 sm:px-6 md:px-12 max-w-6xl mx-auto border-t border-line/[0.06] scroll-mt-20">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
                 
                 <div className="lg:col-span-5 space-y-4 sm:space-y-5 text-left">
-                  <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
-                    01 / Habit Architecture
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
-                    Schedules built for real life, not rigid perfection.
-                  </h2>
-                  <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-                    Configure routines to match your exact life cadence—daily, weekdays, or custom days. Rest days are preserved as intentional recovery, ensuring your metrics remain honest and useful.
-                  </p>
+                  <Reveal>
+                    <span className="text-xs font-mono text-secondary   block">
+                      01 / Habit Architecture
+                    </span>
+                  </Reveal>
+                  <Reveal delay={0.08}>
+                    <h2 className="text-3xl sm:text-4xl font-bold  text-text leading-tight">
+                      Schedules built for real life, not rigid perfection.
+                    </h2>
+                  </Reveal>
+                  <Reveal delay={0.16}>
+                    <p className="text-text text-sm sm:text-base leading-relaxed">
+                      Configure routines to match your exact life cadence—daily, weekdays, or custom days. Rest days are preserved as intentional recovery, ensuring your metrics remain honest and useful.
+                    </p>
+                  </Reveal>
                 </div>
 
-                <div className="lg:col-span-7 bg-[#0e0e12] border border-[#242429] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 text-left">
+                <div className="lg:col-span-7 bg-surface border border-line rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-8 space-y-4 sm:space-y-6 text-left">
                   {/* Top row with Title and Schedule Preset selector */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-mono text-neutral-300 uppercase tracking-wider font-semibold">Weekly Rhythm Configuration</div>
-                      <div className="text-[11px] text-neutral-500 mt-0.5">Interactive Cadence Simulator</div>
+                      <div className="text-xs font-mono text-text   font-semibold">Weekly Rhythm Configuration</div>
+                      <div className="text-[11px] text-secondary mt-0.5">Interactive Cadence Simulator</div>
                     </div>
 
                     {/* Schedule Presets */}
-                    <div className="flex items-center gap-1 bg-[#141418] p-1 rounded-xl border border-[#242429] self-start sm:self-auto">
+                    <div className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-line self-start sm:self-auto">
                       {[
                         { id: "weekdays", label: "Weekdays" },
                         { id: "every_day", label: "Every Day" },
@@ -677,8 +694,8 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                             onClick={() => handlePresetClick(preset.id as any)}
                             className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer ${
                               isActive
-                                ? "bg-white text-black font-semibold shadow-sm"
-                                : "text-neutral-400 hover:text-white"
+                                ? "bg-text text-bg font-semibold "
+                                : "text-text hover:text-text"
                             }`}
                           >
                             {preset.label}
@@ -699,25 +716,25 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           onClick={() => handleToggleDay(day.id)}
                           aria-pressed={isSelected}
                           aria-label={`${day.full}: ${isSelected ? "Scheduled Active Day" : "Rest Day"}`}
-                          className={`group flex flex-col items-center justify-center w-full min-w-0 h-14 sm:h-16 py-1.5 sm:py-2 px-0.5 rounded-xl sm:rounded-2xl border transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+                          className={`group flex flex-col items-center justify-center w-full min-w-0 h-14 sm:h-16 py-1.5 sm:py-2 px-0.5 rounded-xl sm:rounded-2xl border transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-line ${
                             isSelected
-                              ? "bg-white text-black border-white shadow-sm"
-                              : "bg-[#141418] text-neutral-400 hover:text-white border-[#242429] hover:border-neutral-700 hover:bg-[#18181d]"
+                              ? "bg-text text-bg border-line "
+                              : "bg-surface text-text hover:text-text border-line hover:border-line hover:bg-surface"
                           }`}
                         >
-                          <span className="text-[11px] min-[360px]:text-xs sm:text-sm font-bold tracking-tight truncate block w-full text-center leading-none">
+                          <span className="text-[11px] min-[360px]:text-xs sm:text-sm font-bold  truncate block w-full text-center leading-none">
                             <span className="inline min-[360px]:hidden">{day.short}</span>
                             <span className="hidden min-[360px]:inline">{day.label}</span>
                           </span>
                           <div className="flex items-center justify-center gap-1 mt-1 sm:mt-1.5 shrink-0">
                             <span
                               className={`w-1.5 h-1.5 rounded-full transition-colors shrink-0 ${
-                                isSelected ? "bg-black" : "bg-neutral-600"
+                                isSelected ? "bg-bg" : "bg-hover"
                               }`}
                             />
                             <span
-                              className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider hidden lg:inline leading-none ${
-                                isSelected ? "text-black/70 font-semibold" : "text-neutral-500"
+                              className={`text-[9px] sm:text-[10px] font-mono   hidden lg:inline leading-none ${
+                                isSelected ? "text-bg font-semibold" : "text-secondary"
                               }`}
                             >
                               {isSelected ? "Active" : "Rest"}
@@ -729,20 +746,20 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                   </div>
 
                   {/* Dynamic Summary & Smart Rest Guard context */}
-                  <div className="pt-3 sm:pt-4 border-t border-white/[0.06] space-y-2">
+                  <div className="pt-3 sm:pt-4 border-t border-line/[0.06] space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-white shrink-0" />
-                        <span className="text-white font-medium">
+                        <span className="w-2 h-2 rounded-full bg-text shrink-0" />
+                        <span className="text-text font-medium">
                           {selectedDays.length} Scheduled {selectedDays.length === 1 ? "Day" : "Days"}
                         </span>
-                        <span className="text-neutral-500">·</span>
-                        <span className="w-2 h-2 rounded-full bg-neutral-600 shrink-0" />
-                        <span className="text-neutral-400">
+                        <span className="text-secondary">·</span>
+                        <span className="w-2 h-2 rounded-full bg-hover shrink-0" />
+                        <span className="text-text">
                           {7 - selectedDays.length} Protected Rest {7 - selectedDays.length === 1 ? "Day" : "Days"}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-neutral-400">
+                      <span className="text-[11px] font-mono text-text">
                         {schedulePreset === "weekdays"
                           ? "Protocol: Mon–Fri"
                           : schedulePreset === "every_day"
@@ -752,7 +769,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           : "Protocol: Custom Cadence"}
                       </span>
                     </div>
-                    <p className="text-[11px] sm:text-xs text-neutral-400 leading-relaxed">
+                    <p className="text-[11px] sm:text-xs text-text leading-relaxed">
                       Smart Rest Guard: Non-scheduled days are treated as intentional recovery. They never count as missed completions or break your active habit streak.
                     </p>
                   </div>
@@ -764,13 +781,13 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* SECTION 2 — PROGRESS & ANALYTICS */}
-            <section id="progress" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-white/[0.06] scroll-mt-20">
+            <section id="progress" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-line/[0.06] scroll-mt-20">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
                 
-                <div className="lg:col-span-7 order-2 lg:order-1 bg-[#09090c] border border-white/[0.08] rounded-3xl p-8 sm:p-10 space-y-6">
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-500 uppercase tracking-wider">
+                <div className="lg:col-span-7 order-2 lg:order-1 bg-surface border border-line/[0.08] rounded-3xl p-8 sm:p-10 space-y-6">
+                  <div className="flex items-center justify-between text-xs font-mono text-secondary  ">
                     <span>30-Day Completion Matrix</span>
-                    <span className="text-white">94% Accuracy</span>
+                    <span className="text-text">94% Accuracy</span>
                   </div>
 
                   <div className="grid grid-cols-10 gap-2">
@@ -784,45 +801,45 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           key={i}
                           className={`aspect-square rounded-md flex items-center justify-center text-[10px] font-mono ${
                             isFreeze
-                              ? "bg-cyan-500/20 border border-cyan-400/40 text-cyan-300"
+                              ? "bg-surface border border-line text-secondary"
                               : isDone
-                              ? "bg-white text-black font-semibold"
+                              ? "bg-text text-bg font-semibold"
                               : isRest
-                              ? "bg-white/[0.04] text-neutral-600 border border-white/[0.04]"
-                              : "bg-[#141418] border border-[#242429] text-neutral-600"
+                              ? "bg-text/[0.04] text-secondary border border-line/[0.04]"
+                              : "bg-surface border border-line text-secondary"
                           }`}
                           title={`Day ${i + 1}`}
                         >
-                          {isFreeze ? "❄" : ""}
+                          {isFreeze ? <Snowflake size={12} aria-label="Frozen" /> : null}
                         </div>
                       );
                     })}
                   </div>
 
-                  <div className="flex items-center gap-6 text-xs text-neutral-400 pt-3 border-t border-white/[0.06]">
+                  <div className="flex items-center gap-6 text-xs text-text pt-3 border-t border-line/[0.06]">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-white" />
+                      <span className="w-2.5 h-2.5 rounded-sm bg-text" />
                       <span>Completed</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400/40" />
+                      <span className="w-2.5 h-2.5 rounded-sm bg-surface" />
                       <span>Freeze Protected</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-white/[0.05]" />
+                      <span className="w-2.5 h-2.5 rounded-sm bg-text/[0.05]" />
                       <span>Rest Day</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="lg:col-span-5 order-1 lg:order-2 space-y-5">
-                  <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
+                  <span className="text-xs font-mono text-secondary   block">
                     02 / Analytics & Freezes
                   </span>
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                  <h2 className="text-3xl sm:text-4xl font-bold  text-text leading-tight">
                     Never lose your momentum to a single bad day.
                   </h2>
-                  <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
+                  <p className="text-text text-sm sm:text-base leading-relaxed">
                     Streak freezes shield your habit data during unavoidable disruptions. Your statistics remain completely honest while preventing the psychological reset that causes people to give up.
                   </p>
                 </div>
@@ -832,35 +849,35 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* SECTION 3 — AI COACHING */}
-            <section id="coaching" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-white/[0.06] scroll-mt-20">
+            <section id="coaching" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-line/[0.06] scroll-mt-20">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
                 
                 <div className="lg:col-span-5 space-y-5">
-                  <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
+                  <span className="text-xs font-mono text-secondary   block">
                     03 / Intelligent Mentorship
                   </span>
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                  <h2 className="text-3xl sm:text-4xl font-bold  text-text leading-tight">
                     An AI Coach that understands your exact habits.
                   </h2>
-                  <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
+                  <p className="text-text text-sm sm:text-base leading-relaxed">
                     Connected directly to your completion history and streak trends, the OneDay AI Coach provides targeted, pragmatic guidance when discipline encounters friction.
                   </p>
                 </div>
 
-                <div className="lg:col-span-7 bg-[#09090c] border border-white/[0.08] rounded-3xl p-8 sm:p-10 space-y-5">
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-500 uppercase tracking-wider">
+                <div className="lg:col-span-7 bg-surface border border-line/[0.08] rounded-3xl p-8 sm:p-10 space-y-5">
+                  <div className="flex items-center justify-between text-xs font-mono text-secondary  ">
                     <span>Active Coaching Session</span>
-                    <span className="text-emerald-400">Online</span>
+                    <span className="text-secondary">Online</span>
                   </div>
 
                   <div className="space-y-4 text-xs sm:text-sm">
-                    <div className="bg-[#121216] border border-white/5 rounded-2xl p-4 text-zinc-300 max-w-[85%]">
+                    <div className="bg-surface border border-line rounded-2xl p-4 text-text max-w-[85%]">
                       "You've logged 14 consecutive morning sessions, but delayed today's deep work block. What's causing resistance?"
                     </div>
-                    <div className="bg-white text-black font-medium rounded-2xl p-4 ml-auto max-w-[80%] shadow-md">
+                    <div className="bg-text text-bg font-medium rounded-2xl p-4 ml-auto max-w-[80%] ">
                       "Low energy today. Considering skipping."
                     </div>
-                    <div className="bg-[#121216] border border-white/5 rounded-2xl p-4 text-zinc-300 max-w-[85%]">
+                    <div className="bg-surface border border-line rounded-2xl p-4 text-text max-w-[85%]">
                       "Don't negotiate the full 90 minutes. Drop the threshold to 20 minutes of focus. Preserve the habit of showing up."
                     </div>
                   </div>
@@ -871,67 +888,67 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* SECTION 4 — CREATORS (Kendriya Vidyalaya Gachibowli) */}
-            <section id="team" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-white/[0.06] scroll-mt-20">
+            <section id="team" className="py-24 md:py-36 px-6 md:px-12 max-w-6xl mx-auto border-t border-line/[0.06] scroll-mt-20">
               <div className="max-w-3xl mb-16 space-y-4">
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
+                <span className="text-xs font-mono text-secondary   block">
                   The Creators
                 </span>
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                <h2 className="text-3xl sm:text-4xl font-bold  text-text leading-tight">
                   Built by students who demanded better tools.
                 </h2>
-                <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
+                <p className="text-text text-sm sm:text-base leading-relaxed">
                   We are students of Kendriya Vidyalaya Gachibowli (KVGB). We built OneDay because existing habit apps were filled with clutter and gimmicks. We wanted a calm, precise system for self-improvement.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 
-                <div className="bg-[#09090c] border border-white/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
+                <div className="bg-surface border border-line/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
                   <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-surface border border-line flex items-center justify-center font-bold text-text text-lg">
                       K
                     </div>
                     <div>
-                      <h3 className="font-bold text-base text-white">Kante Harsha Vardhan</h3>
-                      <div className="text-xs font-mono text-zinc-500 mt-0.5">Founder · Product Vision</div>
+                      <h3 className="font-bold text-base text-text">Kante Harsha Vardhan</h3>
+                      <div className="text-xs font-mono text-secondary mt-0.5">Founder · Product Vision</div>
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-text leading-relaxed">
                       Focused on product philosophy, direction, and the core discipline methodology behind OneDay.
                     </p>
                   </div>
-                  <div className="text-[10px] font-mono text-zinc-600 pt-2 border-t border-white/[0.05]">KVGB Creator</div>
+                  <div className="text-[10px] font-mono text-secondary pt-2 border-t border-line/[0.05]">KVGB Creator</div>
                 </div>
 
-                <div className="bg-[#09090c] border border-white/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
+                <div className="bg-surface border border-line/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
                   <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-surface border border-line flex items-center justify-center font-bold text-text text-lg">
                       V
                     </div>
                     <div>
-                      <h3 className="font-bold text-base text-white">Vemuri Venkata Vikhyath</h3>
-                      <div className="text-xs font-mono text-zinc-500 mt-0.5">Systems & Feature Strategy</div>
+                      <h3 className="font-bold text-base text-text">Vemuri Venkata Vikhyath</h3>
+                      <div className="text-xs font-mono text-secondary mt-0.5">Systems & Feature Strategy</div>
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-text leading-relaxed">
                       Architected streak logic, freeze mechanisms, and backend persistence structures.
                     </p>
                   </div>
-                  <div className="text-[10px] font-mono text-zinc-600 pt-2 border-t border-white/[0.05]">KVGB Creator</div>
+                  <div className="text-[10px] font-mono text-secondary pt-2 border-t border-line/[0.05]">KVGB Creator</div>
                 </div>
 
-                <div className="bg-[#09090c] border border-white/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
+                <div className="bg-surface border border-line/[0.08] rounded-3xl p-8 flex flex-col justify-between space-y-6">
                   <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-surface border border-line flex items-center justify-center font-bold text-text text-lg">
                       R
                     </div>
                     <div>
-                      <h3 className="font-bold text-base text-white">Ravuru Trinay Karthik Ram</h3>
-                      <div className="text-xs font-mono text-zinc-500 mt-0.5">Design & User Experience</div>
+                      <h3 className="font-bold text-base text-text">Ravuru Trinay Karthik Ram</h3>
+                      <div className="text-xs font-mono text-secondary mt-0.5">Design & User Experience</div>
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-text leading-relaxed">
                       Crafted the monochrome visual identity, minimalist typography, and interface precision.
                     </p>
                   </div>
-                  <div className="text-[10px] font-mono text-zinc-600 pt-2 border-t border-white/[0.05]">KVGB Creator</div>
+                  <div className="text-[10px] font-mono text-secondary pt-2 border-t border-line/[0.05]">KVGB Creator</div>
                 </div>
 
               </div>
@@ -939,17 +956,17 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* FREQUENTLY ASKED QUESTIONS */}
-            <section id="faq" className="py-24 md:py-36 px-6 md:px-12 max-w-4xl mx-auto border-t border-white/[0.06] scroll-mt-20">
+            <section id="faq" className="py-24 md:py-36 px-6 md:px-12 max-w-4xl mx-auto border-t border-line/[0.06] scroll-mt-20">
               <div className="mb-12 space-y-3">
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block">
+                <span className="text-xs font-mono text-secondary   block">
                   Support & Clarity
                 </span>
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                <h2 className="text-3xl sm:text-4xl font-bold  text-text">
                   Frequently Asked Questions
                 </h2>
               </div>
 
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-line/[0.06]">
                 {FAQS.map((faq, idx) => {
                   const isOpen = openFaqIndex === idx;
                   return (
@@ -960,11 +977,11 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                         aria-expanded={isOpen}
                         className="w-full text-left flex items-center justify-between gap-6 cursor-pointer focus:outline-none select-none"
                       >
-                        <span className="text-base font-medium text-white tracking-tight">
+                        <span className="text-base font-medium text-text ">
                           {faq.question}
                         </span>
-                        <div className={`shrink-0 text-zinc-400 transition-transform duration-200 ${isOpen ? "rotate-180 text-white" : ""}`}>
-                          <ChevronDown size={18} />
+                        <div className={`shrink-0 text-text transition-transform duration-200 ${isOpen ? "rotate-180 text-text" : ""}`}>
+                          <CaretDown size={18} />
                         </div>
                       </button>
 
@@ -977,7 +994,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                             transition={{ duration: 0.2 }}
                             className="overflow-hidden"
                           >
-                            <p className="pt-3 text-sm text-zinc-400 leading-relaxed">
+                            <p className="pt-3 text-sm text-text leading-relaxed">
                               {faq.answer}
                             </p>
                           </motion.div>
@@ -991,30 +1008,37 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
 
 
             {/* FINAL CTA SECTION */}
-            <section className="py-24 md:py-36 px-6 md:px-12 max-w-5xl mx-auto border-t border-white/[0.06] text-center">
+            <section className="py-24 md:py-36 px-6 md:px-12 max-w-5xl mx-auto border-t border-line/[0.06] text-center">
               <div className="space-y-6 max-w-2xl mx-auto">
-                <h2 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
-                  Start with one day.
-                </h2>
-                <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
-                  You do not need to solve your entire life today. You only need to show up once.
-                </p>
-                <div className="pt-4">
-                  <button 
+                <Reveal>
+                  <h2 className="text-4xl sm:text-6xl font-bold  text-text">
+                    Start with one day.
+                  </h2>
+                </Reveal>
+                <Reveal delay={0.1}>
+                  <p className="text-text text-base sm:text-lg leading-relaxed">
+                    You do not need to solve your entire life today. You only need to show up once.
+                  </p>
+                </Reveal>
+                <Reveal delay={0.2} className="pt-4">
+                  <motion.button 
+                    ref={finalStartMag.ref}
+                    style={{ x: finalStartMag.x, y: finalStartMag.y }}
+                    {...finalStartMag.handlers}
                     onClick={openAuthModal}
-                    className="bg-white text-black px-9 py-4 rounded-full text-sm font-semibold tracking-tight hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer shadow-xl shadow-white/5 inline-flex items-center gap-2.5"
+                    className="bg-accent text-bg px-9 py-4 rounded-full text-sm font-semibold  hover:bg-accent/90 active:scale-[0.98] transition-colors cursor-pointer inline-flex items-center gap-2.5 min-h-[48px]"
                   >
                     <span>Start Your Journey</span>
                     <ArrowRight size={16} />
-                  </button>
-                </div>
+                  </motion.button>
+                </Reveal>
               </div>
             </section>
 
           </main>
 
           {/* FOOTER */}
-          <footer className="py-12 border-t border-white/[0.08] bg-black text-xs text-zinc-500">
+          <footer className="py-12 border-t border-line/[0.08] bg-bg text-xs text-secondary">
             <nav
               aria-label="Footer"
               className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left"
@@ -1022,45 +1046,45 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
               
               <div className="flex items-center gap-2.5">
                 <MonolithLogo size={22} aria-hidden="true" />
-                <span className="font-semibold text-white tracking-tight">OneDay</span>
+                <span className="font-semibold text-text ">OneDay</span>
                 <span>·</span>
                 <span>Become Better</span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-zinc-400">
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-text">
                 <a
                   href={ONEDAY_CONTACT.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`OneDay on Instagram, ${ONEDAY_CONTACT.instagramHandle} (opens in a new tab)`}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line rounded-md px-1"
                 >
-                  <Instagram size={14} aria-hidden="true" />
+                  <InstagramLogo size={14} aria-hidden="true" />
                   <span>{ONEDAY_CONTACT.instagramHandle}</span>
                 </a>
                 <a
                   href={ONEDAY_CONTACT.emailMailto}
                   aria-label={`Email OneDay at ${ONEDAY_CONTACT.email}`}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-white transition-colors underline decoration-white/20 underline-offset-4 hover:decoration-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center gap-1.5 hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line rounded-md px-1"
                 >
-                  <Mail size={14} aria-hidden="true" />
+                  <EnvelopeSimple size={14} aria-hidden="true" />
                   <span>{ONEDAY_CONTACT.email}</span>
                 </a>
                 <a
                   href="/privacy"
-                  className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line rounded-md px-1"
                 >
                   Privacy
                 </a>
                 <a
                   href="/terms"
-                  className="min-h-[44px] inline-flex items-center hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-md px-1"
+                  className="sweep-link min-h-[44px] inline-flex items-center hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line rounded-md px-1"
                 >
                   Terms
                 </a>
               </div>
 
-              <div className="text-zinc-600 font-mono text-[11px]">
+              <div className="text-secondary font-mono text-[11px]">
                 © {new Date().getFullYear()} OneDay. All rights reserved.
               </div>
             </nav>
@@ -1111,7 +1135,7 @@ export function LandingScreen({ onLoginSuccess }: LandingScreenProps) {
                           id="agree-policies"
                           checked={isChecked}
                           onChange={(e) => setIsChecked(e.target.checked)}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)] cursor-pointer"
+                          className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)] transition-transform duration-150 ease-out active:scale-75 cursor-pointer"
                         />
                         <span className="text-15 text-secondary leading-relaxed">
                           I agree to the{" "}

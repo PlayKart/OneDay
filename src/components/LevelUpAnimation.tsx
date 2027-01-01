@@ -1,6 +1,11 @@
+import { colors } from "./ui/tokens";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, Sparkles, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Star,
+  Trophy,
+} from "@phosphor-icons/react";
 import { MonolithLogo } from "./MonolithLogo";
 import { useStore } from "../store/useStore";
 
@@ -96,36 +101,36 @@ export function LevelUpAnimation({
     return (
       <div 
         id="level-up-modal" 
-        className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+        className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-bg backdrop-blur-md"
         role="dialog"
         aria-modal="true"
         aria-label={`Level ${level} Unlocked`}
       >
-        <div className="w-full max-w-sm bg-[#0a0a0a] border border-white/15 rounded-3xl p-8 text-center flex flex-col items-center">
+        <div className="w-full max-w-sm bg-surface border border-line rounded-3xl p-8 text-center flex flex-col items-center">
           <MonolithLogo size={64} className="mb-6" />
-          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-400 mb-2">
+          <span className="text-[10px] font-heavy   text-accent mb-2">
             LEVEL UP
           </span>
-          <h2 className="text-4xl font-black text-white tracking-tight mb-2">
+          <h2 className="text-4xl font-heavy text-text  mb-2">
             LEVEL {level}
           </h2>
           {levelJump > 1 && (
-            <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full mb-3">
+            <span className="text-[9px] font-bold   text-accent bg-accent border border-accent px-2 py-0.5 rounded-full mb-3">
               +{levelJump} Levels
             </span>
           )}
-          <p className="text-xs text-slate-400 font-medium mb-6">
+          <p className="text-xs text-text font-medium mb-6">
             {subtitle}
           </p>
 
-          <div className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 mb-6 text-left">
+          <div className="w-full bg-surface border border-line rounded-2xl p-4 mb-6 text-left">
             <div className="flex justify-between items-center text-xs font-bold mb-2">
-              <span className="text-slate-400 uppercase tracking-widest text-[9px]">Authoritative XP</span>
-              <span className="text-white">{xp} XP</span>
+              <span className="text-text   text-[9px]">Authoritative XP</span>
+              <span className="text-text">{xp} XP</span>
             </div>
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-surface h-2 rounded-full overflow-hidden">
               <div 
-                className="bg-amber-400 h-full rounded-full" 
+                className="bg-accent h-full rounded-full" 
                 style={{ width: `${safeProgress}%` }}
               />
             </div>
@@ -133,7 +138,7 @@ export function LevelUpAnimation({
 
           <button
             onClick={onClose}
-            className="w-full bg-white text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-200 active:scale-95 transition-all text-xs uppercase tracking-wider cursor-pointer"
+            className="w-full bg-text text-bg font-heavy py-3.5 rounded-xl flex items-center justify-center gap-2 hover:bg-text active:scale-95 transition-all text-xs   cursor-pointer"
           >
             Continue
             <ArrowRight size={14} />
@@ -151,7 +156,7 @@ export function LevelUpAnimation({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
-        className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl overflow-hidden select-none"
+        className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-bg backdrop-blur-xl overflow-hidden select-none"
         role="dialog"
         aria-modal="true"
         aria-label={`Level ${level} Unlocked`}
@@ -161,7 +166,7 @@ export function LevelUpAnimation({
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: isHighLevel ? 0.35 : isMidLevel ? 0.25 : 0.18, scale: 1 }}
           transition={{ duration: 1.2, ease: "easeOut" }}
-          className="absolute w-96 h-96 rounded-full blur-3xl pointer-events-none bg-amber-500/20"
+          className="absolute w-96 h-96 rounded-full blur-3xl pointer-events-none bg-accent"
         />
 
         {/* Modal Card */}
@@ -170,10 +175,10 @@ export function LevelUpAnimation({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 8 }}
           transition={{ type: "spring", damping: 28, stiffness: 320 }}
-          className="relative w-full max-w-sm bg-[#09090b]/95 border border-white/10 rounded-3xl p-7 text-center flex flex-col items-center shadow-[0_24px_64px_rgba(0,0,0,0.8)] overflow-hidden"
+          className="relative w-full max-w-sm bg-surface/95 border border-line rounded-3xl p-7 text-center flex flex-col items-center  overflow-hidden"
         >
           {/* Top highlight shine */}
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 top-0 h-px     pointer-events-none" />
 
           {/* Micro floating particles */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -192,11 +197,11 @@ export function LevelUpAnimation({
                   delay: p.delay,
                   ease: "easeOut",
                 }}
-                className="absolute left-1/2 top-28 rounded-full bg-amber-300"
+                className="absolute left-1/2 top-28 rounded-full bg-accent"
                 style={{
                   width: p.size,
                   height: p.size,
-                  boxShadow: "0 0 6px rgba(251, 191, 36, 0.6)",
+                  boxShadow: `0 0 6px ${colors.accent}`,
                 }}
               />
             ))}
@@ -209,14 +214,14 @@ export function LevelUpAnimation({
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: [0.8, 1.9], opacity: [0.8, 0] }}
               transition={{ duration: 1.3, delay: 0.45, ease: "easeOut" }}
-              className="absolute w-20 h-20 rounded-2xl border border-amber-400/50 pointer-events-none"
+              className="absolute w-20 h-20 rounded-2xl border border-accent pointer-events-none"
             />
             {/* Expanding energy ring 2 (subtle secondary echo) */}
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: [0.8, 2.4], opacity: [0.5, 0] }}
               transition={{ duration: 1.5, delay: 0.65, ease: "easeOut" }}
-              className="absolute w-20 h-20 rounded-2xl border border-white/30 pointer-events-none"
+              className="absolute w-20 h-20 rounded-2xl border border-line pointer-events-none"
             />
 
             {/* Central Monolith Logo with scale and glow */}
@@ -238,7 +243,7 @@ export function LevelUpAnimation({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: [0, 0.6, 0.2] }}
                   transition={{ duration: 1.4, delay: 0.3 }}
-                  className="absolute inset-0 rounded-[16px] bg-amber-400/20 blur-lg -z-10"
+                  className="absolute inset-0 rounded-[16px] bg-accent blur-lg -z-10"
                 />
               </div>
             </motion.div>
@@ -251,8 +256,8 @@ export function LevelUpAnimation({
             transition={{ duration: 0.4, delay: 0.65 }}
             className="flex items-center gap-1.5 mb-1.5"
           >
-            <Sparkles size={12} className="text-amber-400" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-400/90">
+            <Star size={12} className="text-accent" />
+            <span className="text-[10px] font-heavy   text-accent">
               LEVEL UP
             </span>
           </motion.div>
@@ -269,7 +274,7 @@ export function LevelUpAnimation({
             }}
             className="flex flex-col items-center mb-2"
           >
-            <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+            <h2 className="text-4xl sm:text-5xl font-heavy text-text ">
               LEVEL {level}
             </h2>
           </motion.div>
@@ -282,7 +287,7 @@ export function LevelUpAnimation({
               transition={{ delay: 1.0, type: "spring", stiffness: 300, damping: 20 }}
               className="mb-2"
             >
-              <span className="text-[9px] font-bold uppercase tracking-widest text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+              <span className="text-[9px] font-bold   text-accent bg-accent border border-accent px-2.5 py-0.5 rounded-full">
                 +{levelJump} Levels Unlocked
               </span>
             </motion.div>
@@ -293,7 +298,7 @@ export function LevelUpAnimation({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 1.1 }}
-            className="text-xs text-slate-400 font-medium mb-6 max-w-[260px] leading-relaxed"
+            className="text-xs text-text font-medium mb-6 max-w-[260px] leading-relaxed"
           >
             {subtitle}
           </motion.p>
@@ -303,28 +308,28 @@ export function LevelUpAnimation({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 1.25 }}
-            className="w-full bg-white/[0.04] border border-white/10 rounded-2xl p-4 mb-6 text-left"
+            className="w-full bg-text/[0.04] border border-line rounded-2xl p-4 mb-6 text-left"
           >
             <div className="flex justify-between items-center text-xs font-bold mb-2">
-              <span className="text-slate-400 uppercase tracking-widest text-[9px]">
+              <span className="text-text   text-[9px]">
                 Total XP
               </span>
-              <span className="text-white font-mono text-xs">
-                {xp} <span className="text-slate-500 text-[10px]">XP</span>
+              <span className="text-text font-mono text-xs">
+                {xp} <span className="text-secondary text-[10px]">XP</span>
               </span>
             </div>
 
             {/* Dynamic Level Progress Bar */}
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden mb-2">
+            <div className="w-full bg-surface h-2 rounded-full overflow-hidden mb-2">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${safeProgress}%` }}
                 transition={{ duration: 0.9, delay: 1.45, ease: "easeOut" }}
-                className="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full"
+                className="   h-full rounded-full"
               />
             </div>
 
-            <div className="flex justify-between items-center text-[8px] font-bold uppercase tracking-widest text-slate-500">
+            <div className="flex justify-between items-center text-[8px] font-bold   text-secondary">
               {level >= 1000 ? (
                 <span>MAX LEVEL REACHED</span>
               ) : (
@@ -340,7 +345,7 @@ export function LevelUpAnimation({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 1.55 }}
             onClick={onClose}
-            className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_4px_20px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer text-xs uppercase tracking-wider"
+            className="w-full bg-accent hover:bg-accent text-bg font-heavy py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all  active:scale-95 cursor-pointer text-xs  "
           >
             Keep Going
             <ArrowRight size={14} />
@@ -366,33 +371,33 @@ export function LevelUpModal() {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
-      <div className="relative bg-[#0c0c0c] border border-amber-500/35 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_50px_rgba(245,158,11,0.25)] space-y-6 z-10 text-center overflow-hidden">
-        <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center justify-center mx-auto text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.15)]">
+      <div className="absolute inset-0 bg-bg backdrop-blur-md" />
+      <div className="relative bg-surface border border-accent rounded-3xl p-8 max-w-sm w-full  space-y-6 z-10 text-center overflow-hidden">
+        <div className="w-16 h-16 bg-accent border border-accent rounded-2xl flex items-center justify-center mx-auto text-accent ">
           <Trophy size={32} strokeWidth={2.5} />
         </div>
         <div className="space-y-2">
-          <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase">PROTOCOL UPGRADE</div>
-          <h3 className="text-2xl font-black tracking-tighter text-white uppercase">Level {activeLevelUpEvent.level} Unlocked</h3>
-          <p className="text-slate-400 text-xs leading-relaxed max-w-[240px] mx-auto">
+          <div className="text-[10px] font-heavy  text-accent ">PROTOCOL UPGRADE</div>
+          <h3 className="text-2xl font-heavy  text-text ">Level {activeLevelUpEvent.level} Unlocked</h3>
+          <p className="text-text text-xs leading-relaxed max-w-[240px] mx-auto">
             {activeLevelUpEvent.message || "Your commitment is registering at elite level. Keep backing up your claims with daily execution."}
           </p>
         </div>
-        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Upgrade Bonus</span>
-          <span className="text-xs font-black text-amber-400">
+        <div className="bg-text/[0.02] border border-line rounded-2xl p-4 flex items-center justify-between">
+          <span className="text-[10px] font-bold   text-secondary">Upgrade Bonus</span>
+          <span className="text-xs font-heavy text-accent">
             {activeLevelUpEvent.bonus || activeLevelUpEvent.upgradeBonus || activeLevelUpEvent.reward || "+100 Max Capacity"}
           </span>
         </div>
         {levelUpError && (
-          <div className="text-red-400 text-xs font-semibold bg-red-500/10 border border-red-500/20 rounded-xl p-2.5">
+          <div className="text-error text-xs font-semibold bg-error/15 border border-error rounded-xl p-2.5">
             {levelUpError}
           </div>
         )}
         <button
           onClick={() => acknowledgeActiveLevelUpEvent()}
           disabled={isAcknowledgingLevelUp}
-          className="w-full bg-white hover:bg-slate-200 text-black font-black uppercase tracking-widest text-xs py-4 rounded-xl h-12 transition-all cursor-pointer shadow-lg disabled:opacity-50 disabled:cursor-wait"
+          className="w-full bg-text hover:bg-text text-bg font-heavy   text-xs py-4 rounded-xl h-12 transition-all cursor-pointer  disabled:opacity-50 disabled:cursor-wait"
         >
           {isAcknowledgingLevelUp ? "Syncing..." : "Accept Progression"}
         </button>

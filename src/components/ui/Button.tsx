@@ -1,6 +1,8 @@
 // src/components/ui/Button.tsx
 import React, { forwardRef } from "react";
-import { CircleNotch } from "@phosphor-icons/react";
+import {
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -32,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       "inline-flex items-center justify-center font-medium select-none cursor-pointer rounded-control transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none";
 
     const variantStyles = {
-      primary: "bg-text text-surface hover:bg-text/90 active:bg-text/80",
+      primary: "bg-accent text-bg hover:bg-accent/90 active:bg-accent/80",
       secondary: "bg-surface text-text border border-line hover:bg-hover active:bg-hover",
       ghost: "bg-transparent text-secondary hover:text-text hover:bg-hover",
       danger: "bg-transparent text-error border border-error/40 hover:bg-error/10 active:bg-error/15",

@@ -3,19 +3,19 @@ import { useStore } from "../../store/useStore";
 import {
   ArrowLeft,
   Trophy,
-  Sparkles,
+  Star,
   Shield,
   Check,
-  Award,
-  Loader2,
-  Flame,
-  TrendingUp,
+  Medal,
+  CircleNotch,
+  Fire,
+  TrendUp,
   Lock,
-  Zap,
+  Lightning,
   Target,
   Clock,
-  RefreshCw,
-} from "lucide-react";
+  ArrowClockwise,
+} from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { toast } from "react-hot-toast";
 import { userService } from "../../services/userService";
@@ -77,19 +77,19 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
   const renderAchievementIcon = (category?: string, title?: string, isEarned = false) => {
     const t = (title || "").toLowerCase();
     const c = (category || "").toLowerCase();
-    const cls = isEarned ? "text-amber-400" : "text-neutral-500";
+    const cls = isEarned ? "text-accent" : "text-secondary";
 
     if (t.includes("first") || t.includes("blood") || t.includes("step")) {
-      return <Flame size={20} className={cls} />;
+      return <Fire size={20} className={cls} />;
     }
     if (t.includes("streak") || t.includes("dominance") || c.includes("streak")) {
-      return <Zap size={20} className={cls} />;
+      return <Lightning size={20} className={cls} />;
     }
     if (t.includes("commander") || t.includes("level") || c.includes("progression")) {
-      return <Award size={20} className={cls} />;
+      return <Medal size={20} className={cls} />;
     }
     if (t.includes("century") || t.includes("xp") || c.includes("xp")) {
-      return <Sparkles size={20} className={cls} />;
+      return <Star size={20} className={cls} />;
     }
     if (t.includes("habit") || t.includes("master") || c.includes("habit")) {
       return <Target size={20} className={cls} />;
@@ -224,41 +224,41 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
         <button
           type="button"
           onClick={onBack}
-          className="w-11 h-11 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+          className="w-11 h-11 rounded-2xl bg-surface hover:bg-surface border border-line flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
           title="Back to Settings"
         >
-          <ArrowLeft size={18} strokeWidth={2.5} className="text-white" />
+          <ArrowLeft size={18} strokeWidth={2.5} className="text-text" />
         </button>
         <div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
+          <h1 className="text-2xl md:text-3xl font-heavy  text-text ">
             Progress & Achievements
           </h1>
-          <p className="text-neutral-400 text-xs tracking-wider uppercase font-mono mt-0.5">
+          <p className="text-text text-xs   font-mono mt-0.5">
             Progression metrics, level trajectory and titles
           </p>
         </div>
       </header>
 
       {/* 1. HERO LEVEL & XP CARD */}
-      <section className="bg-[#0A0A0E] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xl space-y-6">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-3xl rounded-full pointer-events-none" />
+      <section className="bg-surface border border-line rounded-3xl p-6 sm:p-7 relative overflow-hidden  space-y-6">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-accent blur-3xl rounded-full pointer-events-none" />
         
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-[10px] font-mono font-bold tracking-widest text-amber-400 uppercase block">
+            <span className="text-[10px] font-mono font-bold  text-accent  block">
               CURRENT LEVEL TRAJECTORY
             </span>
             <div className="flex items-baseline gap-2.5">
-              <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-heavy text-text ">
                 Level {currentLevel}
               </h2>
-              <span className="text-xs font-mono font-bold text-neutral-400">
+              <span className="text-xs font-mono font-bold text-text">
                 {currentXp} TOTAL XP
               </span>
             </div>
           </div>
 
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
+          <div className="w-14 h-14 rounded-2xl bg-accent border border-accent flex items-center justify-center text-accent  shrink-0">
             <Trophy size={26} strokeWidth={2.2} />
           </div>
         </div>
@@ -266,23 +266,23 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
         {/* Level XP Progress Bar */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-neutral-300 font-bold">
+            <span className="text-text font-bold">
               Level Progress ({progressPercent}%)
             </span>
-            <span className="text-amber-400 font-extrabold">
+            <span className="text-accent font-heavy">
               {xpNeededForNextLevel} XP to Level {currentLevel + 1}
             </span>
           </div>
 
-          <div className="h-3.5 w-full bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/10 relative">
+          <div className="h-3.5 w-full bg-surface rounded-full overflow-hidden p-0.5 border border-line relative">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.5)]"
+              className="h-full     rounded-full "
             />
           </div>
-          <div className="flex justify-between text-[10px] font-mono text-neutral-500">
+          <div className="flex justify-between text-[10px] font-mono text-secondary">
             <span>{currentLevelProgress} XP in level</span>
             <span>100 XP threshold</span>
           </div>
@@ -291,93 +291,93 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
       {/* 2. STREAK & CONSISTENCY STATS */}
       <section className="grid grid-cols-2 gap-3.5">
-        <div className="bg-[#0D0D0D] border border-white/[0.08] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center gap-2 text-neutral-400">
-            <Flame size={15} className="text-orange-400" />
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-300">
+        <div className="bg-surface border border-line/[0.08] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center gap-2 text-text">
+            <Fire size={15} className="text-accent" />
+            <span className="text-[10px] font-mono font-bold   text-text">
               Active Streak
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 pt-1">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white">
+            <span className="text-2xl sm:text-3xl font-heavy text-text">
               {currentStreak}
             </span>
-            <span className="text-xs font-mono font-bold text-neutral-400">
+            <span className="text-xs font-mono font-bold text-text">
               {currentStreak === 1 ? "day" : "days"}
             </span>
           </div>
-          <p className="text-[11px] text-neutral-500 font-medium">
+          <p className="text-[11px] text-secondary font-medium">
             Daily consistency in execution
           </p>
         </div>
 
-        <div className="bg-[#0D0D0D] border border-white/[0.08] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center gap-2 text-neutral-400">
-            <TrendingUp size={15} className="text-emerald-400" />
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-300">
+        <div className="bg-surface border border-line/[0.08] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center gap-2 text-text">
+            <TrendUp size={15} className="text-secondary" />
+            <span className="text-[10px] font-mono font-bold   text-text">
               Longest Streak
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 pt-1">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white">
+            <span className="text-2xl sm:text-3xl font-heavy text-text">
               {longestStreak}
             </span>
-            <span className="text-xs font-mono font-bold text-neutral-400">
+            <span className="text-xs font-mono font-bold text-text">
               {longestStreak === 1 ? "day" : "days"}
             </span>
           </div>
-          <p className="text-[11px] text-neutral-500 font-medium">
+          <p className="text-[11px] text-secondary font-medium">
             Personal all-time record
           </p>
         </div>
       </section>
 
       {/* 3. CURRENT EQUIPPED TITLE */}
-      <section className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-6 space-y-4">
+      <section className="bg-surface border border-line/[0.08] rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-neutral-400">
-            <Shield size={16} className="text-amber-400" />
-            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-white">
+          <div className="flex items-center gap-2 text-text">
+            <Shield size={16} className="text-accent" />
+            <span className="text-[11px] font-mono font-bold   text-text">
               Current Identity Title
             </span>
           </div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
+          <span className="text-[10px] font-mono font-bold   text-accent bg-accent border border-accent px-2.5 py-0.5 rounded-full">
             Active Badge
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl bg-accent border border-accent flex items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <h3 className="text-base sm:text-lg font-black text-amber-300 tracking-wider uppercase truncate">
+            <h3 className="text-base sm:text-lg font-heavy text-accent   truncate">
               {equippedTitle || "NEWCOMER"}
             </h3>
-            <p className="text-xs text-neutral-300 italic leading-relaxed">
+            <p className="text-xs text-text italic leading-relaxed">
               "{KNOWN_TITLES[normalizeTitleUpper(equippedTitle || "NEWCOMER")] || "Every legend begins with Day One."}"
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
-            <Award size={20} />
+          <div className="w-10 h-10 rounded-xl bg-accent border border-accent flex items-center justify-center text-accent shrink-0">
+            <Medal size={20} />
           </div>
         </div>
       </section>
 
       {/* 4. TITLE COLLECTION & EQUIPPING */}
-      <section className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-6 space-y-4">
+      <section className="bg-surface border border-line/[0.08] rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-neutral-400">
-            <Award size={16} className="text-amber-400" />
-            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-white">
+          <div className="flex items-center gap-2 text-text">
+            <Medal size={16} className="text-accent" />
+            <span className="text-[11px] font-mono font-bold   text-text">
               Unlocked Titles Collection
             </span>
           </div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 bg-white/5 px-2.5 py-0.5 rounded-full">
+          <span className="text-[10px] font-mono font-bold   text-text bg-surface px-2.5 py-0.5 rounded-full">
             {unlockedTitles.length} {unlockedTitles.length === 1 ? "Earned" : "Earned"}
           </span>
         </div>
 
         {unlockedTitles.length === 0 ? (
-          <div className="p-8 rounded-2xl border border-white/5 bg-white/[0.01] text-center space-y-2">
-            <p className="text-neutral-400 text-xs">
+          <div className="p-8 rounded-2xl border border-line bg-text/[0.01] text-center space-y-2">
+            <p className="text-text text-xs">
               No additional titles unlocked yet. Keep building consistency to unlock new titles.
             </p>
           </div>
@@ -416,31 +416,31 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                   }}
                   className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
                     isCurrent
-                      ? "bg-amber-500/10 border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.08)] cursor-pointer"
+                      ? "bg-accent border-accent  cursor-pointer"
                       : equippingTitle
-                      ? "bg-white/[0.02] border-white/5 opacity-50 cursor-not-allowed"
-                      : "bg-white/[0.02] border-white/5 hover:border-white/15 hover:bg-white/[0.04] cursor-pointer"
+                      ? "bg-text/[0.02] border-line opacity-50 cursor-not-allowed"
+                      : "bg-text/[0.02] border-line hover:border-line hover:bg-text/[0.04] cursor-pointer"
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs sm:text-sm font-black uppercase tracking-wide ${isCurrent ? "text-amber-300" : "text-white"}`}>
+                      <span className={`text-xs sm:text-sm font-heavy   ${isCurrent ? "text-accent" : "text-text"}`}>
                         {normalized}
                       </span>
                       {isNew && !isCurrent && (
-                        <span className="px-1.5 py-0.5 bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[8px] font-black uppercase tracking-widest rounded-full animate-pulse">
+                        <span className="px-1.5 py-0.5 bg-accent border border-accent text-accent text-[8px] font-heavy   rounded-full animate-pulse">
                           NEW
                         </span>
                       )}
                       {isCurrent && (
-                        <span className="px-2 py-0.5 bg-amber-400 text-black text-[8px] font-black uppercase tracking-widest rounded-full flex items-center gap-1 font-mono">
+                        <span className="px-2 py-0.5 bg-accent text-bg text-[8px] font-heavy   rounded-full flex items-center gap-1 font-mono">
                           <Check size={8} className="stroke-[3]" />
                           EQUIPPED
                         </span>
                       )}
                     </div>
                     {signature && (
-                      <p className="text-[11px] text-neutral-400 italic truncate max-w-sm">
+                      <p className="text-[11px] text-text italic truncate max-w-sm">
                         "{signature}"
                       </p>
                     )}
@@ -455,17 +455,17 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                         handleEquipTitle(normalized);
                       }
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shrink-0 flex items-center gap-1.5 ${
+                    className={`px-3.5 py-1.5 rounded-xl text-[10px] font-heavy   transition-all shrink-0 flex items-center gap-1.5 ${
                       isCurrent
-                        ? "bg-amber-400/20 text-amber-300 border border-amber-500/30 cursor-default"
+                        ? "bg-accent text-accent border border-accent cursor-default"
                         : isEquipping
-                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-wait"
-                        : "bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 cursor-pointer active:scale-95"
+                        ? "bg-accent text-accent border border-accent cursor-wait"
+                        : "bg-surface hover:bg-surface text-text border border-line cursor-pointer active:scale-95"
                     }`}
                   >
                     {isEquipping ? (
                       <>
-                        <Loader2 size={10} className="animate-spin text-amber-400" />
+                        <CircleNotch size={10} className="animate-spin text-accent" />
                         <span>Equipping...</span>
                       </>
                     ) : isCurrent ? (
@@ -482,23 +482,23 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
       </section>
 
       {/* 5. AUTHORITATIVE ACHIEVEMENTS */}
-      <section className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-6 space-y-6">
+      <section className="bg-surface border border-line/[0.08] rounded-3xl p-6 space-y-6">
         {/* Header & Overall Count (Requirement 16) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-white/[0.06]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-line/[0.06]">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-neutral-400">
-              <Trophy size={16} className="text-amber-400" />
-              <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-white">
+            <div className="flex items-center gap-2 text-text">
+              <Trophy size={16} className="text-accent" />
+              <h2 className="text-[11px] font-mono font-bold   text-text">
                 Authoritative Achievements
               </h2>
             </div>
-            <p className="text-[11px] text-neutral-400 font-medium">
+            <p className="text-[11px] text-text font-medium">
               Milestone achievements verified directly by OneDay backend protocol
             </p>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-center">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+            <span className="text-[10px] font-mono font-bold   text-accent bg-accent border border-accent px-3 py-1 rounded-full">
               {unlockedCount} / {totalCount} ACHIEVEMENTS
             </span>
           </div>
@@ -506,14 +506,14 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
         {/* Status Filters (Requirement 3) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl overflow-x-auto scrollbar-hide max-w-full">
+          <div className="flex items-center gap-1 bg-surface p-1 rounded-xl overflow-x-auto scrollbar-hide max-w-full">
             <button
               type="button"
               onClick={() => setStatusFilter("ALL")}
-              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                 statusFilter === "ALL"
-                  ? "bg-white/15 text-white shadow-sm"
-                  : "text-neutral-400 hover:text-white"
+                  ? "bg-surface text-text "
+                  : "text-text hover:text-text"
               }`}
             >
               All ({achievements.length})
@@ -521,10 +521,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
             <button
               type="button"
               onClick={() => setStatusFilter("UNLOCKED")}
-              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                 statusFilter === "UNLOCKED"
-                  ? "bg-emerald-500/20 text-emerald-300 shadow-sm border border-emerald-500/30"
-                  : "text-neutral-400 hover:text-white"
+                  ? "bg-surface text-secondary  border border-line"
+                  : "text-text hover:text-text"
               }`}
             >
               Unlocked ({earnedAchievements.length})
@@ -533,10 +533,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
               <button
                 type="button"
                 onClick={() => setStatusFilter("IN_PROGRESS")}
-                className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                   statusFilter === "IN_PROGRESS"
-                    ? "bg-amber-500/20 text-amber-300 shadow-sm border border-amber-500/30"
-                    : "text-neutral-400 hover:text-white"
+                    ? "bg-accent text-accent  border border-accent"
+                    : "text-text hover:text-text"
                 }`}
               >
                 In Progress ({inProgressAchievements.length})
@@ -545,10 +545,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
             <button
               type="button"
               onClick={() => setStatusFilter("LOCKED")}
-              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                 statusFilter === "LOCKED"
-                  ? "bg-white/15 text-white shadow-sm"
-                  : "text-neutral-400 hover:text-white"
+                  ? "bg-surface text-text "
+                  : "text-text hover:text-text"
               }`}
             >
               Locked ({lockedAchievements.length})
@@ -558,16 +558,16 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
           {/* Dynamic Category Filtering from Backend (Requirement 5) */}
           {categories.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-0.5">
-              <span className="text-[9px] font-mono uppercase text-neutral-500 font-bold mr-1 shrink-0">
+              <span className="text-[9px] font-mono  text-secondary font-bold mr-1 shrink-0">
                 CATEGORY:
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedCategory("ALL")}
-                className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+                className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                   selectedCategory === "ALL"
-                    ? "bg-white/20 text-white border border-white/30"
-                    : "bg-white/5 text-neutral-400 hover:text-white border border-white/5"
+                    ? "bg-surface text-text border border-line"
+                    : "bg-surface text-text hover:text-text border border-line"
                 }`}
               >
                 All
@@ -577,10 +577,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold   transition-all cursor-pointer shrink-0 ${
                     selectedCategory === cat
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                      : "bg-white/5 text-neutral-400 hover:text-white border border-white/5"
+                      ? "bg-accent text-accent border border-accent"
+                      : "bg-surface text-text hover:text-text border border-line"
                   }`}
                 >
                   {cat}
@@ -592,19 +592,19 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
         {/* Error State with Clean Retry (Requirement 13) */}
         {achievementsError ? (
-          <div className="p-6 rounded-2xl border border-rose-500/20 bg-rose-500/5 text-center space-y-3">
-            <p className="text-xs font-mono font-bold text-rose-300 uppercase tracking-wider">
+          <div className="p-6 rounded-2xl border border-error bg-error/15 text-center space-y-3">
+            <p className="text-xs font-mono font-bold text-error  ">
               {achievementsError}
             </p>
-            <p className="text-[11px] text-neutral-400 max-w-sm mx-auto">
+            <p className="text-[11px] text-text max-w-sm mx-auto">
               The OneDay protocol could not sync authoritative achievements. Please check connection and retry.
             </p>
             <button
               type="button"
               onClick={() => fetchAchievements()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-mono font-bold uppercase tracking-wider transition-all border border-white/10 cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface hover:bg-surface text-text text-xs font-mono font-bold   transition-all border border-line cursor-pointer active:scale-95"
             >
-              <RefreshCw size={12} className={achievementsLoading ? "animate-spin" : ""} />
+              <ArrowClockwise size={12} className={achievementsLoading ? "animate-spin" : ""} />
               <span>Retry Sync</span>
             </button>
           </div>
@@ -614,26 +614,26 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="p-4 rounded-2xl border border-white/5 bg-white/[0.02] flex items-center justify-between gap-4 animate-pulse"
+                className="p-4 rounded-2xl border border-line bg-text/[0.02] flex items-center justify-between gap-4 animate-pulse"
               >
                 <div className="flex items-center gap-3.5 flex-1">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 shrink-0" />
+                  <div className="w-12 h-12 rounded-2xl bg-surface shrink-0" />
                   <div className="space-y-2 flex-1">
-                    <div className="h-4 w-32 bg-white/10 rounded" />
-                    <div className="h-3 w-48 bg-white/5 rounded" />
+                    <div className="h-4 w-32 bg-surface rounded" />
+                    <div className="h-3 w-48 bg-surface rounded" />
                   </div>
                 </div>
-                <div className="h-7 w-20 bg-white/5 rounded-xl shrink-0" />
+                <div className="h-7 w-20 bg-surface rounded-xl shrink-0" />
               </div>
             ))}
           </div>
         ) : filteredAchievements.length === 0 ? (
           /* Empty State (Requirement 12) */
-          <div className="p-8 rounded-2xl border border-white/5 bg-white/[0.01] text-center space-y-2">
-            <h3 className="text-xs font-mono font-bold text-neutral-300 uppercase tracking-widest">
+          <div className="p-8 rounded-2xl border border-line bg-text/[0.01] text-center space-y-2">
+            <h3 className="text-xs font-mono font-bold text-text  ">
               NO ACHIEVEMENTS YET
             </h3>
-            <p className="text-[11px] text-neutral-500 max-w-sm mx-auto leading-relaxed">
+            <p className="text-[11px] text-secondary max-w-sm mx-auto leading-relaxed">
               Your achievements will appear here as you progress.
             </p>
           </div>
@@ -675,10 +675,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                   onClick={() => setSelectedAchievement(ach)}
                   className={`p-4 sm:p-4.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer select-none active:scale-[0.99] ${
                     isEarned
-                      ? "bg-amber-500/[0.04] hover:bg-amber-500/[0.07] border-amber-500/25 shadow-[0_0_20px_rgba(245,158,11,0.06)]"
+                      ? "bg-accent/[0.04] hover:bg-accent/[0.07] border-accent "
                       : ach.status === "IN_PROGRESS"
-                      ? "bg-white/[0.025] hover:bg-white/[0.04] border-white/10"
-                      : "bg-white/[0.015] hover:bg-white/[0.03] border-white/5 opacity-80"
+                      ? "bg-text/[0.025] hover:bg-text/[0.04] border-line"
+                      : "bg-text/[0.015] hover:bg-text/[0.03] border-line opacity-80"
                   }`}
                 >
                   <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
@@ -686,10 +686,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                     <div
                       className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
                         isEarned
-                          ? "bg-amber-500/15 border-amber-500/30 text-amber-300 shadow-inner"
+                          ? "bg-accent border-accent text-accent "
                           : ach.status === "IN_PROGRESS"
-                          ? "bg-white/[0.04] border-white/10 text-neutral-300"
-                          : "bg-white/[0.03] border-white/5 text-neutral-500"
+                          ? "bg-text/[0.04] border-line text-text"
+                          : "bg-text/[0.03] border-line text-secondary"
                       }`}
                     >
                       {renderAchievementIcon(category, title, isEarned)}
@@ -699,8 +699,8 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3
-                          className={`text-sm font-black uppercase tracking-wide truncate ${
-                            isEarned ? "text-white" : "text-neutral-300"
+                          className={`text-sm font-heavy   truncate ${
+                            isEarned ? "text-text" : "text-text"
                           }`}
                         >
                           {title}
@@ -708,7 +708,7 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
                         {/* Category badge */}
                         {category && (
-                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-neutral-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">
+                          <span className="text-[9px] font-mono font-bold   text-text bg-surface border border-line px-2 py-0.5 rounded-full">
                             {category}
                           </span>
                         )}
@@ -716,10 +716,10 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                         {/* XP Reward Badge */}
                         {xpReward > 0 && (
                           <span
-                            className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                            className={`text-[9px] font-mono font-bold   px-2 py-0.5 rounded-full ${
                               isEarned
-                                ? "bg-amber-500/15 border border-amber-500/25 text-amber-300"
-                                : "bg-white/5 border border-white/10 text-neutral-400"
+                                ? "bg-accent border border-accent text-accent"
+                                : "bg-surface border border-line text-text"
                             }`}
                           >
                             +{xpReward} XP
@@ -729,7 +729,7 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
                       <p
                         className={`text-xs leading-relaxed ${
-                          isEarned ? "text-neutral-300" : "text-neutral-400"
+                          isEarned ? "text-text" : "text-text"
                         }`}
                       >
                         {description}
@@ -737,7 +737,7 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
                       {/* Requirement note if provided */}
                       {requirement && !isEarned && (
-                        <p className="text-[11px] text-neutral-500 italic">
+                        <p className="text-[11px] text-secondary italic">
                           Goal: {requirement}
                         </p>
                       )}
@@ -745,25 +745,25 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                       {/* Visual Progress Bar (Feature 2) - Mandatory on EVERY achievement card */}
                       <div className="space-y-1.5 pt-2 w-full max-w-sm">
                         <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono">
-                          <span className="text-neutral-400 font-medium">
+                          <span className="text-text font-medium">
                             {progressInfo.displayText}
                           </span>
                           <span
-                            className={`font-bold tracking-wider ${
-                              isEarned ? "text-amber-400" : "text-neutral-400"
+                            className={`font-bold  ${
+                              isEarned ? "text-accent" : "text-text"
                             }`}
                           >
                             {progressInfo.percentageText}
                           </span>
                         </div>
-                        <div className="h-2 w-full bg-neutral-900 border border-white/5 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-surface border border-line rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-500 ${
                               isEarned
-                                ? "bg-[#FBBC05]"
+                                ? "bg-accent"
                                 : progressInfo.percentage > 0
-                                ? "bg-gradient-to-r from-amber-600 to-[#FBBC05]"
-                                : "bg-neutral-800"
+                                ? "  "
+                                : "bg-surface"
                             }`}
                             style={{ width: `${progressInfo.percentage}%` }}
                           />
@@ -772,7 +772,7 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
 
                       {/* Earned date: ONLY show when authoritative earned_at is present from backend (Requirement 7) */}
                       {isEarned && formattedEarnedDate && (
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-400/90 pt-0.5">
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-secondary pt-0.5">
                           <Check size={10} className="stroke-[3]" />
                           <span>Unlocked on {formattedEarnedDate}</span>
                         </div>
@@ -783,17 +783,17 @@ export function ProgressionScreen({ onBack }: ProgressionScreenProps) {
                   {/* Status badge: UNLOCKED vs IN PROGRESS vs LOCKED (Requirement 3 & 4) */}
                   <div className="self-end sm:self-center shrink-0">
                     {isEarned ? (
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                      <span className="px-3 py-1.5 rounded-xl bg-surface text-secondary border border-line text-[10px] font-mono font-bold   flex items-center gap-1.5 ">
                         <Check size={11} className="stroke-[3]" />
-                        <span>✓ UNLOCKED</span>
+                        <span>UNLOCKED</span>
                       </span>
                     ) : ach.status === "IN_PROGRESS" ? (
-                      <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="px-3 py-1.5 rounded-xl bg-accent text-accent border border-accent text-[10px] font-mono font-bold   flex items-center gap-1.5">
                         <Clock size={11} />
                         <span>IN PROGRESS</span>
                       </span>
                     ) : (
-                      <span className="px-3 py-1.5 rounded-xl bg-white/5 text-neutral-500 border border-white/10 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="px-3 py-1.5 rounded-xl bg-surface text-secondary border border-line text-[10px] font-mono font-bold   flex items-center gap-1.5">
                         <Lock size={11} />
                         <span>LOCKED</span>
                       </span>

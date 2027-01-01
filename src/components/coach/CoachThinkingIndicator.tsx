@@ -27,29 +27,29 @@ export const CoachThinkingIndicator: React.FC<CoachThinkingIndicatorProps> = ({
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-300 font-mono">
+          <span className="text-[10px] font-heavy   text-text font-mono">
             OneDay Coach
           </span>
-          <span className="text-[10px] text-zinc-500 font-mono">• Thinking</span>
+          <span className="text-[10px] text-secondary font-mono">• Thinking</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl rounded-tl-sm bg-[#121216] border border-white/[0.09] shadow-[0_4px_20px_rgba(0,0,0,0.5)] flex items-center gap-3">
+        <div className="p-3.5 rounded-2xl rounded-tl-sm bg-surface border border-line/[0.09]  flex items-center gap-3">
           {/* Pulsing Dots */}
           <div className="flex items-center gap-1.5 shrink-0">
             <motion.span
               animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
               transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-white"
+              className="w-1.5 h-1.5 rounded-full bg-text"
             />
             <motion.span
               animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
               transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", delay: 0.2, times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-slate-300"
+              className="w-1.5 h-1.5 rounded-full bg-secondary"
             />
             <motion.span
               animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
               transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", delay: 0.4, times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-slate-500"
+              className="w-1.5 h-1.5 rounded-full bg-hover"
             />
           </div>
 
@@ -60,7 +60,7 @@ export const CoachThinkingIndicator: React.FC<CoachThinkingIndicatorProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -2 }}
               transition={{ duration: 0.25 }}
-              className="text-xs font-mono font-bold text-zinc-300 tracking-wider uppercase"
+              className="text-xs font-mono font-bold text-text  "
             >
               {displayText}
             </motion.span>

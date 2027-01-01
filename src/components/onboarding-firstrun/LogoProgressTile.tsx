@@ -6,8 +6,8 @@
 // The page behind it is black, so the white rim is what keeps the tile visible.
 // Keep the rim on every surface of the first-run screens.
 //
-// The same bar is the onboarding progress bar. It starts as a faint outline
-// and fills from the bottom in white, one step at a time.
+// The same bar is the onboarding progress bar. It starts as a clearly visible
+// dimmed fill and fills from the bottom in white, one step at a time.
 
 import React, { useId } from "react";
 import { iconColors } from "../ui/tokens";
@@ -15,7 +15,7 @@ import { iconColors } from "../ui/tokens";
 export interface LogoProgressTileProps {
   /** Rendered size in pixels. The icon art is 1:1. */
   size?: number;
-  /** 0 to 1. Zero shows only the faint outline of the bar. */
+  /** 0 to 1. Zero shows only the unfilled outline of the bar. */
   progress?: number;
   className?: string;
   /** Accessible label. Omit for decorative use. */
@@ -77,14 +77,14 @@ export function LogoProgressTile({
         fill={iconColors.tile}
       />
 
-      {/* Faint outline of the full bar */}
+      {/* Unfilled outline of the full bar */}
       <rect
         x={BAR_X}
         y={BAR_Y}
         width={BAR_WIDTH}
         height={BAR_HEIGHT}
         fill={iconColors.bar}
-        fillOpacity="0.16"
+        fillOpacity="0.42"
         clipPath={`url(#${clipId})`}
       />
 

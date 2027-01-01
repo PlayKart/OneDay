@@ -1,7 +1,10 @@
 // src/components/ErrorBoundary.tsx
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import {
+  Warning,
+  ArrowClockwise,
+} from "@phosphor-icons/react";
 
 interface Props {
   children: ReactNode;
@@ -53,19 +56,19 @@ export class ErrorBoundary extends Component<Props, State> {
   public override render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6 text-white font-sans">
-          <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mb-6 border border-red-500/20">
-            <AlertTriangle size={32} className="text-red-400" />
+        <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-text font-sans">
+          <div className="w-16 h-16 bg-error/15 rounded-2xl flex items-center justify-center mb-6 border border-error">
+            <Warning size={32} className="text-error" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight mb-2">Something went wrong</h2>
-          <p className="text-slate-400 text-sm max-w-md text-center mb-6">
+          <h2 className="text-2xl font-bold  mb-2">Something went wrong</h2>
+          <p className="text-text text-sm max-w-md text-center mb-6">
             {this.state.error?.message || "An unexpected error interrupted application runtime."}
           </p>
           <button
             onClick={this.handleReset}
-            className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold px-6 py-3 rounded-xl transition-all text-sm uppercase tracking-widest border border-white/10"
+            className="flex items-center gap-2 bg-surface hover:bg-surface text-text font-bold px-6 py-3 rounded-xl transition-all text-sm   border border-line"
           >
-            <RefreshCw size={16} />
+            <ArrowClockwise size={16} />
             Reload Application
           </button>
         </div>

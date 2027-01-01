@@ -5,13 +5,15 @@
  */
 
 export const colors = {
-  bg: "#000000",
-  surface: "#1D1D1F",
-  text: "#F5F5F7",
-  secondary: "#AAAAAA",
-  accent: "#007AFF",
-  line: "rgba(245, 245, 247, 0.10)",
-  hover: "rgba(245, 245, 247, 0.06)",
+  // 60% background, 30% structure, 10% action. See docs/DESIGN.md.
+  bg: "#08090B",
+  ink: "#08090B",
+  surface: "rgba(245, 243, 239, 0.06)",
+  text: "#F5F3EF",
+  secondary: "rgba(245, 243, 239, 0.64)",
+  accent: "#FFC900",
+  line: "rgba(245, 243, 239, 0.12)",
+  hover: "rgba(245, 243, 239, 0.08)",
   error: "#FF453A",
 } as const;
 
@@ -19,9 +21,9 @@ export const colors = {
 // logo is the only mark that sits on its own, so the white rim keeps it
 // visible on the dark page.
 export const iconColors = {
-  tile: "#000000",
-  rim: "#FFFFFF",
-  bar: "#FFFFFF",
+  tile: "#08090B",
+  rim: "#F5F3EF",
+  bar: "#F5F3EF",
 } as const;
 
 export const radii = {

@@ -4,7 +4,7 @@ import { useStore } from "../store/useStore";
 import { toCanonicalDifficulty, getXpForDifficulty } from "../utils";
 import { HabitIconPicker } from "./HabitIconPicker";
 import { toast } from "react-hot-toast";
-import { Button } from "./ui";
+import { FloatingField, SaveButton, type SaveState } from "./ui";
 
 interface CreateHabitModalProps {
   onClose: () => void;
@@ -43,11 +43,30 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
   const [selectedIcon, setSelectedIcon] = useState("dumbbell");
   const [selectedColor, setSelectedColor] = useState("emerald");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [kbOffset, setKbOffset] = useState(0);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     return () => setMounted(false);
+  }, []);
+
+  // Keep the sticky action bar above the on-screen keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const hidden = window.innerHeight - vv.height - vv.offsetTop;
+      setKbOffset(Math.max(0, Math.round(hidden)));
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
   }, []);
 
   // Escape closes the screen and background scroll is locked while it is open.
@@ -100,11 +119,14 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
     };
 
     setIsSubmitting(true);
+    setSaveState("saving");
 
     try {
       await addHabit(payload);
+      setSaveState("done");
       toast.success("Habit saved successfully!");
-      onClose();
+      window.setTimeout(() => onClose(), 650);
+      return;
     } catch (err: any) {
       console.error("Failed to create habit:", err);
       const errorMessage =
@@ -115,6 +137,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
+      if (saveState !== "done") setSaveState("idle");
     }
   };
 
@@ -131,17 +154,12 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
           </button>
 
           <form id="create-habit-form" onSubmit={handleSave} className="mt-2">
-            <label htmlFor="create-habit-name" className="block text-15 text-secondary">
-              What will you do?
-            </label>
-            <input
+            <FloatingField
               id="create-habit-name"
-              type="text"
+              label="What will you do?"
               placeholder="Read 2 pages"
-              aria-label="Habit name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full border-b-2 border-accent bg-transparent pb-2 text-40 font-heavy leading-tight text-text placeholder:text-secondary/50 focus:outline-none"
+              onChange={setName}
               autoFocus
             />
 
@@ -158,7 +176,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                       aria-pressed={isSelected}
                       className={`min-h-12 rounded-card px-3 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isSelected
-                          ? "bg-text text-surface"
+                          ? "bg-accent text-bg"
                           : "border border-line bg-surface text-text hover:bg-hover"
                       }`}
                     >
@@ -181,7 +199,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                         aria-pressed={isSelected}
                         className={`flex aspect-square flex-1 items-center justify-center rounded-full text-13 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           isSelected
-                            ? "bg-text text-surface"
+                            ? "bg-accent text-bg"
                             : "border border-line bg-surface text-secondary hover:bg-hover"
                         }`}
                       >
@@ -206,7 +224,7 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
                       aria-pressed={isSelected}
                       className={`min-h-12 rounded-card px-1 text-15 font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isSelected
-                          ? "bg-text text-surface"
+                          ? "bg-accent text-bg"
                           : "border border-line bg-surface text-text hover:bg-hover"
                       }`}
                     >
@@ -221,17 +239,14 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
             </section>
 
             <section className="mt-7">
-              <label htmlFor="create-habit-why" className="block text-15 text-secondary">
-                Why this matters
-              </label>
-              <textarea
+              <FloatingField
                 id="create-habit-why"
+                label="Why this matters"
                 placeholder="So I finish one book a month."
-                aria-label="Why this matters"
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={setNotes}
+                multiline
                 rows={3}
-                className="mt-3 w-full resize-none rounded-card border border-line bg-surface p-4 text-15 text-text placeholder:text-secondary focus:border-accent focus:outline-none"
               />
             </section>
 
@@ -257,21 +272,24 @@ export function CreateHabitModal({ onClose }: CreateHabitModalProps) {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-line bg-bg px-[22px] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+      <div
+        className="sticky bottom-0 z-20 shrink-0 border-t border-line bg-bg px-[22px] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3"
+        style={kbOffset > 0 ? { paddingBottom: `${kbOffset + 12}px` } : undefined}
+      >
         <div className="mx-auto w-full max-w-[560px]">
-          <Button
+          <SaveButton
             type="submit"
             form="create-habit-form"
-            variant="primary"
-            size="lg"
+            state={saveState}
             fullWidth
             onClick={handleSave}
             disabled={isSubmitting}
-            isLoading={isSubmitting}
+            savingLabel="Saving habit..."
+            doneLabel="Habit added"
             className="h-14 rounded-full text-17 font-heavy"
           >
             Start this habit
-          </Button>
+          </SaveButton>
         </div>
       </div>
     </div>

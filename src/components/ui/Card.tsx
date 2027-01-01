@@ -9,16 +9,16 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = "base", children, ...props }, ref) => {
     const variantStyles = {
-      base: "bg-[#111111] border border-[#292929]",
-      elevated: "bg-[#191919] border border-[#2e2e2e] shadow-lg shadow-black/40",
+      base: "bg-surface border border-line",
+      elevated: "bg-surface border border-line  ",
       interactive:
-        "bg-[#111111] border border-[#292929] hover:border-[#3d3d3d] hover:bg-[#141414] active:scale-[0.99] cursor-pointer transition-all duration-200",
+        "bg-surface border border-line hover:border-line hover:bg-surface active:scale-[0.99] cursor-pointer transition-all duration-200",
     };
 
     return (
       <div
         ref={ref}
-        className={cn("rounded-2xl p-5 text-left text-white", variantStyles[variant], className)}
+        className={cn("rounded-2xl p-5 text-left text-text", variantStyles[variant], className)}
         {...props}
       >
         {children}
@@ -48,7 +48,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("text-base font-bold tracking-tight text-white", className)}
+      className={cn("text-base font-bold  text-text", className)}
       {...props}
     >
       {children}
@@ -63,7 +63,7 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-xs text-neutral-400 leading-relaxed", className)}
+      className={cn("text-xs text-text leading-relaxed", className)}
       {...props}
     >
       {children}
@@ -90,7 +90,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-center justify-between pt-4 mt-4 border-t border-[#1f1f1f]", className)}
+      className={cn("flex items-center justify-between pt-4 mt-4 border-t border-line", className)}
       {...props}
     >
       {children}
@@ -121,28 +121,28 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "bg-[#111111] border border-[#292929] rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-200",
+        "bg-surface border border-line rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-200",
         className
       )}
       {...props}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400">
+        <span className="text-[11px] font-mono   text-text">
           {label}
         </span>
-        {icon && <div className="text-neutral-400 shrink-0">{icon}</div>}
+        {icon && <div className="text-text shrink-0">{icon}</div>}
       </div>
       <div>
-        <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-mono tabular-nums">
+        <div className="text-2xl sm:text-3xl font-heavy  text-text font-mono tabular-nums">
           {value}
         </div>
         {(sublabel || trend) && (
-          <div className="flex items-center gap-1.5 mt-1 text-xs text-neutral-400">
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-text">
             {trend && (
               <span
                 className={cn(
                   "font-medium",
-                  trend.positive ? "text-emerald-400" : "text-neutral-400"
+                  trend.positive ? "text-secondary" : "text-text"
                 )}
               >
                 {trend.value}

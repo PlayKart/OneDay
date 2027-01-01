@@ -1,6 +1,8 @@
 // src/components/ui/Toast.tsx
 import React from "react";
-import { X } from "@phosphor-icons/react";
+import {
+  X,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 
 export interface ToastAction {

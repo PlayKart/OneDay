@@ -2,19 +2,20 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Search,
+  MagnifyingGlass,
   X,
-  MessageSquare,
-  Pin,
-  Edit2,
-  Trash2,
-  MoreHorizontal,
-  Flame,
+  ChatCircle,
+  PushPin,
+  PencilSimple,
+  Trash,
+  DotsThree,
+  Fire,
   User as UserIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChatSession, User } from "../../types";
 import { AICoachIcon } from "../AICoachIcon";
+import { FloatingField } from "../ui/FloatingField";
 import {
   cleanCoachTitle,
   groupSessionsByDate,
@@ -127,31 +128,31 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
         }}
         className={`group relative flex items-center justify-between p-2.5 pl-3 rounded-xl transition-all cursor-pointer border min-h-[46px] select-none ${
           isActive
-            ? "bg-[#16161c] border-white/[0.16] text-white shadow-[0_2px_12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]"
-            : "bg-transparent border-transparent hover:bg-[#121216] hover:border-white/[0.06] text-slate-300 hover:text-white"
+            ? "bg-surface border-line/[0.16] text-text "
+            : "bg-transparent border-transparent hover:bg-surface hover:border-line/[0.06] text-text hover:text-text"
         }`}
       >
         {/* Active Monolith Pillar Accent Bar */}
         {isActive && (
-          <div className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+          <div className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-text " />
         )}
 
         <div className="flex items-center gap-2.5 min-w-0 flex-1 pl-1">
           <div
             className={`w-6.5 h-6.5 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
               isActive
-                ? "bg-white/10 text-white border border-white/20 shadow-sm"
-                : "bg-white/[0.03] text-slate-400 group-hover:text-slate-200 border border-white/[0.05]"
+                ? "bg-surface text-text border border-line "
+                : "bg-text/[0.03] text-text group-hover:text-text border border-line/[0.05]"
             }`}
           >
             <AICoachIcon size={12} active={isActive} />
           </div>
 
           {isEditing ? (
-            <input
-              type="text"
+            <FloatingField
+              label="Chat name"
               value={renameText}
-              onChange={(e) => setRenameText(e.target.value)}
+              onChange={setRenameText}
               onKeyDown={async (e) => {
                 if (e.key === "Enter") {
                   await handleSaveRename(session.id);
@@ -161,24 +162,25 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
               }}
               onBlur={() => handleSaveRename(session.id)}
               onClick={(e) => e.stopPropagation()}
-              className="flex-1 bg-black border border-white/30 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white"
               autoFocus
+              className="min-w-0 flex-1"
+              inputClassName="min-h-[40px] py-1 text-13"
             />
           ) : (
             <div className="min-w-0 flex-1">
               <p
-                className={`text-xs truncate leading-snug tracking-tight ${
+                className={`text-xs truncate leading-snug  ${
                   isActive
-                    ? "font-semibold text-white"
-                    : "font-medium text-slate-200 group-hover:text-white"
+                    ? "font-semibold text-text"
+                    : "font-medium text-text group-hover:text-text"
                 }`}
               >
                 {displayTitle}
               </p>
-              <div className="flex items-center gap-1.5 text-[10px] text-slate-400 group-hover:text-slate-300 mt-0.5 font-medium leading-none">
+              <div className="flex items-center gap-1.5 text-[10px] text-text group-hover:text-text mt-0.5 font-medium leading-none">
                 {isPinned && (
-                  <span className="inline-flex items-center gap-0.5 text-amber-300 text-[9px] font-semibold">
-                    <Pin size={8} className="fill-amber-300 text-amber-300" />
+                  <span className="inline-flex items-center gap-0.5 text-accent text-[9px] font-semibold">
+                    <PushPin size={8} className="fill-accent text-accent" />
                   </span>
                 )}
                 <span>{timeLabel}</span>
@@ -195,15 +197,15 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                 e.stopPropagation();
                 setActiveMenuSessionId(isMenuOpen ? null : session.id);
               }}
-              className="w-6.5 h-6.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-6.5 h-6.5 rounded-lg hover:bg-surface text-text hover:text-text flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Conversation options"
             >
-              <MoreHorizontal size={13} />
+              <DotsThree size={13} />
             </button>
 
             {isMenuOpen && (
               <div
-                className="absolute right-0 mt-1 w-38 bg-[#141418] border border-white/[0.14] rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.85)] py-1 z-50 backdrop-blur-2xl divide-y divide-white/[0.06]"
+                className="absolute right-0 mt-1 w-38 bg-surface border border-line/[0.14] rounded-xl  py-1 z-50 backdrop-blur-2xl divide-y divide-line/[0.06]"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="py-0.5">
@@ -213,11 +215,11 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                       setActiveMenuSessionId(null);
                       await onPinSession(session.id);
                     }}
-                    className="w-full text-left px-3 py-1.5 text-[11px] text-slate-200 hover:text-white hover:bg-white/[0.08] flex items-center gap-2 font-medium transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-[11px] text-text hover:text-text hover:bg-text/[0.08] flex items-center gap-2 font-medium transition-colors cursor-pointer"
                   >
-                    <Pin
+                    <PushPin
                       size={11}
-                      className={isPinned ? "text-amber-300 fill-amber-300" : "text-slate-400"}
+                      className={isPinned ? "text-accent fill-accent" : "text-text"}
                     />
                     {isPinned ? "Unpin Chat" : "Pin to Top"}
                   </button>
@@ -229,9 +231,9 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                       setEditingSessionId(session.id);
                       setRenameText(session.title || "");
                     }}
-                    className="w-full text-left px-3 py-1.5 text-[11px] text-slate-200 hover:text-white hover:bg-white/[0.08] flex items-center gap-2 font-medium transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-[11px] text-text hover:text-text hover:bg-text/[0.08] flex items-center gap-2 font-medium transition-colors cursor-pointer"
                   >
-                    <Edit2 size={11} className="text-slate-400" />
+                    <PencilSimple size={11} className="text-text" />
                     Rename
                   </button>
                 </div>
@@ -245,9 +247,9 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
                         await onDeleteSession(session.id);
                       }
                     }}
-                    className="w-full text-left px-3 py-1.5 text-[11px] text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 font-semibold transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-[11px] text-error hover:bg-error/15 flex items-center gap-2 font-semibold transition-colors cursor-pointer"
                   >
-                    <Trash2 size={11} />
+                    <Trash size={11} />
                     Delete
                   </button>
                 </div>
@@ -264,10 +266,10 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
     return (
       <div key={title} className="space-y-0.5 pt-2 first:pt-0">
         <div className="px-2.5 py-1 flex items-center justify-between">
-          <span className="text-[10px] font-bold tracking-[0.14em] uppercase text-slate-400 font-mono">
+          <span className="text-[10px] font-bold   text-text font-mono">
             {title}
           </span>
-          <span className="text-[9px] text-slate-500 font-semibold">{items.length}</span>
+          <span className="text-[9px] text-secondary font-semibold">{items.length}</span>
         </div>
         <div className="space-y-0.5">{items.map((s) => renderSessionItem(s))}</div>
       </div>
@@ -277,16 +279,16 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
   const drawerContent = (
     <div
       ref={menuContainerRef}
-      className="h-full flex flex-col justify-between bg-[#09090c] border-r border-white/[0.08] select-none w-full max-w-full overflow-x-hidden"
+      className="h-full flex flex-col justify-between bg-surface border-r border-line/[0.08] select-none w-full max-w-full overflow-x-hidden"
     >
       {/* Top Header */}
-      <div className="px-3.5 py-3 flex items-center justify-between border-b border-white/[0.07] shrink-0 h-14 bg-[#0a0a0e]/95 backdrop-blur-md">
+      <div className="px-3.5 py-3 flex items-center justify-between border-b border-line/[0.07] shrink-0 h-14 bg-surface/95 backdrop-blur-md">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
-          <span className="text-[11px] font-black tracking-[0.18em] uppercase text-zinc-100 font-mono">
+          <div className="w-2 h-2 rounded-full bg-text " />
+          <span className="text-[11px] font-heavy   text-text font-mono">
             Chat History
           </span>
-          <span className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10px] font-bold text-slate-300 font-mono leading-none">
+          <span className="px-1.5 py-0.5 rounded-md bg-text/[0.06] border border-line/[0.08] text-[10px] font-bold text-text font-mono leading-none">
             {sessions.length}
           </span>
         </div>
@@ -295,7 +297,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-slate-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] flex items-center justify-center transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+          className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-text hover:text-text bg-text/[0.03] hover:bg-text/[0.08] border border-line/[0.06] flex items-center justify-center transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
           aria-label="Close chat history"
         >
           <X size={18} aria-hidden="true" />
@@ -304,23 +306,18 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
 
       {/* Search Input */}
       <div className="px-3 pt-2.5 pb-1.5 shrink-0">
-        <div className="relative group">
-          <Search
-            size={13}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-slate-200 transition-colors pointer-events-none"
-          />
-          <input
-            type="text"
-            placeholder="Search conversations..."
+        <div className="relative">
+          <FloatingField
+            label="Search conversations"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#121216] hover:bg-[#15151a] focus:bg-[#16161c] border border-white/[0.08] focus:border-white/25 rounded-xl py-2 pl-8.5 pr-8 text-xs text-white placeholder:text-slate-500 focus:outline-none transition-all shadow-inner"
+            onChange={setSearchQuery}
+            inputClassName="pr-10 text-13"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-text hover:text-text hover:bg-surface transition-colors cursor-pointer"
               aria-label="Clear search"
             >
               <X size={12} />
@@ -338,7 +335,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
             onCloseMobile();
           }}
           whileTap={{ scale: 0.97 }}
-          className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-bold tracking-wider uppercase transition-all shadow-[0_2px_12px_rgba(255,255,255,0.12)] cursor-pointer flex items-center justify-center text-center font-mono"
+          className="w-full py-2.5 px-4 rounded-xl bg-text hover:bg-text text-bg text-xs font-bold   transition-all  cursor-pointer flex items-center justify-center text-center font-mono"
         >
           + NEW CHAT
         </motion.button>
@@ -351,22 +348,22 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="p-3 rounded-xl bg-[#121216] border border-white/[0.05] animate-pulse space-y-2"
+                className="p-3 rounded-xl bg-surface border border-line/[0.05] animate-pulse space-y-2"
               >
-                <div className="h-3 w-3/4 bg-white/10 rounded" />
-                <div className="h-2 w-1/3 bg-white/5 rounded" />
+                <div className="h-3 w-3/4 bg-surface rounded" />
+                <div className="h-2 w-1/3 bg-surface rounded" />
               </div>
             ))}
           </div>
         ) : filteredSessions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-14 px-4 text-center select-none">
-            <div className="w-10 h-10 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-slate-400 mb-3 shadow-inner">
-              <MessageSquare size={17} />
+            <div className="w-10 h-10 rounded-2xl bg-text/[0.04] border border-line/[0.07] flex items-center justify-center text-text mb-3 ">
+              <ChatCircle size={17} />
             </div>
-            <p className="text-xs font-semibold text-zinc-200">
+            <p className="text-xs font-semibold text-text">
               {searchQuery ? "No matching chats" : "No chat history"}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1 max-w-[190px] leading-relaxed">
+            <p className="text-[11px] text-text mt-1 max-w-[190px] leading-relaxed">
               {searchQuery
                 ? "Try a different search query."
                 : "Start a new conversation with your OneDay Coach."}
@@ -384,20 +381,20 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
       </div>
 
       {/* Bottom Profile / Stat Badge */}
-      <div className="p-3 border-t border-white/[0.08] shrink-0 bg-[#0a0a0e]/95 backdrop-blur-md flex items-center justify-between gap-3">
+      <div className="p-3 border-t border-line/[0.08] shrink-0 bg-surface/95 backdrop-blur-md flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0 shadow-inner text-slate-200">
+          <div className="w-8 h-8 rounded-xl bg-text/[0.06] border border-line flex items-center justify-center shrink-0  text-text">
             <UserIcon size={14} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-zinc-100 truncate">
+            <p className="text-xs font-semibold text-text truncate">
               {user?.name || "OneDay User"}
             </p>
-            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium">
+            <div className="flex items-center gap-1.5 text-[10px] text-text font-medium">
               <span>Level {user?.level || 1}</span>
-              <span className="text-zinc-600">•</span>
-              <span className="text-slate-300 flex items-center gap-0.5 font-semibold">
-                <Flame size={10} className="fill-white text-white" />
+              <span className="text-secondary">•</span>
+              <span className="text-text flex items-center gap-0.5 font-semibold">
+                <Fire size={10} className="fill-current text-text" />
                 {user?.currentStreak ?? user?.streak ?? 0}d streak
               </span>
             </div>
@@ -412,7 +409,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
       {/* DESKTOP SIDEBAR (Visible on md: when isOpenDesktop is true) */}
       <div
         className={`hidden md:block shrink-0 transition-all duration-300 ease-out h-full overflow-hidden ${
-          isOpenDesktop ? "w-72 lg:w-80 border-r border-white/[0.08]" : "w-0 border-r-0"
+          isOpenDesktop ? "w-72 lg:w-80 border-r border-line/[0.08]" : "w-0 border-r-0"
         }`}
       >
         <div className="w-72 lg:w-80 h-full">{drawerContent}</div>
@@ -429,7 +426,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={onCloseMobile}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40"
+              className="fixed inset-0 bg-bg backdrop-blur-sm z-40"
             />
 
             {/* Slide-out Drawer Panel */}
@@ -441,7 +438,7 @@ export const CoachHistoryDrawer: React.FC<CoachHistoryDrawerProps> = ({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 380, damping: 35 }}
-              className="relative z-50 w-[84vw] max-w-[300px] sm:max-w-[320px] h-full shadow-[0_0_60px_rgba(0,0,0,0.95)] overflow-hidden"
+              className="relative z-50 w-[84vw] max-w-[300px] sm:max-w-[320px] h-full  overflow-hidden"
             >
               {drawerContent}
             </motion.div>

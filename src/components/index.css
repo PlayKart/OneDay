@@ -7,13 +7,14 @@
   --font-display: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-weight-heavy: 800;
 
-  --color-bg: #000000;
-  --color-surface: #1D1D1F;
-  --color-text: #F5F5F7;
-  --color-secondary: #AAAAAA;
-  --color-accent: #007AFF;
-  --color-line: rgba(245, 245, 247, 0.10);
-  --color-hover: rgba(245, 245, 247, 0.06);
+  --color-bg: #08090B;
+  --color-ink: #08090B;
+  --color-surface: rgba(245, 243, 239, 0.06);
+  --color-text: #F5F3EF;
+  --color-secondary: rgba(245, 243, 239, 0.64);
+  --color-accent: #FFC900;
+  --color-line: rgba(245, 243, 239, 0.12);
+  --color-hover: rgba(245, 243, 239, 0.08);
   --color-error: #FF453A;
 
   --radius-control: 10px;
@@ -113,11 +114,46 @@ svg {
   outline-offset: 2px;
 }
 
+/* Text links: an underline sweeps in from the left on hover or focus. */
+.sweep-link {
+  position: relative;
+  text-decoration: none;
+}
+.sweep-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+}
+.sweep-link:hover::after,
+.sweep-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
 /* Sticky tab bar: one of the two places where backdrop blur is allowed. */
 .glass-nav {
-  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  background: var(--color-bg);
   backdrop-filter: blur(20px);
   border-top: 1px solid var(--color-line);
+}
+
+/* Indeterminate progress strip for a save request in flight. */
+@keyframes save-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.save-progress {
+  animation: save-progress-slide 1s linear infinite;
 }
 
 /* Legacy decorative orbs are hidden. New layouts must not use radial orbs. */
@@ -181,7 +217,7 @@ svg {
 
 /* Scrim behind the sign-in sheet: dims the page it covers. */
 .ol-firstrun .ol-scrim {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(8, 9, 11, 0.72);
 }
 
 /* While the sign-in sheet is open, the page has no scrollbar. The scrim then

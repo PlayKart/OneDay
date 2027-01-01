@@ -57,6 +57,7 @@ export function MinorDobConsentFlow({
   const [submitted, setSubmitted] = useState(false);
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
   const [invitationOutcome, setInvitationOutcome] = useState<"sent" | "failed" | null>(null);
+  const [changingEmail, setChangingEmail] = useState(false);
 
   const loadStatus = useCallback(async () => {
     setRefreshing(true);
@@ -89,12 +90,15 @@ export function MinorDobConsentFlow({
       setRequestedEmail(input.guardianEmail);
       setSubmitted(true);
       setSnapshot(next);
+      setChangingEmail(false);
       const delivered = wasConsentEmailSent(next);
       setInvitationOutcome(delivered === true ? "sent" : "failed");
       if (delivered !== true) {
         setError("We saved the request, but we could not send the email. Use Resend invitation to try again.");
       }
     } catch (err: any) {
+      // Keep the form open and show what the backend needs, for example a
+      // different email address or the 24-hour invitation limit.
       setError(getConsentErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -251,6 +255,39 @@ export function MinorDobConsentFlow({
     );
   }
 
+  if (hasRequest && !approved && changingEmail) {
+    return (
+      <div className="fixed inset-0 z-[280] overflow-y-auto bg-bg">
+        <ConsentShell
+          title="Change parent email"
+          description="Enter the new parent or guardian email. This uses the same approval request and its limits. A new invitation replaces the old one."
+        >
+          <ParentalConsentForm
+            emailLabel="Parent or guardian's email"
+            childEmail={childEmail}
+            onSubmit={submitRequest}
+            submitting={submitting}
+            error={error}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            onClick={() => {
+              setError(null);
+              setChangingEmail(false);
+            }}
+          >
+            Cancel
+          </Button>
+          <Button type="button" variant="ghost" size="md" onClick={handleSignOut}>
+            Sign out
+          </Button>
+        </ConsentShell>
+      </div>
+    );
+  }
+
   const sentConfirmed = invitationOutcome === "sent";
   const title = approved
     ? "Your parent approved your account"
@@ -284,6 +321,20 @@ export function MinorDobConsentFlow({
           deliveryError={invitationOutcome === "failed"}
           onContinue={approved ? onDone : undefined}
         />
+        {hasRequest && !approved && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            fullWidth
+            onClick={() => {
+              setError(null);
+              setChangingEmail(true);
+            }}
+          >
+            Change parent email
+          </Button>
+        )}
         <Button type="button" variant="ghost" size="md" onClick={handleSignOut}>
           Sign out
         </Button>

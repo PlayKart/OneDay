@@ -301,7 +301,7 @@ export function ParentConsentApproval({
               type="checkbox"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)] transition-transform duration-150 ease-out active:scale-75"
             />
             <span className="text-15 text-secondary leading-relaxed">
               I have read the consent notice and I confirm I am this child's parent or legally
@@ -314,7 +314,7 @@ export function ParentConsentApproval({
               type="checkbox"
               checked={progressAccess}
               onChange={(event) => setProgressAccess(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)] transition-transform duration-150 ease-out active:scale-75"
             />
             <span className="text-15 text-secondary leading-relaxed">
               Share an aggregate progress summary with me: current streak and totals only. I

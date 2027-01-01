@@ -1736,7 +1736,7 @@ export const useStore = create<StoreState>((set, get) => {
         if (isAccountFrozen) {
           const freezeUntil = getFreezeUntil(get().user);
           const formattedDate = formatFreezeDate(freezeUntil);
-          errorMessage = `❄️ Your streak is currently protected until ${formattedDate || "scheduled expiration"}. Habit completion will automatically return when the freeze ends.`;
+          errorMessage = `Your streak is currently protected until ${formattedDate || "scheduled expiration"}. Habit completion will automatically return when the freeze ends.`;
         }
 
         set((state) => {
@@ -1745,7 +1745,7 @@ export const useStore = create<StoreState>((set, get) => {
             id: tempAssistantMsgId,
             sessionId: activeId || "",
             role: "assistant",
-            content: isAccountFrozen ? errorMessage : `⚠️ Couldn't send message: ${errorMessage}`,
+            content: isAccountFrozen ? errorMessage : `\u26A0\uFE0F Couldn't send message: ${errorMessage}`,
             error: errorMessage,
             isStreaming: false,
           };

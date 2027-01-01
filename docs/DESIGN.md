@@ -24,14 +24,15 @@ ineligible, restricted, manual review, under-18 confirmation)
 
 - No light palette. Colors come from the palette below and the dark tokens in
   `src/components/ui/tokens.ts`.
-- Buttons come from the `Button` primitive: primary is a `#F5F5F7` fill with
-  `#1D1D1F` text, secondary is a `#1D1D1F` fill with a 1px line.
+- Buttons come from the `Button` primitive: primary is a `#FFC900` fill with
+  `#08090B` text, secondary is a low-opacity `#F5F3EF` surface fill with a 1px
+  line.
 - Fields and choices use `bg-surface` with a 1px line. A selected choice gets
   an accent border and the accent check mark. Chips keep the full radius.
 - The date of birth is one native date field (`type="date"`), so the phone's
   own calendar opens. It keeps `color-scheme: dark`, so the calendar and the
   picker icon match the dark screen.
-- The browser `theme-color` stays `#000000`. No screen changes it.
+- The browser `theme-color` is `#08090B`. No screen changes it.
 
 ### Logo and progress
 
@@ -95,12 +96,12 @@ The same habit rows appear on the Habits screen.
   (with habits), mindset card, habits or starter suggestions, coach button,
   level and XP (with habits), then the tab bar.
 - The header shows the logo on the left and the user's equipped title on the
-  right in a small solid `#1D1D1F` pill with `#F5F5F7` text at 14px weight
+  right in a small `#F5F3EF` tint pill with `#F5F3EF` text at 14px weight
   800. The title comes from `getEquippedTitle` and is shown in sentence case
   (`formatTitleDisplay`), for example "Newcomer". The pill is not shown when
   the user has no title. Long titles truncate with an ellipsis and never push
   the logo.
-- The date (`#AAAAAA`, 14px) sits on its own line directly above the greeting
+- The date (`#F5F3EF` at 64%, 14px) sits on its own line directly above the greeting
   on the same 22px side margin.
 - The headline is the time-of-day greeting plus the first name, weight 800
   with tight spacing: greeting on line one, name on line two. The type scales
@@ -109,12 +110,12 @@ The same habit rows appear on the Habits screen.
   personalized message from `getPersonalizedGreeting` sits in the smaller line
   below, with a short progress line; when the message already states progress,
   it replaces the progress line.
-- The mindset card is solid `#F5F5F7` with black weight-800 text and comes from
+- The mindset card is solid `#F5F3EF` with `#08090B` weight-800 text and comes from
   `/api/mindset`. It shows "OneDay AI" only when the response carries an
   explicit AI flag or AI source/provider. A plain string, a fallback or a cache
   without provenance stays unlabelled.
-- Habit names are 18px weight 800. The 28px dot turns `#007AFF` with a white
-  check when done, and progress uses the same accent blue.
+- Habit names are 18px weight 800. The 28px dot turns `#FFC900` with a `#08090B`
+  check when done, and progress uses the same gold.
 - Starter suggestions (Read 2 pages, Walk for 5 minutes) call the existing
   `addHabit` action. "Write your own" opens the create-habit sheet. The coach
   button opens the Coach tab.
@@ -128,7 +129,8 @@ The same habit rows appear on the Habits screen.
 today" and a full bar), frozen (freeze panel), and saving (spinner in the row
 dot).
 - The screen scrolls; content is never squeezed to fit. The bottom tab bar is
-  solid `#000000` with a 1px top line and text-only labels (no icons, no blur).
+  solid `#08090B` with a 1px top line, Phosphor icons and visible labels
+  (no blur).
 - `harness/today.html?state=default|all-done|empty|rest|loading|error|frozen|saving`
 renders the real screen and reports overflow. Add `&mock=1` for mocked mindset,
 completion, undo and starter-habit calls. Optional: `&habits=0|1|4|10`,
@@ -142,7 +144,8 @@ The Habits screen (`src/components/screens/HabitsScreen.tsx`) and the new
 habit screen (`src/components/CreateHabitModal.tsx`) use the dark tokens and
 Inter Tight. The bottom navigation is shared by every screen
 (`src/components/MainLayout.tsx`): Today, Habits, Coach, Settings, text-only,
-solid `#000000`, 1px top line, active tab in a `#1D1D1F` pill, safe-area aware,
+solid `#08090B`, 1px top line, Phosphor icon plus label on every tab, a pill
+that glides to the active tab, safe-area aware,
 with content padding so it never covers a screen.
 
 - Header: "Your habits." in 40px weight 800 and a round 48px add button with
@@ -216,27 +219,34 @@ the tabs and the page does not remount them.
 
 ## Palette
 
+The palette replaces the old black/white/blue system. It is a 60/30/10 split:
+60% background, 30% structure, 10% action.
+
 | Role | Value |
 | --- | --- |
-| Background | `#000000` |
-| Surface | `#1D1D1F` |
-| Text | `#F5F5F7` |
-| Secondary text | `#AAAAAA` (never below 14px) |
-| Accent | `#007AFF` |
-| Lines | `rgba(245,245,247,.10)` |
-| Hover / pressed fill | `rgba(245,245,247,.06)` |
+| Background (60%) | `#08090B` |
+| Structure (30%): text, lines, feature cards | `#F5F3EF` |
+| Surface (low-opacity tint) | `rgba(245,243,239,.06)` |
+| Lines | `rgba(245,243,239,.12)` |
+| Hover / pressed fill | `rgba(245,243,239,.08)` |
+| Secondary text | `rgba(245,243,239,.64)` (never below 14px) |
+| Action accent (10%) | `#FFC900` |
+| Text on gold | `#08090B` |
 | Error red | `#FF453A` (errors and destructive actions only) |
 
 No other hues.
 
-- Accent is only for: completed or selected state, focus ring, links, and
-  progress fill. Never for decoration. Never as a gradient.
-- `#007AFF` is used as text only on `#000000`. On `#1D1D1F` it fails contrast
-  for small text, so links there use `#F5F5F7` with an underline.
-- XP, streaks, levels, and achievements use white and accent only. Never gold,
-  green, cyan, or rose.
-- Primary button: fill `#F5F5F7`, text `#1D1D1F`.
-- Secondary button: fill `#1D1D1F` plus a 1px line.
+- Gold `#FFC900` is only for what the user should tap, plus selected and done
+  states: primary buttons, focus ring, links, progress fill, the completion
+  dot. Never for decoration, never as a gradient, never for large areas.
+- Text on gold is always `#08090B`. Never put `#F5F3EF` text on gold.
+- Red `#FF453A` is only for errors and destructive actions.
+- Contrast on `#08090B`: text `#F5F3EF` 18.0:1, secondary 64% 7.5:1, gold
+  `#FFC900` 12.9:1, red `#FF453A` 5.9:1. `#08090B` on gold 12.9:1.
+- XP, streaks, levels, and achievements use structure and gold only. Never
+  green, cyan, rose, or other hues.
+- Primary button: fill `#FFC900`, text `#08090B`.
+- Secondary button: low-opacity `#F5F3EF` fill plus a 1px line.
 
 ## Type
 
@@ -263,6 +273,11 @@ No other hues.
 - No entrance fade-slide per section, no hover scale, no looping or animated
   arrows.
 - Respect reduced motion.
+- Landing page: scroll reveals rise in with a small stagger (`Reveal`), text
+  links use an underline sweep (`.sweep-link`), and the primary start button
+  and hero headline pull slightly toward the pointer. The magnetic pull runs
+  only on fine-pointer devices and never under reduced motion
+  (`src/hooks/useMagnetic.ts`).
 - Exception: the first-run onboarding flow is a crafted setup moment. It may
   use one shared spring for screen transitions (forward and back feel different
   directions), a staggered title-then-content entrance of about 300ms, a
@@ -275,8 +290,9 @@ No other hues.
 ## Icons
 
 - One set: Phosphor, regular weight, via `@phosphor-icons/react`.
-- Icons only where an icon beats a word. No Sparkles. No arrows in button
-  labels. Chevrons only for list-row navigation.
+- Every icon has a visible label next to it or an accessible name. No emoji
+  in UI chrome. No Sparkles. No arrows in button labels. Carets only for
+  list-row navigation.
 
 ## Layout
 

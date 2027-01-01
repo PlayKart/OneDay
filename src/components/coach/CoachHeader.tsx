@@ -1,15 +1,14 @@
 // src/components/coach/CoachHeader.tsx
 
 import React, { useState, useRef, useEffect } from "react";
-import { 
-  Menu, 
-  Plus, 
-  MoreVertical, 
-  RotateCcw, 
-  Trash2, 
-  PanelLeft, 
-  PanelLeftClose
-} from "lucide-react";
+import {
+  List,
+  Plus,
+  DotsThreeVertical,
+  ArrowCounterClockwise,
+  Trash,
+  SidebarSimple,
+} from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { AICoachAvatar } from "../AICoachIcon";
 import { cleanCoachTitle } from "../../utils/coachUtils";
@@ -53,27 +52,27 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
   const displayTitle = cleanCoachTitle(activeTitle);
 
   return (
-    <header className="px-3 sm:px-4 py-2.5 border-b border-white/[0.08] bg-[#09090b]/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-20 h-14 w-full select-none">
+    <header className="px-3 sm:px-4 py-2.5 border-b border-line/[0.08] bg-surface/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-20 h-14 w-full select-none">
       {/* Left: Controls & Brand */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         {/* Mobile Hamburger Toggle */}
         <button
           onClick={onToggleMobileDrawer}
-          className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+          className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-text hover:text-text bg-text/[0.04] hover:bg-text/[0.08] border border-line/[0.08] flex items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
           aria-label="Open chat history"
           title="Chat History"
         >
-          <Menu size={16} />
+          <List size={16} />
         </button>
 
         {/* Desktop Sidebar Toggle Button */}
         <button
           onClick={onToggleDesktopSidebar}
-          className="hidden md:flex w-11 h-11 rounded-xl text-slate-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+          className="hidden md:flex w-11 h-11 rounded-xl text-text hover:text-text bg-text/[0.03] hover:bg-text/[0.08] border border-line/[0.07] items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line"
           aria-label={isDesktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
           title={isDesktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
         >
-          {isDesktopSidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeft size={15} />}
+          {isDesktopSidebarOpen ? <SidebarSimple size={15} /> : <SidebarSimple size={15} />}
         </button>
 
         {/* Coach Avatar Badge */}
@@ -84,17 +83,17 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
         {/* Title and Status */}
         <div className="flex flex-col min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[10px] font-black tracking-[0.18em] uppercase text-zinc-300 font-mono leading-none truncate">
+            <span className="text-[10px] font-heavy   text-text font-mono leading-none truncate">
               ONE DAY COACH
             </span>
             <div className="flex items-center gap-1 shrink-0">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-              <span className="text-[9px] font-semibold text-emerald-400 uppercase tracking-wider hidden xs:inline">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-surface " />
+              <span className="text-[9px] font-semibold text-secondary   hidden xs:inline">
                 Online
               </span>
             </div>
           </div>
-          <p className="text-xs font-semibold text-white truncate mt-0.5 leading-snug">
+          <p className="text-xs font-semibold text-text truncate mt-0.5 leading-snug">
             {displayTitle}
           </p>
         </div>
@@ -106,11 +105,11 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
         <motion.button
           onClick={onNewChat}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-black border border-white/20 text-xs font-bold transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,255,255,0.12)] active:scale-95 shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-text hover:bg-text text-bg border border-line text-xs font-bold transition-all cursor-pointer  active:scale-95 shrink-0"
           title="Start new conversation"
         >
           <Plus size={13} strokeWidth={3} />
-          <span className="font-bold tracking-tight text-[11px] sm:text-xs whitespace-nowrap">
+          <span className="font-bold  text-[11px] sm:text-xs whitespace-nowrap">
             New Chat
           </span>
         </motion.button>
@@ -119,10 +118,10 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="w-8.5 h-8.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+            className="w-8.5 h-8.5 rounded-xl border border-line/[0.08] bg-text/[0.03] hover:bg-text/[0.08] text-text hover:text-text transition-all cursor-pointer active:scale-95 flex items-center justify-center"
             aria-label="More options"
           >
-            <MoreVertical size={14} />
+            <DotsThreeVertical size={14} />
           </button>
 
           <AnimatePresence>
@@ -132,7 +131,7 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
-                className="absolute right-0 mt-2 w-48 bg-[#121216] border border-white/[0.12] rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] py-1.5 z-50 backdrop-blur-2xl divide-y divide-white/[0.06]"
+                className="absolute right-0 mt-2 w-48 bg-surface border border-line/[0.12] rounded-2xl  py-1.5 z-50 backdrop-blur-2xl divide-y divide-line/[0.06]"
               >
                 <div className="py-1">
                   <button
@@ -140,9 +139,9 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
                       setMenuOpen(false);
                       onClearChat();
                     }}
-                    className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.08] hover:text-white transition-colors flex items-center gap-2.5 cursor-pointer"
+                    className="w-full text-left px-3.5 py-2 text-xs font-medium text-text hover:bg-text/[0.08] hover:text-text transition-colors flex items-center gap-2.5 cursor-pointer"
                   >
-                    <RotateCcw size={13} className="text-slate-400" />
+                    <ArrowCounterClockwise size={13} className="text-text" />
                     <span>Clear Messages</span>
                   </button>
                 </div>
@@ -154,9 +153,9 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
                         setMenuOpen(false);
                         onDeleteChat();
                       }}
-                      className="w-full text-left px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
+                      className="w-full text-left px-3.5 py-2 text-xs font-semibold text-error hover:bg-error/15 transition-colors flex items-center gap-2.5 cursor-pointer"
                     >
-                      <Trash2 size={13} />
+                      <Trash size={13} />
                       <span>Delete Chat</span>
                     </button>
                   </div>

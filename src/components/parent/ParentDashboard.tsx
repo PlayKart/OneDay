@@ -14,6 +14,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/Button";
+import { FloatingField } from "../ui/FloatingField";
 import { ParentShell } from "./ParentShell";
 import { ALLOWED_CORRECTION_FIELDS, parentApi } from "../../api/parentClient";
 import type { ParentChildSummary, ParentSession } from "../../types/parental";
@@ -368,33 +369,24 @@ export function ParentDashboard({
               </a>
 
               <div className="space-y-2">
-                <label htmlFor="correction-field" className="block text-13 font-medium text-text">
-                  Field to correct
-                </label>
-                <select
-                  id="correction-field"
-                  value={correctionField}
-                  onChange={(event) => setCorrectionField(event.target.value)}
-                  className="w-full min-h-[44px] rounded-control border border-line bg-bg px-3 text-15 text-text outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out"
-                >
-                  {ALLOWED_CORRECTION_FIELDS.map((field) => (
-                    <option key={field} value={field}>
-                      {field.replace(/_/g, " ")}
-                    </option>
-                  ))}
-                </select>
-                <label htmlFor="correction" className="block text-13 font-medium text-text">
-                  Request a data correction
-                </label>
-                <textarea
-                  id="correction"
-                  value={correction}
-                  onChange={(event) => setCorrection(event.target.value)}
-                  rows={3}
-                  maxLength={1000}
-                  placeholder="Describe what should be corrected."
-                  className="w-full rounded-control border border-line bg-bg px-3 py-3 text-15 text-text placeholder:text-secondary outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out resize-none"
-                />
+                <div className="relative rounded-control border border-line bg-surface focus-within:border-accent">
+                  <label htmlFor="correction-field" className="pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-surface px-1 text-13 font-medium text-secondary">
+                    Field to correct
+                  </label>
+                  <select
+                    id="correction-field"
+                    value={correctionField}
+                    onChange={(event) => setCorrectionField(event.target.value)}
+                    className="w-full min-h-[56px] rounded-control bg-transparent px-3 pb-2 pt-5 text-15 text-text outline-none"
+                  >
+                    {ALLOWED_CORRECTION_FIELDS.map((field) => (
+                      <option key={field} value={field} className="bg-bg text-text">
+                        {field.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <FloatingField label="Request a data correction" id="correction" multiline rows={3} maxLength={1000} value={correction} onChange={setCorrection} placeholder="Describe what should be corrected." />
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-13 text-secondary tabular-nums">{correction.length} of 1000</span>
                   <Button
@@ -472,18 +464,7 @@ export function ParentDashboard({
             </ul>
 
             <div className="space-y-2">
-              <label htmlFor="confirm-reason" className="block text-13 font-medium text-text">
-                Reason (optional)
-              </label>
-              <input
-                id="confirm-reason"
-                autoFocus
-                value={withdrawReason}
-                onChange={(event) => setWithdrawReason(event.target.value)}
-                maxLength={300}
-                placeholder={confirmMode === "withdraw" ? "Why are you withdrawing consent?" : "Why should the account be deleted?"}
-                className="w-full min-h-[44px] rounded-control border border-line bg-bg px-3 text-15 text-text placeholder:text-secondary outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors duration-200 ease-out"
-              />
+              <FloatingField label="Reason (optional)" id="confirm-reason" autoFocus value={withdrawReason} onChange={setWithdrawReason} maxLength={300} placeholder={confirmMode === "withdraw" ? "Why are you withdrawing consent?" : "Why should the account be deleted?"} />
             </div>
 
             <label className="flex items-start gap-3 rounded-control border border-line bg-bg p-4 cursor-pointer">
@@ -491,7 +472,7 @@ export function ParentDashboard({
                 type="checkbox"
                 checked={confirmChecked}
                 onChange={(event) => setConfirmChecked(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)] transition-transform duration-150 ease-out active:scale-75"
               />
               <span className="text-15 text-secondary leading-relaxed">
                 {confirmMode === "withdraw"

@@ -28,7 +28,7 @@ import {
 } from "../../utils/parentConsent";
 
 const primaryLinkClass =
-  "inline-flex w-full items-center justify-center h-12 px-5 rounded-control bg-text text-surface text-17 font-medium min-h-[48px] transition-colors duration-200 ease-out hover:bg-text/90 active:bg-text/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+  "inline-flex w-full items-center justify-center h-12 px-5 rounded-control bg-accent text-bg text-17 font-medium min-h-[48px] transition-colors duration-200 ease-out hover:bg-accent/90 active:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 function SupportLink() {
   return (

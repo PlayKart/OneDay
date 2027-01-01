@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useStore } from "../../store/useStore";
 import { auth } from "../../lib/firebase";
 import { signOut } from "firebase/auth";
@@ -6,22 +6,20 @@ import { clearClientSessionStorage } from "../../utils/sessionCleanup";
 import { quoteService } from "../../services/quoteService";
 import { soundManager } from "../../lib/soundManager";
 import {
-  User as UserIcon,
+  ArrowLeft,
+  CaretRight,
+  DownloadSimple,
+  EnvelopeSimple,
+  FileText,
+  InstagramLogo,
+  SignOut,
+  SlidersHorizontal,
+  SpeakerHigh,
+  SpeakerSlash,
   ShieldCheck,
   Trophy,
-  Sliders,
-  LogOut,
-  Download,
-  FileText,
-  ChevronRight,
-  ArrowRight,
-  ArrowLeft,
-  Instagram,
-  Mail,
-  ExternalLink,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+  User,
+} from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "react-hot-toast";
 import { PrivacyPage } from "../PrivacyPage";
@@ -55,6 +53,84 @@ const getInitialView = (): SettingsSubView => {
   }
   return "main";
 };
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="px-1 text-14 font-medium text-secondary">{title}</h2>
+      <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function Row({
+  icon,
+  title,
+  description,
+  trailing,
+  onClick,
+  href,
+  ariaLabel,
+  danger,
+}: {
+  icon: ReactNode;
+  title: string;
+  description?: string;
+  trailing?: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  ariaLabel?: string;
+  danger?: boolean;
+}) {
+  const inner = (
+    <>
+      <span
+        aria-hidden="true"
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line ${
+          danger ? "text-error" : "text-text"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className={`block text-15 font-medium ${danger ? "text-error" : "text-text"}`}>
+          {title}
+        </span>
+        {description && (
+          <span className="mt-0.5 block text-14 text-secondary break-anywhere">{description}</span>
+        )}
+      </span>
+      {trailing ?? (
+        <CaretRight size={18} aria-hidden="true" className="shrink-0 text-secondary" />
+      )}
+    </>
+  );
+
+  const className =
+    "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-200 ease-out hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+
+  if (href) {
+    const external = href.startsWith("http");
+    return (
+      <a
+        href={href}
+        aria-label={ariaLabel}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        className={className}
+      >
+        {inner}
+      </a>
+    );
+  }
+
+  return (
+    <button type="button" onClick={onClick} aria-label={ariaLabel} className={className}>
+      {inner}
+    </button>
+  );
+}
 
 export function SettingsScreen() {
   const { user, firebaseUser, setActiveTab } = useStore();
@@ -191,6 +267,17 @@ export function SettingsScreen() {
     }
   };
 
+  const backButton = (
+    <button
+      type="button"
+      onClick={handleBackToMain}
+      className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 text-15 font-medium text-secondary transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <ArrowLeft size={18} aria-hidden="true" />
+      Back to Settings
+    </button>
+  );
+
   // SUBVIEW 1: VIEW PROFILE (/settings/profile)
   if (settingsView === "profile") {
     return <ProfileScreen onBack={handleBackToMain} />;
@@ -215,19 +302,8 @@ export function SettingsScreen() {
   // SUBVIEW 4: PRIVACY POLICY (/settings/privacy)
   if (settingsView === "privacy") {
     return (
-      <div className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
-        <button
-          onClick={handleBackToMain}
-          aria-label="Back to Settings"
-          className="group inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs font-bold tracking-wider uppercase cursor-pointer"
-        >
-          <ArrowLeft
-            size={14}
-            aria-hidden="true"
-            className="transform group-hover:-translate-x-0.5 transition-transform"
-          />
-          Settings
-        </button>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-28 pt-3 sm:px-6">
+        {backButton}
         <PrivacyPage onBack={handleBackToMain} />
       </div>
     );
@@ -236,19 +312,8 @@ export function SettingsScreen() {
   // SUBVIEW 5: TERMS OF SERVICE (/settings/terms)
   if (settingsView === "terms") {
     return (
-      <div className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
-        <button
-          onClick={handleBackToMain}
-          aria-label="Back to Settings"
-          className="group inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs font-bold tracking-wider uppercase cursor-pointer"
-        >
-          <ArrowLeft
-            size={14}
-            aria-hidden="true"
-            className="transform group-hover:-translate-x-0.5 transition-transform"
-          />
-          Settings
-        </button>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-28 pt-3 sm:px-6">
+        {backButton}
         <TermsPage onBack={handleBackToMain} />
       </div>
     );
@@ -256,477 +321,202 @@ export function SettingsScreen() {
 
   // MAIN SETTINGS VIEW (/settings)
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.2 }}
+    <div
       data-tour="settings-menu"
-      className="w-full max-w-xl mx-auto px-4 sm:px-6 pt-3 pb-28 space-y-7 sm:space-y-8 select-none"
+      className="mx-auto w-full max-w-xl space-y-6 px-5 pb-28 pt-6 sm:px-6"
     >
-      {/* HEADER */}
-      <header className="pt-2 sm:pt-4 space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          SETTINGS
-        </h1>
-        <p className="text-xs font-medium text-neutral-400 tracking-normal">
-          System preferences & account
-        </p>
+      <header className="space-y-1">
+        <h1 className="text-28 font-heavy text-text">Settings</h1>
+        <p className="text-15 text-secondary">Your account, habits and preferences.</p>
       </header>
 
-      {/* 1. VIEW PROFILE — HERO CARD */}
-      <section>
-        <motion.div
-          whileTap={{ scale: 0.99 }}
-          role="button"
-          tabIndex={0}
-          aria-label={`View profile for ${userDisplayName}`}
-          onClick={() => handleViewChange("profile")}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleViewChange("profile");
-            }
-          }}
-          className="group relative overflow-hidden rounded-2xl bg-[#0D0D0D] border border-white/[0.08] p-5 sm:p-6 transition-all duration-200 hover:border-white/[0.16] cursor-pointer"
-        >
-          <div className="flex items-start gap-4">
-            {/* Avatar */}
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-neutral-900 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
-              {firebaseUser?.photoURL ? (
-                <img
-                  src={firebaseUser.photoURL}
-                  alt={`${userDisplayName}'s profile avatar`}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-lg sm:text-xl font-extrabold text-white tracking-tight" aria-hidden="true">
-                  {userDisplayName.charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            {/* User Meta */}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
-                  {userDisplayName}
-                </h2>
-                {equippedTitle && (
-                  <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/[0.06] text-neutral-300 border border-white/[0.08] truncate max-w-[140px]">
-                    {equippedTitle}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm text-neutral-400 truncate font-mono">
-                {userEmail}
-              </p>
-
-              {/* Level & Streak Stats Preview */}
-              <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold text-neutral-300 uppercase tracking-wider font-mono">
-                <span className="inline-flex items-center px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.06]">
-                  LEVEL {userLevel}
-                </span>
-                <span className="text-neutral-600">·</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.06]">
-                  {userStreak} {userStreak === 1 ? "DAY STREAK" : "DAYS STREAK"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Link */}
-          <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between">
-            <span className="text-xs font-semibold text-neutral-300 group-hover:text-white transition-colors flex items-center gap-1.5">
-              View Profile
-              <ArrowRight
-                size={13}
-                aria-hidden="true"
-                className="transform group-hover:translate-x-0.5 transition-transform"
-              />
-            </span>
-            <ChevronRight
-              size={14}
-              aria-hidden="true"
-              className="text-neutral-600 group-hover:text-neutral-400 transition-colors"
+      {/* Profile summary */}
+      <button
+        type="button"
+        onClick={() => handleViewChange("profile")}
+        aria-label={`View profile for ${userDisplayName}`}
+        className="flex w-full items-center gap-4 rounded-card border border-line bg-text p-5 text-left text-bg transition-opacity duration-200 ease-out hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg text-18 font-heavy text-text">
+          {firebaseUser?.photoURL ? (
+            <img
+              src={firebaseUser.photoURL}
+              alt={`${userDisplayName}'s profile avatar`}
+              className="h-full w-full object-cover"
             />
-          </div>
-        </motion.div>
-      </section>
+          ) : (
+            <span aria-hidden="true">{userDisplayName.charAt(0).toUpperCase()}</span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-17 font-heavy">{userDisplayName}</span>
+          <span className="block truncate text-14 text-bg/65">{userEmail}</span>
+          <span className="mt-1 block text-13 text-bg/65">
+            Level {userLevel} · {userStreak} {userStreak === 1 ? "day" : "days"} streak
+            {equippedTitle ? ` · ${equippedTitle}` : ""}
+          </span>
+        </span>
+        <CaretRight size={20} aria-hidden="true" className="shrink-0" />
+      </button>
 
-      {/* 2. STREAK PROTECTION */}
+      {/* Streak protection keeps its own card and behaviour */}
       <StreakProtectionSection />
 
-      {/* 3. ONE DAY SYSTEM */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          ONE DAY SYSTEM
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Progress & Achievements (DISTINCT SCREEN -> /settings/progress) */}
-          <button
-            type="button"
-            onClick={() => handleViewChange("progress")}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
+      <Group title="Progress">
+        <Row
+          icon={<Trophy size={22} weight="regular" />}
+          title="Progress & achievements"
+          description="XP, level, titles and consistency records."
+          onClick={() => handleViewChange("progress")}
+        />
+        <Row
+          icon={<SlidersHorizontal size={22} weight="regular" />}
+          title="Habits"
+          description="Manage your active habits and routines."
+          onClick={() => setActiveTab("habits")}
+        />
+      </Group>
+
+      <Group title="Preferences">
+        <div className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line text-text"
           >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
-                <Trophy size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Progress & Achievements
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  XP, level trajectory, titles and consistency records.
-                </p>
-              </div>
-            </div>
-
-            <div className="shrink-0 flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-white transition-colors">
-              <span>View</span>
-              <ArrowRight
-                size={12}
-                aria-hidden="true"
-                className="transform group-hover:translate-x-0.5 transition-transform"
-              />
-            </div>
-          </button>
-
-          {/* Habit Preferences */}
-          <button
+            {soundMuted ? <SpeakerSlash size={22} /> : <SpeakerHigh size={22} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span id="sound-toggle-label" className="block text-15 font-medium text-text">
+              Sound effects
+            </span>
+            <span className="mt-0.5 block text-14 text-secondary">
+              {soundMuted ? "Off" : "On"}
+            </span>
+          </span>
+          <motion.button
             type="button"
-            onClick={() => setActiveTab("habits")}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                <Sliders size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Habit Preferences
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Manage your active habit system and routines.
-                </p>
-              </div>
-            </div>
-
-            <div className="shrink-0 flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-white transition-colors">
-              <span>Manage</span>
-              <ArrowRight
-                size={12}
-                aria-hidden="true"
-                className="transform group-hover:translate-x-0.5 transition-transform"
-              />
-            </div>
-          </button>
-        </div>
-      </section>
-
-      {/* Sound toggle */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          PREFERENCES
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] overflow-hidden">
-          <button
-            type="button"
+            role="switch"
+            aria-checked={!soundMuted}
+            aria-labelledby="sound-toggle-label"
             onClick={() => {
               const next = soundManager.toggleMute();
               setSoundMuted(next);
             }}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
+            whileTap={{ scaleX: 0.86, scaleY: 0.92 }}
+            transition={{ type: "spring", stiffness: 520, damping: 22 }}
+            className={`relative flex h-11 w-12 shrink-0 items-center rounded-full border p-1 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
+              soundMuted ? "justify-start border-line bg-bg" : "justify-end border-accent bg-accent"
+            }`}
           >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                {soundMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Sound Effects
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  {soundMuted ? "Muted" : "On"}
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-semibold text-neutral-300">{soundMuted ? "Off" : "On"}</span>
-          </button>
-        </div>
-      </section>
-
-      {/* 4. ACCOUNT (DISTINCT SCREEN -> /settings/account) */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          ACCOUNT
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Account Management */}
-          <button
-            type="button"
-            onClick={() => handleViewChange("account")}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-neutral-500/10 border border-neutral-500/20 flex items-center justify-center text-neutral-400 shrink-0 mt-0.5">
-                <UserIcon size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Account
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Identity, authentication provider and security controls.
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              size={16}
+            <span
               aria-hidden="true"
-              className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0"
+              className={`block h-6 w-6 rounded-full ${soundMuted ? "bg-text" : "bg-bg"}`}
             />
-          </button>
-
-          {/* Quick Sign Out */}
-          <button
-            type="button"
-            onClick={() => setConfirmSignOut(true)}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0 mt-0.5">
-                <LogOut size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-neutral-300 group-hover:text-white transition-colors tracking-tight">
-                  Sign Out
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Sign out of this device safely.
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              size={16}
-              className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0"
-            />
-          </button>
+          </motion.button>
         </div>
-      </section>
+      </Group>
 
-      {/* 5. DATA & LEGAL */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          DATA & PRIVACY
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Export My Data */}
-          <button
-            type="button"
-            onClick={handleExportData}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                <Download size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Export My Data
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Download a copy of your OneDay data.
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              size={16}
-              aria-hidden="true"
-              className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0"
-            />
-          </button>
+      <Group title="Account">
+        <Row
+          icon={<User size={22} weight="regular" />}
+          title="Account"
+          description="Identity, sign-in provider and security."
+          onClick={() => handleViewChange("account")}
+        />
+        <Row
+          icon={<SignOut size={22} weight="regular" />}
+          title="Sign out"
+          description="Sign out of this device."
+          onClick={() => setConfirmSignOut(true)}
+        />
+      </Group>
 
-          {/* Privacy Policy */}
-          <button
-            type="button"
-            onClick={() => handleViewChange("privacy")}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                <ShieldCheck size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Privacy Policy
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  How OneDay handles and secures your information.
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              size={16}
-              aria-hidden="true"
-              className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0"
-            />
-          </button>
+      <Group title="Data and privacy">
+        <Row
+          icon={<DownloadSimple size={22} weight="regular" />}
+          title="Export my data"
+          description="Download a copy of your OneDay data."
+          onClick={handleExportData}
+        />
+        <Row
+          icon={<ShieldCheck size={22} weight="regular" />}
+          title="Privacy Policy"
+          description="How OneDay handles and secures your information."
+          onClick={() => handleViewChange("privacy")}
+        />
+        <Row
+          icon={<FileText size={22} weight="regular" />}
+          title="Terms & Conditions"
+          description="Rules and conditions for using OneDay."
+          onClick={() => handleViewChange("terms")}
+        />
+      </Group>
 
-          {/* Terms & Conditions */}
-          <button
-            type="button"
-            onClick={() => handleViewChange("terms")}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                <FileText size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Terms & Conditions
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Rules and conditions for using OneDay.
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              size={16}
-              aria-hidden="true"
-              className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0"
-            />
-          </button>
-        </div>
-      </section>
+      <Group title="Support">
+        <Row
+          icon={<InstagramLogo size={22} weight="regular" />}
+          title="Instagram"
+          description={ONEDAY_CONTACT.instagramHandle}
+          ariaLabel={`Follow OneDay on Instagram ${ONEDAY_CONTACT.instagramHandle}`}
+          href={ONEDAY_CONTACT.instagramUrl}
+        />
+        <Row
+          icon={<EnvelopeSimple size={22} weight="regular" />}
+          title="Email support"
+          description={ONEDAY_CONTACT.email}
+          ariaLabel={`Send email to ${ONEDAY_CONTACT.email}`}
+          href={ONEDAY_CONTACT.emailMailto}
+        />
+      </Group>
 
-      {/* 6. CONNECT WITH ONEDAY */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          CONNECT WITH ONEDAY
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Instagram Link */}
-          <a
-            href={ONEDAY_CONTACT.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-            aria-label="Follow OneDay on Instagram @onedayapp.co"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 group-hover:text-white transition-colors shrink-0 mt-0.5">
-                <Instagram size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Instagram
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5 font-mono">
-                  {ONEDAY_CONTACT.instagramHandle}
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-neutral-400 group-hover:text-white transition-colors">
-              <span>Follow</span>
-              <ExternalLink size={13} aria-hidden="true" className="text-neutral-500 group-hover:text-neutral-300" />
-            </div>
-          </a>
-
-          {/* Email Link */}
-          <a
-            href={ONEDAY_CONTACT.emailMailto}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-            aria-label="Send email to onedayappco@gmail.com"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 group-hover:text-white transition-colors shrink-0 mt-0.5">
-                <Mail size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Email Support
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5 font-mono">
-                  {ONEDAY_CONTACT.email}
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-neutral-400 group-hover:text-white transition-colors">
-              <span>Send Email</span>
-              <ArrowRight
-                size={12}
-                aria-hidden="true"
-                className="transform group-hover:translate-x-0.5 transition-transform"
-              />
-            </div>
-          </a>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="pt-6 pb-2 text-center flex flex-col items-center space-y-1.5">
+      <footer className="flex flex-col items-center gap-1.5 pt-4 text-center">
         <MonolithLogo
           size={24}
           onClick={() => setActiveTab("dashboard")}
-          aria-label="OneDay — back to dashboard"
-          className="opacity-80 mb-1"
+          aria-label="OneDay, back to Today"
+          className="mb-1 opacity-80"
         />
-        <p className="text-xs font-bold tracking-widest text-neutral-400 uppercase">
-          OneDay
-        </p>
-        <p className="text-xs text-neutral-600 font-medium">
-          One day at a time.
-        </p>
+        <p className="text-14 font-medium text-secondary">OneDay</p>
+        <p className="text-14 text-secondary">One day at a time.</p>
       </footer>
 
       {/* MODAL: SIGN OUT CONFIRMATION */}
       <AnimatePresence>
         {confirmSignOut && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-bg/80 backdrop-blur-md"
               onClick={() => setConfirmSignOut(false)}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sign-out-title"
               initial={{ opacity: 0, y: "100%" }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 320 }}
-              className="relative bg-[#111111] border border-[#292929] rounded-t-3xl sm:rounded-2xl p-6 sm:p-7 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pb-7"
+              className="relative z-10 w-full max-w-sm space-y-5 rounded-t-sheet border border-line bg-bg p-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center sm:rounded-sheet sm:pb-7"
             >
-              <div className="w-10 h-1 bg-[#2a2a2a] rounded-full mx-auto mb-1 block sm:hidden" />
-              <div className="w-12 h-12 bg-[#191919] border border-[#292929] rounded-2xl flex items-center justify-center mx-auto text-neutral-200">
-                <LogOut size={20} />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-line bg-surface text-text">
+                <SignOut size={24} aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold tracking-tight text-white">
-                  Sign Out?
+                <h3 id="sign-out-title" className="text-18 font-heavy text-text">
+                  Sign out?
                 </h3>
-                <p className="text-neutral-400 text-xs leading-relaxed">
-                  Are you sure you want to sign out of OneDay?
+                <p className="text-15 text-secondary">
+                  You will need to sign in again to open OneDay on this device.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onClick={handleSignOutConfirm}
-                >
-                  Sign Out
+                <Button variant="primary" size="md" fullWidth onClick={handleSignOutConfirm}>
+                  Sign out
                 </Button>
-                <Button
-                  variant="outline"
-                  size="md"
-                  fullWidth
-                  onClick={() => setConfirmSignOut(false)}
-                >
+                <Button variant="outline" size="md" fullWidth onClick={() => setConfirmSignOut(false)}>
                   Cancel
                 </Button>
               </div>
@@ -734,7 +524,7 @@ export function SettingsScreen() {
           </div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }
 

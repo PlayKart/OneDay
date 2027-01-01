@@ -388,9 +388,9 @@ export function DashboardScreen() {
       <OpeningRevealBlock stage={2}>
       <section
         aria-label="Today's mindset"
-        className="rounded-today bg-text px-5 py-5 text-left text-surface"
+        className="rounded-today bg-text px-5 py-5 text-left text-bg"
       >
-        <div className="flex items-center justify-between gap-3 text-13 font-semibold text-surface/65">
+        <div className="flex items-center justify-between gap-3 text-13 font-semibold text-bg/65">
           <span>Today's mindset</span>
           {!mindsetLoading && mindsetAiGenerated && <span>OneDay AI</span>}
         </div>

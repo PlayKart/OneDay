@@ -1,30 +1,29 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { auth } from "../../lib/firebase";
 import { signOut } from "firebase/auth";
 import { clearClientSessionStorage, getOfflineQueueStorageKey } from "../../utils/sessionCleanup";
 import { quoteService } from "../../services/quoteService";
 import {
+  ArrowCounterClockwise,
   ArrowLeft,
-  User as UserIcon,
-  Mail,
-  Fingerprint,
-  KeyRound,
-  Calendar,
-  Clock,
-  Shield,
-  ShieldCheck,
-  FileText,
-  Download,
-  LogOut,
-  RotateCcw,
-  Trash2,
-  Copy,
+  CalendarBlank,
+  CaretRight,
   Check,
-  AlertTriangle,
-  ChevronRight,
-  ArrowRight,
-} from "lucide-react";
+  CircleNotch,
+  Clock,
+  Copy,
+  DownloadSimple,
+  EnvelopeSimple,
+  FileText,
+  Fingerprint,
+  Key,
+  ShieldCheck,
+  SignOut,
+  Trash,
+  User,
+  Warning,
+} from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "react-hot-toast";
 
@@ -32,6 +31,96 @@ interface AccountScreenProps {
   onBack: () => void;
   onNavigatePrivacy?: () => void;
   onNavigateTerms?: () => void;
+}
+
+/** Hold for 2 seconds to confirm a destructive action. Works with pointer and keyboard. */
+function HoldToDeleteButton({
+  onConfirm,
+  busy,
+  label = "Hold to delete account",
+}: {
+  onConfirm: () => void;
+  busy: boolean;
+  label?: string;
+}) {
+  const [progress, setProgress] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+  const doneRef = useRef(false);
+
+  const stop = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    setHolding(false);
+    if (!doneRef.current) setProgress(0);
+  }, []);
+
+  useEffect(() => stop, [stop]);
+
+  const start = useCallback(() => {
+    if (busy || holding || doneRef.current) return;
+    setHolding(true);
+    startRef.current = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - startRef.current) / 2000);
+      setProgress(p);
+      if (p >= 1) {
+        doneRef.current = true;
+        rafRef.current = null;
+        setHolding(false);
+        onConfirm();
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [busy, holding, onConfirm]);
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        start();
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onKeyDown={(e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          start();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          stop();
+        }
+      }}
+      onBlur={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      aria-label={busy ? "Deleting account" : `${label}. Hold for 2 seconds.`}
+      className="relative flex h-12 w-full select-none items-center justify-center gap-2 overflow-hidden rounded-control border border-error/40 text-15 font-medium text-error transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error disabled:opacity-50"
+      style={{ touchAction: "none" }}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 bg-error/20"
+        style={{ width: `${Math.round(progress * 100)}%` }}
+      />
+      <span className="relative z-10 flex items-center gap-2">
+        {busy ? (
+          <CircleNotch size={18} aria-hidden="true" className="animate-spin" />
+        ) : (
+          <Trash size={18} aria-hidden="true" />
+        )}
+        {busy ? "Deleting..." : holding ? "Keep holding..." : "Hold to delete account"}
+      </span>
+    </button>
+  );
 }
 
 export function AccountScreen({
@@ -90,7 +179,7 @@ export function AccountScreen({
         month: "short",
         day: "numeric",
       })
-    : "Active Now";
+    : "Active now";
 
   const handleCopyId = () => {
     if (!userId || userId === "—") return;
@@ -197,308 +286,223 @@ export function AccountScreen({
     }
   };
 
+  const rowClass =
+    "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-200 ease-out hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+
+  const iconBox = "flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line";
+
+  const modalCard =
+    "relative z-10 w-full max-w-sm space-y-5 rounded-t-sheet border bg-bg p-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center sm:rounded-sheet sm:pb-7";
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 15 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-      className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-7 pb-[calc(7.5rem+env(safe-area-inset-bottom))]"
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="mx-auto max-w-xl space-y-6 px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6"
     >
       {/* Header */}
-      <header className="flex items-center gap-4 pt-2 pb-1">
+      <header className="flex items-center gap-3">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to Settings"
-          className="w-11 h-11 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
-          title="Back to Settings"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" className="text-white" />
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
-            Account
-          </h1>
-          <p className="text-neutral-400 text-xs tracking-wider uppercase font-mono mt-0.5">
-            Identity, authentication and security settings
-          </p>
+        <div className="min-w-0">
+          <h1 className="text-28 font-heavy text-text">Account</h1>
+          <p className="text-14 text-secondary">Identity, sign-in and security.</p>
         </div>
       </header>
 
-      {/* 1. ACCOUNT IDENTITY CARD */}
-      <section className="bg-[#0D0D0D] border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl">
+      {/* Account identity card */}
+      <section className="space-y-4 rounded-card border border-line bg-surface p-5">
         <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-neutral-900 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-bg">
             {firebaseUser?.photoURL ? (
-              <img src={firebaseUser.photoURL} alt={`${userDisplayName}'s profile avatar`} className="w-full h-full object-cover" />
+              <img
+                src={firebaseUser.photoURL}
+                alt={`${userDisplayName}'s profile avatar`}
+                className="h-full w-full object-cover"
+              />
             ) : (
-              <span className="text-xl font-black text-white" aria-hidden="true">
+              <span className="text-18 font-heavy text-text" aria-hidden="true">
                 {userDisplayName.charAt(0).toUpperCase()}
               </span>
             )}
           </div>
           <div className="min-w-0 flex-1 space-y-1">
-            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
-              {userDisplayName}
-            </h2>
+            <h2 className="truncate text-17 font-heavy text-text">{userDisplayName}</h2>
             {userEmailMailto ? (
               <a
                 href={userEmailMailto}
                 aria-label={`Email ${userEmail}`}
-                className="inline-block max-w-full text-xs text-neutral-400 hover:text-white transition-colors font-mono truncate underline decoration-white/20 underline-offset-4 hover:decoration-white/60 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                className="block max-w-full truncate text-14 text-secondary underline underline-offset-4 transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {userEmail}
               </a>
             ) : (
-              <p className="text-xs text-neutral-400 font-mono truncate">{userEmail}</p>
+              <p className="truncate text-14 text-secondary">{userEmail}</p>
             )}
-            <div className="pt-1 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold uppercase tracking-wider">
-                <ShieldCheck size={11} aria-hidden="true" />
-                Authenticated
-              </span>
-            </div>
+            <p className="inline-flex items-center gap-1.5 text-14 text-secondary">
+              <ShieldCheck size={16} aria-hidden="true" className="text-accent" />
+              Signed in
+            </p>
           </div>
         </div>
 
-        {/* Identity Details List */}
-        <div className="divide-y divide-white/[0.06] border-t border-white/[0.06] pt-1">
-          {/* Email */}
-          <div className="py-3.5 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-neutral-400">
-              <Mail size={15} aria-hidden="true" />
-              <span className="font-medium">Primary Email</span>
-            </div>
-            {userEmailMailto ? (
-              <a
-                href={userEmailMailto}
-                aria-label={`Email ${userEmail}`}
-                className="text-neutral-200 font-mono font-bold truncate max-w-[200px] sm:max-w-xs underline decoration-white/25 underline-offset-4 hover:text-white hover:decoration-white/70 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
-              >
-                {userEmail}
-              </a>
-            ) : (
-              <span className="text-neutral-200 font-mono font-bold truncate max-w-[200px] sm:max-w-xs">
-                {userEmail}
-              </span>
-            )}
-          </div>
-
-          {/* Provider */}
-          <div className="py-3.5 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-neutral-400">
-              <KeyRound size={15} aria-hidden="true" />
-              <span className="font-medium">Sign-in Provider</span>
-            </div>
-            <span className="text-neutral-200 font-semibold px-2 py-0.5 rounded bg-white/5 border border-white/10">
-              {providerLabel}
+        <div className="divide-y divide-line border-t border-line">
+          <div className="flex min-h-[48px] items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-2 text-14 text-secondary">
+              <EnvelopeSimple size={18} aria-hidden="true" />
+              Primary email
+            </span>
+            <span className="break-anywhere max-w-[60%] truncate text-right text-14 text-text">
+              {userEmail}
             </span>
           </div>
-
-          {/* Account ID / UID */}
-          <div className="py-3.5 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-neutral-400">
-              <Fingerprint size={15} aria-hidden="true" />
-              <span className="font-medium">Account ID</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-neutral-400 font-mono text-[11px] truncate max-w-[130px] sm:max-w-none">
+          <div className="flex min-h-[48px] items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-2 text-14 text-secondary">
+              <Key size={18} aria-hidden="true" />
+              Sign-in provider
+            </span>
+            <span className="text-14 text-text">{providerLabel}</span>
+          </div>
+          <div className="flex min-h-[48px] items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-2 text-14 text-secondary">
+              <Fingerprint size={18} aria-hidden="true" />
+              Account ID
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="break-anywhere max-w-[130px] truncate text-14 text-secondary sm:max-w-[200px]">
                 {userId}
               </span>
               <button
                 type="button"
                 onClick={handleCopyId}
-                aria-label={copiedId ? "Account ID copied" : "Copy Account ID"}
-                className="p-1 rounded bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer"
-                title="Copy Account ID"
+                aria-label={copiedId ? "Account ID copied" : "Copy account ID"}
+                className="flex h-11 w-11 items-center justify-center rounded-control border border-line text-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                {copiedId ? <Check size={12} aria-hidden="true" className="text-emerald-400" /> : <Copy size={12} aria-hidden="true" />}
+                {copiedId ? (
+                  <Check size={18} aria-hidden="true" className="text-accent" />
+                ) : (
+                  <Copy size={18} aria-hidden="true" />
+                )}
               </button>
-            </div>
+            </span>
           </div>
-
-          {/* Member Since */}
-          <div className="py-3.5 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-neutral-400">
-              <Calendar size={15} aria-hidden="true" />
-              <span className="font-medium">Member Since</span>
-            </div>
-            <span className="text-neutral-300 font-mono">{creationTime}</span>
+          <div className="flex min-h-[48px] items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-2 text-14 text-secondary">
+              <CalendarBlank size={18} aria-hidden="true" />
+              Member since
+            </span>
+            <span className="text-14 text-text">{creationTime}</span>
           </div>
-
-          {/* Last Sign In */}
-          <div className="py-3.5 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-neutral-400">
-              <Clock size={15} aria-hidden="true" />
-              <span className="font-medium">Last Active</span>
-            </div>
-            <span className="text-neutral-300 font-mono">{lastSignInTime}</span>
+          <div className="flex min-h-[48px] items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-2 text-14 text-secondary">
+              <Clock size={18} aria-hidden="true" />
+              Last active
+            </span>
+            <span className="text-14 text-text">{lastSignInTime}</span>
           </div>
         </div>
       </section>
 
-      {/* 2. DATA EXPORT & LEGAL */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          DATA & PRIVACY
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Export My Data */}
-          <button
-            type="button"
-            onClick={handleExportData}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                <Download size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Export My Data
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Download a complete JSON export of your OneDay account data.
-                </p>
-              </div>
-            </div>
-            <ChevronRight size={16} aria-hidden="true" className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+      {/* Data and legal */}
+      <section className="space-y-2">
+        <h2 className="px-1 text-14 font-medium text-secondary">Data and privacy</h2>
+        <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          <button type="button" onClick={handleExportData} className={rowClass}>
+            <span aria-hidden="true" className={`${iconBox} text-text`}>
+              <DownloadSimple size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-15 font-medium text-text">Export my data</span>
+              <span className="mt-0.5 block text-14 text-secondary">
+                Download a complete JSON export of your OneDay data.
+              </span>
+            </span>
+            <CaretRight size={18} aria-hidden="true" className="shrink-0 text-secondary" />
           </button>
-
-          {/* Privacy Policy */}
           {onNavigatePrivacy && (
-            <button
-              type="button"
-              onClick={onNavigatePrivacy}
-              className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-white tracking-tight">
-                    Privacy Policy
-                  </h3>
-                  <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                    How OneDay handles and encrypts your data.
-                  </p>
-                </div>
-              </div>
-              <ChevronRight size={16} aria-hidden="true" className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <button type="button" onClick={onNavigatePrivacy} className={rowClass}>
+              <span aria-hidden="true" className={`${iconBox} text-text`}>
+                <ShieldCheck size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-15 font-medium text-text">Privacy Policy</span>
+                <span className="mt-0.5 block text-14 text-secondary">
+                  How OneDay handles and secures your data.
+                </span>
+              </span>
+              <CaretRight size={18} aria-hidden="true" className="shrink-0 text-secondary" />
             </button>
           )}
-
-          {/* Terms & Conditions */}
           {onNavigateTerms && (
-            <button
-              type="button"
-              onClick={onNavigateTerms}
-              className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
-                  <FileText size={16} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-white tracking-tight">
-                    Terms & Conditions
-                  </h3>
-                  <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                    User guidelines and system terms.
-                  </p>
-                </div>
-              </div>
-              <ChevronRight size={16} aria-hidden="true" className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <button type="button" onClick={onNavigateTerms} className={rowClass}>
+              <span aria-hidden="true" className={`${iconBox} text-text`}>
+                <FileText size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-15 font-medium text-text">Terms & Conditions</span>
+                <span className="mt-0.5 block text-14 text-secondary">
+                  User guidelines and system terms.
+                </span>
+              </span>
+              <CaretRight size={18} aria-hidden="true" className="shrink-0 text-secondary" />
             </button>
           )}
         </div>
       </section>
 
-      {/* 3. DANGER ZONE & ACCOUNT MANAGEMENT */}
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase px-1">
-          ACCOUNT ACTIONS
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Sign Out */}
-          <button
-            type="button"
-            onClick={() => setConfirmSignOut(true)}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-neutral-400 shrink-0 mt-0.5">
-                <LogOut size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white tracking-tight">
-                  Sign Out
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Sign out of this device safely.
-                </p>
-              </div>
-            </div>
-            <ChevronRight size={16} aria-hidden="true" className="text-neutral-600 group-hover:text-neutral-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+      {/* Account actions */}
+      <section className="space-y-2">
+        <h2 className="px-1 text-14 font-medium text-secondary">Account actions</h2>
+        <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          <button type="button" onClick={() => setConfirmSignOut(true)} className={rowClass}>
+            <span aria-hidden="true" className={`${iconBox} text-text`}>
+              <SignOut size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-15 font-medium text-text">Sign out</span>
+              <span className="mt-0.5 block text-14 text-secondary">
+                Sign out of this device.
+              </span>
+            </span>
+            <CaretRight size={18} aria-hidden="true" className="shrink-0 text-secondary" />
           </button>
         </div>
       </section>
 
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-bold tracking-widest text-red-400/90 uppercase px-1">
-          DANGER ZONE
-        </h2>
-        <div className="rounded-2xl bg-[#0D0D0D] border border-red-500/20 divide-y divide-red-500/10 overflow-hidden">
-          {/* Reset Progress */}
-          <button
-            type="button"
-            onClick={() => setConfirmReset(true)}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-red-500/[0.04] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0 mt-0.5">
-                <RotateCcw size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-red-400 tracking-tight">
-                  Reset Progress
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Reset your XP, level, and streaks while keeping your account.
-                </p>
-              </div>
-            </div>
-            <span className="shrink-0 text-xs font-semibold text-red-400/80 group-hover:text-red-400 transition-colors flex items-center gap-1">
-              Reset
-              <ArrowRight size={12} aria-hidden="true" className="transform group-hover:translate-x-0.5 transition-transform" />
+      {/* Danger zone */}
+      <section className="space-y-2">
+        <h2 className="px-1 text-14 font-medium text-error">Danger zone</h2>
+        <div className="divide-y divide-error/20 overflow-hidden rounded-card border border-error/30 bg-surface">
+          <button type="button" onClick={() => setConfirmReset(true)} className={rowClass}>
+            <span aria-hidden="true" className={`${iconBox} border-error/30 text-error`}>
+              <ArrowCounterClockwise size={22} />
             </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-15 font-medium text-error">Reset progress</span>
+              <span className="mt-0.5 block text-14 text-secondary">
+                Reset your XP, level and streaks. Your account stays.
+              </span>
+            </span>
+            <CaretRight size={18} aria-hidden="true" className="shrink-0 text-error" />
           </button>
-
-          {/* Delete Account */}
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between gap-3 hover:bg-red-500/[0.04] transition-colors text-left group cursor-pointer"
-          >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0 mt-0.5">
-                <Trash2 size={16} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-red-400 tracking-tight">
-                  Delete Account
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed mt-0.5">
-                  Permanently delete your OneDay account and all associated data.
-                </p>
-              </div>
-            </div>
-            <span className="shrink-0 text-xs font-semibold text-red-400/80 group-hover:text-red-400 transition-colors flex items-center gap-1">
-              Delete
-              <ArrowRight size={12} aria-hidden="true" className="transform group-hover:translate-x-0.5 transition-transform" />
+          <button type="button" onClick={() => setConfirmDelete(true)} className={rowClass}>
+            <span aria-hidden="true" className={`${iconBox} border-error/30 text-error`}>
+              <Trash size={22} />
             </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-15 font-medium text-error">Delete account</span>
+              <span className="mt-0.5 block text-14 text-secondary">
+                Permanently delete your account and all data.
+              </span>
+            </span>
+            <CaretRight size={18} aria-hidden="true" className="shrink-0 text-error" />
           </button>
         </div>
       </section>
@@ -506,43 +510,47 @@ export function AccountScreen({
       {/* MODAL 1: SIGN OUT CONFIRMATION */}
       <AnimatePresence>
         {confirmSignOut && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-bg/80 backdrop-blur-md"
               onClick={() => setConfirmSignOut(false)}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="account-signout-title"
               initial={{ opacity: 0, y: "100%" }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 320 }}
-              className="relative bg-[#0D0D0D] border border-white/10 rounded-t-[2rem] sm:rounded-2xl p-6 sm:p-7 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pb-7"
+              className={`${modalCard} border-line`}
             >
-              <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-1 block sm:hidden" />
-              <div className="w-12 h-12 bg-white/[0.05] border border-white/10 rounded-2xl flex items-center justify-center mx-auto text-neutral-200">
-                <LogOut size={20} />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-line bg-surface text-text">
+                <SignOut size={24} aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold tracking-tight text-white">Sign Out?</h3>
-                <p className="text-neutral-400 text-xs leading-relaxed">
-                  Are you sure you want to sign out of OneDay?
+                <h3 id="account-signout-title" className="text-18 font-heavy text-text">
+                  Sign out?
+                </h3>
+                <p className="text-15 text-secondary">
+                  You will need to sign in again to open OneDay on this device.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
                 <button
                   type="button"
                   onClick={handleSignOutConfirm}
-                  className="w-full bg-white text-black font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider hover:bg-neutral-200 transition-all cursor-pointer h-11 flex items-center justify-center"
+                  className="flex h-12 w-full items-center justify-center rounded-control bg-accent px-4 text-15 font-medium text-bg transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Sign Out
+                  Sign out
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmSignOut(false)}
-                  className="w-full bg-white/[0.05] text-neutral-400 border border-white/[0.08] font-bold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-white/10 hover:text-white transition-all cursor-pointer h-11 flex items-center justify-center"
+                  className="flex h-12 w-full items-center justify-center rounded-control border border-line bg-surface px-4 text-15 font-medium text-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   Cancel
                 </button>
@@ -555,33 +563,35 @@ export function AccountScreen({
       {/* MODAL 2: RESET PROGRESS CONFIRMATION */}
       <AnimatePresence>
         {confirmReset && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-bg/80 backdrop-blur-md"
               onClick={() => {
                 if (!resetting) setConfirmReset(false);
               }}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="account-reset-title"
               initial={{ opacity: 0, y: "100%" }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 320 }}
-              className="relative bg-[#0D0D0D] border border-red-500/25 rounded-t-[2rem] sm:rounded-2xl p-6 sm:p-7 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pb-7"
+              className={`${modalCard} border-error/30`}
             >
-              <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-1 block sm:hidden" />
-              <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto text-red-400">
-                <AlertTriangle size={20} />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-error/30 bg-error/10 text-error">
+                <Warning size={24} aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold tracking-tight text-white">
+                <h3 id="account-reset-title" className="text-18 font-heavy text-text">
                   Reset your progress?
                 </h3>
-                <p className="text-neutral-400 text-xs leading-relaxed">
-                  This will reset your XP, level, streaks, and progress back to zero. This action cannot be undone.
+                <p className="text-15 text-secondary">
+                  This resets your XP, level, streaks and progress to zero. You cannot undo this.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
@@ -589,19 +599,22 @@ export function AccountScreen({
                   type="button"
                   disabled={resetting}
                   onClick={handleResetConfirm}
-                  className="w-full bg-red-600 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider hover:bg-red-700 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 h-11"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-control border border-error/40 px-4 text-15 font-medium text-error transition-colors hover:bg-error/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error disabled:opacity-50"
                 >
                   {resetting ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <>
+                      <CircleNotch size={18} aria-hidden="true" className="animate-spin" />
+                      Resetting...
+                    </>
                   ) : (
-                    "Reset Progress"
+                    "Reset progress"
                   )}
                 </button>
                 <button
                   type="button"
                   disabled={resetting}
                   onClick={() => setConfirmReset(false)}
-                  className="w-full bg-white/[0.05] text-neutral-400 border border-white/[0.08] font-bold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-white/10 hover:text-white transition-all cursor-pointer h-11 flex items-center justify-center"
+                  className="flex h-12 w-full items-center justify-center rounded-control border border-line bg-surface px-4 text-15 font-medium text-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -611,56 +624,47 @@ export function AccountScreen({
         )}
       </AnimatePresence>
 
-      {/* MODAL 3: DELETE ACCOUNT CONFIRMATION */}
+      {/* MODAL 3: DELETE ACCOUNT CONFIRMATION (2 second hold) */}
       <AnimatePresence>
         {confirmDelete && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-bg/80 backdrop-blur-md"
               onClick={() => {
                 if (!deleting) setConfirmDelete(false);
               }}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="account-delete-title"
               initial={{ opacity: 0, y: "100%" }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 320 }}
-              className="relative bg-[#0D0D0D] border border-red-500/30 rounded-t-[2rem] sm:rounded-2xl p-6 sm:p-7 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pb-7"
+              className={`${modalCard} border-error/30`}
             >
-              <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-1 block sm:hidden" />
-              <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto text-red-400">
-                <Trash2 size={20} />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-error/30 bg-error/10 text-error">
+                <Trash size={24} aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold tracking-tight text-white">
+                <h3 id="account-delete-title" className="text-18 font-heavy text-text">
                   Delete your account?
                 </h3>
-                <p className="text-neutral-400 text-xs leading-relaxed">
-                  This will permanently delete your OneDay account and associated data. This action cannot be undone.
+                <p className="text-15 text-secondary">
+                  This permanently deletes your OneDay account and all data. You cannot undo this.
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={handleDeleteAccountConfirm}
-                  className="w-full bg-red-600 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider hover:bg-red-700 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 h-11"
-                >
-                  {deleting ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    "Delete Account"
-                  )}
-                </button>
+                <HoldToDeleteButton busy={deleting} onConfirm={handleDeleteAccountConfirm} />
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmDelete(false)}
-                  className="w-full bg-white/[0.05] text-neutral-400 border border-white/[0.08] font-bold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-white/10 hover:text-white transition-all cursor-pointer h-11 flex items-center justify-center"
+                  className="flex h-12 w-full items-center justify-center rounded-control border border-line bg-surface px-4 text-15 font-medium text-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
                 >
                   Cancel
                 </button>

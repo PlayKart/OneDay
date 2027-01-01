@@ -343,17 +343,17 @@ export const HabitList = ({ previewMode = false, onCreateClick }: { previewMode?
                               : isDone
                                 ? "border-accent bg-accent text-text"
                                 : isToday
-                                  ? "border-secondary/50 text-transparent group-hover:border-secondary"
-                                  : "border-line text-transparent opacity-50"
+                                  ? "border-secondary/50 text-text group-hover:border-secondary"
+                                  : "border-line text-text opacity-50"
                         }`}
                       >
                         {isPending ? (
                           <CircleNotch size={16} weight="regular" className="animate-spin" />
                         ) : userFrozen ? (
                           <Lock size={14} weight="regular" />
-                        ) : (
+                        ) : isDone ? (
                           <Check size={16} weight="bold" />
-                        )}
+                        ) : null}
                       </motion.span>
 
                       <span className="min-w-0 flex-1">
