@@ -12,8 +12,8 @@
 // an adult and never changes the backend decision.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { signOut } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { performSignOut } from "../../services/signOutService";
+import { requestSignOut } from "../../store/signOutPromptStore";
 import { useStore } from "../../store/useStore";
 import { invalidateParentalStatus, useParentalStatus } from "../../hooks/useParentalStatus";
 import { parentalApi, getConsentErrorMessage } from "../../api/parental";
@@ -55,7 +55,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
   const [deletionError, setDeletionError] = useState<string | null>(null);
 
   const handleSignOut = useCallback(() => {
-    void signOut(auth);
+    requestSignOut();
   }, []);
 
   /**
@@ -63,7 +63,7 @@ export function ParentalAccessGate({ children }: { children: React.ReactNode }) 
    * the browser goes to the public start page. No protected route is opened.
    */
   const handleCreateAccount = useCallback(() => {
-    void signOut(auth).finally(() => {
+    void performSignOut().finally(() => {
       if (typeof window !== "undefined") {
         window.location.assign(REGISTRATION_PATH);
       }

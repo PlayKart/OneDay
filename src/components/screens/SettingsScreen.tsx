@@ -1,9 +1,10 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { useStore } from "../../store/useStore";
-import { auth } from "../../lib/firebase";
-import { signOut } from "firebase/auth";
-import { clearClientSessionStorage } from "../../utils/sessionCleanup";
-import { quoteService } from "../../services/quoteService";
+import {
+  GUEST_CONFIRM_MESSAGE,
+  isGuestSession,
+  performSignOut,
+} from "../../services/signOutService";
 import { soundManager } from "../../lib/soundManager";
 import {
   ArrowLeft,
@@ -209,17 +210,13 @@ export function SettingsScreen() {
   const userLevel = user?.level || 1;
   const userStreak = user?.currentStreak ?? user?.streak ?? 0;
 
-  // Sign out handler
+  const guestSession = isGuestSession(firebaseUser, user);
+
+  // Sign out handler: clears the device first, then reports success.
   const handleSignOutConfirm = async () => {
-    try {
-      await signOut(auth);
-      clearClientSessionStorage();
-      quoteService.clearCache();
-      setConfirmSignOut(false);
-      toast.success("Successfully signed out.");
-    } catch (e: any) {
-      toast.error(e?.message || "Failed to sign out.");
-    }
+    const { backendConfirmed } = await performSignOut();
+    setConfirmSignOut(false);
+    toast.success(backendConfirmed ? "Signed out." : "Signed out on this device.");
   };
 
   // Data Export Handler
@@ -509,7 +506,9 @@ export function SettingsScreen() {
                   Sign out?
                 </h3>
                 <p className="text-15 text-secondary">
-                  You will need to sign in again to open OneDay on this device.
+                  {guestSession
+                    ? GUEST_CONFIRM_MESSAGE
+                    : "You will need to sign in again to open OneDay on this device."}
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">

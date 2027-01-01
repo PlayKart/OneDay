@@ -12,8 +12,9 @@
 // request form. The backend always stays authoritative.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
+import { performSignOut } from "../../services/signOutService";
+import { requestSignOut } from "../../store/signOutPromptStore";
 import { ParentalConsentForm } from "./ParentalConsentForm";
 import { ParentalInvitationStatus } from "./ParentalInvitationStatus";
 import {
@@ -111,11 +112,11 @@ export function ParentalConsentGate({ dob, onApproved, onBack }: ParentalConsent
   }, []);
 
   const handleSignOut = useCallback(() => {
-    void signOut(auth);
+    requestSignOut();
   }, []);
 
   const handleCreateAccount = useCallback(() => {
-    void signOut(auth).finally(() => {
+    void performSignOut().finally(() => {
       if (typeof window !== "undefined") window.location.assign("/landing");
     });
   }, []);

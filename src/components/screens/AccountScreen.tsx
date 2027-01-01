@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { auth } from "../../lib/firebase";
-import { signOut } from "firebase/auth";
-import { clearClientSessionStorage, getOfflineQueueStorageKey } from "../../utils/sessionCleanup";
-import { quoteService } from "../../services/quoteService";
+import { getOfflineQueueStorageKey } from "../../utils/sessionCleanup";
+import {
+  GUEST_CONFIRM_MESSAGE,
+  isGuestSession,
+  performSignOut,
+} from "../../services/signOutService";
 import {
   ArrowCounterClockwise,
   ArrowLeft,
@@ -236,16 +239,13 @@ export function AccountScreen({
     }
   };
 
+  const guestSession = isGuestSession(firebaseUser, user);
+
+  // Sign out handler: clears the device first, then reports success.
   const handleSignOutConfirm = async () => {
-    try {
-      await signOut(auth);
-      clearClientSessionStorage();
-      quoteService.clearCache();
-      setConfirmSignOut(false);
-      toast.success("Successfully signed out.");
-    } catch (e: any) {
-      toast.error(e?.message || "Failed to sign out.");
-    }
+    const { backendConfirmed } = await performSignOut();
+    setConfirmSignOut(false);
+    toast.success(backendConfirmed ? "Signed out." : "Signed out on this device.");
   };
 
   const handleResetConfirm = async () => {
@@ -266,13 +266,10 @@ export function AccountScreen({
     try {
       setDeleting(true);
       await deleteAccount();
-      clearClientSessionStorage();
-      quoteService.clearCache();
       if (deletedUid && typeof localStorage !== "undefined") {
         localStorage.removeItem(getOfflineQueueStorageKey(deletedUid));
       }
-      if (typeof sessionStorage !== "undefined") sessionStorage.clear();
-      await signOut(auth);
+      await performSignOut({ timeoutMs: 1000 });
       setConfirmDelete(false);
       toast.success("Account deleted successfully.");
     } catch (e: any) {
@@ -536,7 +533,9 @@ export function AccountScreen({
                   Sign out?
                 </h3>
                 <p className="text-15 text-secondary">
-                  You will need to sign in again to open OneDay on this device.
+                  {guestSession
+                    ? GUEST_CONFIRM_MESSAGE
+                    : "You will need to sign in again to open OneDay on this device."}
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
