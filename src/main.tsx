@@ -85,6 +85,17 @@ if (isDesignPreview) {
       </StrictMode>,
     );
   });
+} else if (window.location.pathname === '/landing-prototype') {
+  // Landing page under review. Nothing in the app links here.
+  void import('./components/landing-depth/DepthLanding').then(({ DepthLanding }) => {
+    root.render(
+      <StrictMode>
+        <ErrorBoundary>
+          <DepthLanding />
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+  });
 } else if (legalRoute) {
   // Legal pages boot without the app shell, so there is no auth, no gate and no
   // API call on direct load or refresh.

@@ -1,0 +1,78 @@
+.dl {
+  --dl-header: 56px;
+  --dl-margin: max(20px, calc((100vw - 1120px) / 2));
+  --dl-floor: 50svh;
+  --dl-bar: calc(var(--dl-floor) - var(--dl-header) - 20px);
+}
+
+@media (min-width: 768px) {
+  .dl {
+    --dl-margin: max(40px, calc((100vw - 1120px) / 2));
+    --dl-floor: 56svh;
+  }
+}
+
+.dl-gutter {
+  padding-left: var(--dl-margin);
+  padding-right: var(--dl-margin);
+}
+
+/* The stage stays put for the whole story, then leaves with the last chapter. */
+.dl-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+}
+
+.dl-bar {
+  position: absolute;
+  left: var(--dl-margin);
+  top: calc(var(--dl-floor) - var(--dl-bar));
+  width: auto;
+  height: var(--dl-bar);
+  max-width: none;
+}
+
+.dl-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding-top: calc(var(--dl-floor) + 30px);
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+.dl-display {
+  font-size: clamp(44px, 13vw, 88px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.dl-heading {
+  font-size: clamp(30px, 8.6vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.dl-hold {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* Short, wide screens such as a phone on its side. */
+@media (max-height: 520px) {
+  .dl {
+    --dl-header: 48px;
+    --dl-floor: 44svh;
+    --dl-bar: calc(var(--dl-floor) - var(--dl-header) - 8px);
+  }
+  .dl-pin {
+    padding-top: calc(var(--dl-floor) + 12px);
+    padding-bottom: 12px;
+  }
+  .dl-display,
+  .dl-heading {
+    font-size: 30px;
+  }
+}
