@@ -12,6 +12,7 @@ import React, {
   useRef,
   useLayoutEffect,
 } from "react";
+import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import { useStore } from "../store/useStore";
@@ -428,7 +429,7 @@ export function ProductTour({ onComplete }: ProductTourProps) {
     ? { initial: false as const, animate: { opacity: 1 }, transition: { duration: 0 } }
     : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.18 } };
 
-  return (
+  const tour = (
     <div
       id="oneday-product-tour"
       className="fixed inset-0 z-[190]"
@@ -442,27 +443,27 @@ export function ProductTour({ onComplete }: ProductTourProps) {
       {spot ? (
         <>
           <div
-            className="fixed z-[191] bg-bg/85"
+            className="fixed z-[191] bg-black/50"
             style={{ top: 0, left: 0, right: 0, height: spot.top }}
             aria-hidden="true"
           />
           <div
-            className="fixed z-[191] bg-bg/85"
+            className="fixed z-[191] bg-black/50"
             style={{ top: spot.bottom, left: 0, right: 0, bottom: 0 }}
             aria-hidden="true"
           />
           <div
-            className="fixed z-[191] bg-bg/85"
+            className="fixed z-[191] bg-black/50"
             style={{ top: spot.top, left: 0, width: spot.left, height: spot.bottom - spot.top }}
             aria-hidden="true"
           />
           <div
-            className="fixed z-[191] bg-bg/85"
+            className="fixed z-[191] bg-black/50"
             style={{ top: spot.top, left: spot.right, right: 0, height: spot.bottom - spot.top }}
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none fixed z-[192] rounded-2xl border-2 border-accent"
+            className="pointer-events-none fixed z-[192] rounded-2xl border-[3px] border-accent ring-2 ring-bg"
             style={{
               top: spot.top,
               left: spot.left,
@@ -473,7 +474,7 @@ export function ProductTour({ onComplete }: ProductTourProps) {
           />
         </>
       ) : (
-        <div className="fixed inset-0 z-[191] bg-bg/85" aria-hidden="true" />
+        <div className="fixed inset-0 z-[191] bg-black/50" aria-hidden="true" />
       )}
 
       <motion.div
@@ -521,13 +522,15 @@ export function ProductTour({ onComplete }: ProductTourProps) {
             onClick={handleNext}
             className="inline-flex min-h-11 items-center gap-1 rounded-control bg-accent px-4 text-15 font-medium text-bg transition-colors hover:bg-accent/90 active:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
-            Next
-            <CaretRight size={15} aria-hidden="true" />
+            {currentStepIndex === TOUR_STEPS.length - 1 ? "Done" : "Next"}
           </button>
         </div>
       </motion.div>
     </div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(tour, document.body);
 }
 
 export default ProductTour;

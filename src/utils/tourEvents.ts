@@ -21,13 +21,18 @@ export interface TourStateDetail {
   example: boolean;
 }
 
+let lastTourState: TourStateDetail | null = null;
+
 export function dispatchTourState(detail: TourStateDetail): void {
+  lastTourState = detail;
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<TourStateDetail>(TOUR_STATE_EVENT, { detail }));
 }
 
 export function subscribeTourState(handler: (detail: TourStateDetail) => void): () => void {
   if (typeof window === "undefined") return () => {};
+  // Screens mount after the tour changes tab, so replay the latest state.
+  if (lastTourState) handler(lastTourState);
   const listener = (event: Event) => {
     const detail = (event as CustomEvent<TourStateDetail>).detail;
     if (detail) handler(detail);
