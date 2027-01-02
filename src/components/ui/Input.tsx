@@ -1,5 +1,5 @@
 // src/components/ui/Input.tsx
-import React, { forwardRef, useId, useState } from "react";
+import React, { forwardRef, useId } from "react";
 import { cn } from "../../lib/utils";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -34,14 +34,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const id = customId || generatedId;
     const errorId = `${id}-error`;
     const helperId = `${id}-helper`;
-    const [focused, setFocused] = useState(false);
     const hasLabel = Boolean(label);
-    const hasValue =
-      value !== undefined ? String(value).length > 0 : Boolean(defaultValue);
-    const floating = hasLabel && (focused || hasValue);
 
     return (
       <div className="w-full text-left">
+        {label && (
+          <label
+            htmlFor={id}
+            className="mb-2 block text-13 font-medium text-secondary"
+          >
+            {label}
+          </label>
+        )}
         <div
           className={cn(
             "relative flex items-center rounded-control border bg-surface transition-colors duration-200 ease-out",
@@ -51,20 +55,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled && "opacity-50"
           )}
         >
-          {label && (
-            <label
-              htmlFor={id}
-              className={cn(
-                "pointer-events-none absolute z-10 origin-left bg-surface px-1 transition-all duration-200 ease-out",
-                leftIcon ? "left-9" : "left-3",
-                floating
-                  ? "top-0 -translate-y-1/2 text-13 font-medium text-secondary"
-                  : "top-1/2 -translate-y-1/2 text-15 text-secondary"
-              )}
-            >
-              {label}
-            </label>
-          )}
           {leftIcon && (
             <div className="pointer-events-none absolute left-3 flex items-center text-secondary">
               {leftIcon}
@@ -76,20 +66,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             value={value}
             defaultValue={defaultValue}
-            placeholder={floating ? placeholder : undefined}
+            placeholder={placeholder}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : helperText ? helperId : undefined}
             onFocus={(e) => {
-              setFocused(true);
               onFocus?.(e);
             }}
             onBlur={(e) => {
-              setFocused(false);
               onBlur?.(e);
             }}
             className={cn(
               "w-full rounded-control bg-transparent text-17 text-text placeholder:text-secondary outline-none transition-colors duration-200 ease-out",
-              hasLabel ? "min-h-[56px] px-3 pb-2 pt-5" : "h-11 px-3",
+              hasLabel ? "min-h-[48px] px-3 py-3" : "h-11 px-3",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
               disabled && "cursor-not-allowed",

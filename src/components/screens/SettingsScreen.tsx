@@ -7,6 +7,7 @@ import {
 } from "../../services/signOutService";
 import { soundManager } from "../../lib/soundManager";
 import {
+  ArrowCounterClockwise,
   ArrowLeft,
   CaretRight,
   DownloadSimple,
@@ -34,6 +35,7 @@ import { ONEDAY_CONTACT } from "../../constants";
 import { Button } from "../ui";
 import { MonolithLogo } from "../MonolithLogo";
 import { notifyRouteChange } from "../../utils/routes";
+import { dispatchReplayTour } from "../../utils/tourEvents";
 
 export type SettingsSubView =
   | "main"
@@ -330,6 +332,7 @@ export function SettingsScreen() {
       {/* Profile summary */}
       <button
         type="button"
+        data-tour="settings-profile-card"
         onClick={() => handleViewChange("profile")}
         aria-label={`View profile for ${userDisplayName}`}
         className="flex w-full items-center gap-4 rounded-card border border-line bg-text p-5 text-left text-bg transition-opacity duration-200 ease-out hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -375,6 +378,12 @@ export function SettingsScreen() {
       </Group>
 
       <Group title="Preferences">
+        <Row
+          icon={<ArrowCounterClockwise size={22} weight="regular" />}
+          title="Replay walkthrough"
+          description="See how OneDay works again."
+          onClick={() => dispatchReplayTour()}
+        />
         <div className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3">
           <span
             aria-hidden="true"

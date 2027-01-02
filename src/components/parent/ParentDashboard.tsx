@@ -369,15 +369,16 @@ export function ParentDashboard({
               </a>
 
               <div className="space-y-2">
-                <div className="relative rounded-control border border-line bg-surface focus-within:border-accent">
-                  <label htmlFor="correction-field" className="pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-surface px-1 text-13 font-medium text-secondary">
+                <div>
+                  <label htmlFor="correction-field" className="mb-2 block text-13 font-medium text-secondary">
                     Field to correct
                   </label>
+                  <div className="rounded-control border border-line bg-surface focus-within:border-accent">
                   <select
                     id="correction-field"
                     value={correctionField}
                     onChange={(event) => setCorrectionField(event.target.value)}
-                    className="w-full min-h-[56px] rounded-control bg-transparent px-3 pb-2 pt-5 text-15 text-text outline-none"
+                    className="w-full min-h-[48px] rounded-control bg-transparent px-3 py-3 text-15 text-text outline-none"
                   >
                     {ALLOWED_CORRECTION_FIELDS.map((field) => (
                       <option key={field} value={field} className="bg-bg text-text">
@@ -385,6 +386,7 @@ export function ParentDashboard({
                       </option>
                     ))}
                   </select>
+                  </div>
                 </div>
                 <FloatingField label="Request a data correction" id="correction" multiline rows={3} maxLength={1000} value={correction} onChange={setCorrection} placeholder="Describe what should be corrected." />
                 <div className="flex items-center justify-between gap-3">
