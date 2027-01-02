@@ -138,6 +138,34 @@ export function MonolithLogo({
   return content;
 }
 
+/**
+ * The centred monolith bar from the OneDay logo, on its own.
+ * It takes its color from the current text color.
+ */
+export interface LogoBarProps {
+  size?: number;
+  className?: string;
+}
+
+export function LogoBar({ size = 16, className = "" }: LogoBarProps) {
+  return (
+    <svg
+      width={size * 0.247}
+      height={size}
+      viewBox="433.5 217.3 142.9 578.3"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={`shrink-0 select-none ${className}`}
+    >
+      <path
+        d="M 433.5 217.3 L 542.7 217.3 L 576.4 256.0 L 576.4 795.6 L 433.5 795.6 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 // Export alias for semantic consistency
 export const OneDayLogo = MonolithLogo;
 export default MonolithLogo;

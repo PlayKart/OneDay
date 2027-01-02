@@ -183,6 +183,23 @@ export const AICoach: React.FC = () => {
   const lastAssistantMessage = [...safeMessages].reverse().find((m) => m.role === "assistant" && !m.isStreaming);
   const activeSuggestions = (lastAssistantMessage?.suggestions as any[]) || undefined;
 
+  // The thinking row shows for send, regenerate and quick actions. It goes away
+  // as soon as streamed text arrives, the full reply lands, or an error shows.
+  const firstStreamedText = safeMessages.some(
+    (m) =>
+      m.role === "assistant" &&
+      m.isStreaming &&
+      typeof m.content === "string" &&
+      m.content.trim() !== "" &&
+      m.content.trim() !== "..."
+  );
+  const isRegenerating = safeMessages.some((m) => m.isRegenerating);
+  const hasPendingPlaceholder = safeMessages.some(
+    (m) => m.role === "assistant" && m.isStreaming && m.content === "..."
+  );
+  const showThinking =
+    !firstStreamedText && (chatLoading || isRegenerating || hasPendingPlaceholder);
+
   return (
     <div className="flex h-full w-full bg-surface text-text overflow-hidden relative">
       {/* HISTORY DRAWER (Sidebar on Desktop, Slide-out on Mobile) */}
@@ -267,8 +284,8 @@ export const AICoach: React.FC = () => {
                 );
               })}
 
-              {/* Minimalist Thinking Indicator when waiting for backend response */}
-              {chatLoading && <CoachThinkingIndicator />}
+              {/* Thinking row while a reply is generated */}
+              {showThinking && <CoachThinkingIndicator />}
 
               <div ref={messagesEndRef} className="h-2 shrink-0" />
             </>

@@ -10,7 +10,7 @@ import {
   SidebarSimple,
 } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
-import { AICoachAvatar } from "../AICoachIcon";
+import { LogoBar } from "../MonolithLogo";
 import { cleanCoachTitle } from "../../utils/coachUtils";
 
 interface CoachHeaderProps {
@@ -75,16 +75,16 @@ export const CoachHeader: React.FC<CoachHeaderProps> = ({
           {isDesktopSidebarOpen ? <SidebarSimple size={15} /> : <SidebarSimple size={15} />}
         </button>
 
-        {/* Coach Avatar Badge */}
-        <div className="hidden sm:flex shrink-0">
-          <AICoachAvatar size="md" active animate={chatLoading} />
+        {/* Coach Logo Bar */}
+        <div className="flex shrink-0">
+          <LogoBar size={18} className={chatLoading ? "text-accent" : "text-white"} />
         </div>
 
         {/* Title and Status */}
         <div className="flex flex-col min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[10px] font-heavy   text-text font-mono leading-none truncate">
-              ONE DAY COACH
+            <span className="text-13 font-medium text-text leading-none truncate">
+              OneDay Coach
             </span>
             <div className="flex items-center gap-1 shrink-0">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-surface " />

@@ -1,8 +1,13 @@
 // src/components/coach/CoachThinkingIndicator.tsx
 
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { AICoachAvatar } from "../AICoachIcon";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { LogoBar } from "../MonolithLogo";
+import {
+  pickNextThinkingWord,
+  THINKING_WORD_INTERVAL_MS,
+  THINKING_STILL_WORKING_MS,
+} from "../../utils/coachThinking";
 
 interface CoachThinkingIndicatorProps {
   statusText?: string;
@@ -11,62 +16,93 @@ interface CoachThinkingIndicatorProps {
 export const CoachThinkingIndicator: React.FC<CoachThinkingIndicatorProps> = ({
   statusText,
 }) => {
-  const displayText = statusText || "THINKING...";
+  const shouldReduceMotion = useReducedMotion();
+  const [word, setWord] = useState<string>(() => pickNextThinkingWord(null));
+  const [stillWorking, setStillWorking] = useState(false);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setWord((previous) => pickNextThinkingWord(previous));
+    }, THINKING_WORD_INTERVAL_MS);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setStillWorking(true);
+    }, THINKING_STILL_WORKING_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const displayWord = statusText || word;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
+      exit={shouldReduceMotion ? undefined : { opacity: 0, y: -2 }}
       transition={{ duration: 0.2 }}
-      className="flex items-start gap-3 w-full max-w-3xl mx-auto px-2 sm:px-4 py-2 select-none"
+      className="flex items-center gap-2.5 w-full max-w-3xl mx-auto px-3 sm:px-4 py-2 select-none"
     >
-      <div className="shrink-0 mt-0.5">
-        <AICoachAvatar size="md" active animate />
-      </div>
+      <span className="sr-only">Coach is thinking</span>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-heavy   text-text font-mono">
-            OneDay Coach
-          </span>
-          <span className="text-[10px] text-secondary font-mono">• Thinking</span>
-        </div>
+      <span
+        aria-hidden="true"
+        className="inline-flex items-center justify-center shrink-0 w-5"
+      >
+        <motion.span
+          className="inline-flex text-accent"
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : { opacity: [0.45, 1, 0.45], scaleY: [0.92, 1.08, 0.92] }
+          }
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { repeat: Infinity, duration: 1.4, ease: "easeInOut" }
+          }
+        >
+          <LogoBar size={16} />
+        </motion.span>
+      </span>
 
-        <div className="p-3.5 rounded-2xl rounded-tl-sm bg-surface border border-line/[0.09]  flex items-center gap-3">
-          {/* Pulsing Dots */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <motion.span
-              animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
-              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-text"
-            />
-            <motion.span
-              animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
-              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", delay: 0.2, times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-secondary"
-            />
-            <motion.span
-              animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
-              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut", delay: 0.4, times: [0, 0.5, 1] }}
-              className="w-1.5 h-1.5 rounded-full bg-hover"
-            />
-          </div>
+      <span aria-hidden="true" className="flex items-baseline gap-2 min-w-0">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={displayWord}
+            initial={shouldReduceMotion ? false : { opacity: 0.4 }}
+            animate={
+              shouldReduceMotion
+                ? undefined
+                : { opacity: [0.65, 1, 0.65] }
+            }
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+            transition={
+              shouldReduceMotion
+                ? undefined
+                : { opacity: { duration: 2, repeat: Infinity, ease: "easeInOut" } }
+            }
+            className="text-13 font-medium text-text"
+          >
+            {displayWord}
+          </motion.span>
+        </AnimatePresence>
 
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={displayText}
-              initial={{ opacity: 0, y: 2 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -2 }}
-              transition={{ duration: 0.25 }}
-              className="text-xs font-mono font-bold text-text  "
-            >
-              {displayText}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-      </div>
+        {stillWorking && (
+          <motion.span
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+            className="text-13 text-secondary shrink-0"
+          >
+            Still working
+          </motion.span>
+        )}
+      </span>
     </motion.div>
   );
 };
